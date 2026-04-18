@@ -24,11 +24,16 @@ export async function POST(req: NextRequest) {
   }
 
   const userId = session.user!.id as string;
-  const { title, steps, projectId, dueDate, priority } = await req.json();
+  const { title, steps, projectId, dueDate, priority, tag, recurringRule } = await req.json();
 
   if (!title?.trim()) {
     return Response.json({ error: "Tytuł jest wymagany." }, { status: 400 });
   }
+
+  const priorityMap: Record<string, string> = {
+    LOW: "LOW", NORMAL: "NORMAL", MEDIUM: "NORMAL", HIGH: "HIGH", URGENT: "HIGH",
+  };
+  const resolvedPriority = priorityMap[priority?.toUpperCase?.()] ?? "NORMAL";
 
   const task = await db.task.create({
     data: {
@@ -36,7 +41,9 @@ export async function POST(req: NextRequest) {
       title,
       projectId: projectId || null,
       dueDate: dueDate ? new Date(dueDate) : null,
-      priority: priority || "NORMAL",
+      priority: resolvedPriority,
+      tags: tag ? [tag] : [],
+      recurringRule: recurringRule ?? null,
       subtasks: steps?.length
         ? {
             create: steps.map((s: { title: string; estimatedMinutes?: number }, i: number) => ({

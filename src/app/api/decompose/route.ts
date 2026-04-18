@@ -1,10 +1,19 @@
 import { NextRequest } from "next/server";
 import Groq from "groq-sdk";
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
 export async function POST(req: NextRequest) {
-  const { title, context, mood } = await req.json();
+  const session = await auth();
+  const { title, mood, dueDate } = await req.json();
+
+  let context = "";
+  if (session?.user?.id) {
+    const aiCtx = await db.aIContext.findUnique({ where: { userId: session.user.id as string } });
+    if (aiCtx?.contextJSON) context = aiCtx.contextJSON;
+  }
 
   if (!title?.trim()) {
     return Response.json({ error: "Tytuł zadania jest wymagany." }, { status: 400 });
@@ -18,14 +27,32 @@ export async function POST(req: NextRequest) {
 
   const moodInstruction = moodMap[mood] || moodMap.ok;
 
+  let deadlineInstruction = "";
+  if (dueDate) {
+    const due = new Date(dueDate);
+    const now = new Date();
+    const daysLeft = Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    if (daysLeft <= 0) {
+      deadlineInstruction = `\nUWAGA: Termin minął lub jest dzisiaj! Kroki muszą być bardzo małe (5-10 min), max 4 kroki, skupione na najważniejszych częściach.`;
+    } else if (daysLeft === 1) {
+      deadlineInstruction = `\nDeadline: JUTRO. Kroki po 10-15 minut, maks 4-5 kroków, priorytet na rzeczy które muszą być zrobione.`;
+    } else if (daysLeft <= 3) {
+      deadlineInstruction = `\nDeadline: za ${daysLeft} dni. Rozłóż pracę równomiernie, kroki po 15-20 min.`;
+    } else {
+      deadlineInstruction = `\nDeadline: za ${daysLeft} dni. Możesz zaplanować spokojnie.`;
+    }
+  }
+
+  const TAGS = ["praca", "nauka", "zdrowie", "dom", "finanse", "projekt", "kreatywność", "inne"];
+
   const systemPrompt = `Jesteś asystentem pomagającym osobom z ADHD rozbijać zadania na małe, wykonalne kroki.
-${moodInstruction}
+${moodInstruction}${deadlineInstruction}
 Zasady:
 - Każdy krok to jedna konkretna czynność z jasnym końcem
 - Kroki mają tytuł (max 8 słów) i szacowany czas w minutach
 - Wygeneruj od 3 do 6 kroków
-- Odpowiedz TYLKO w formacie JSON (tablica obiektów)
-- Format: [{"title": "...", "estimatedMinutes": 15}, ...]
+- Sklasyfikuj zadanie do jednej kategorii: ${TAGS.join(", ")}
+- Odpowiedz TYLKO w formacie JSON: {"tag": "...", "steps": [{"title": "...", "estimatedMinutes": 15}, ...]}
 - Nie dodawaj żadnego tekstu poza JSON${context ? `\n\nKontekst użytkownika:\n${context}` : ""}`;
 
   const userPrompt = `Zadanie: "${title}"`;
@@ -40,15 +67,20 @@ Zasady:
     max_tokens: 800,
   });
 
-  const raw = completion.choices[0]?.message?.content || "[]";
+  const raw = completion.choices[0]?.message?.content || "{}";
 
   let steps: { title: string; estimatedMinutes: number }[] = [];
+  let tag = "inne";
   try {
-    const jsonMatch = raw.match(/\[[\s\S]*\]/);
-    steps = jsonMatch ? JSON.parse(jsonMatch[0]) : [];
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      steps = parsed.steps ?? [];
+      tag = TAGS.includes(parsed.tag) ? parsed.tag : "inne";
+    }
   } catch {
     return Response.json({ error: "Błąd parsowania odpowiedzi AI." }, { status: 500 });
   }
 
-  return Response.json({ steps });
+  return Response.json({ steps, tag });
 }

@@ -1,0 +1,40 @@
+import { NextRequest } from "next/server";
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+
+export async function GET() {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const checkin = await db.dailyCheckin.findUnique({
+    where: { userId_date: { userId: session.user.id as string, date: today } },
+  });
+
+  return Response.json({ checkin, done: !!checkin });
+}
+
+export async function POST(req: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const userId = session.user.id as string;
+  const { mood, notes, plannedTasks } = await req.json();
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const checkin = await db.dailyCheckin.upsert({
+    where: { userId_date: { userId, date: today } },
+    create: { userId, date: today, mood, notes, plannedTasks: plannedTasks ?? [] },
+    update: { mood, notes, plannedTasks: plannedTasks ?? [] },
+  });
+
+  return Response.json(checkin);
+}

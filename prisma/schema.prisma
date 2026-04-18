@@ -40,9 +40,10 @@ model User {
   emailVerified DateTime?
   image         String?
   password      String?
-  lang          String    @default("pl")
-  theme         String    @default("default")
-  avatarBase64  String?
+  lang               String    @default("pl")
+  theme              String    @default("default")
+  avatarBase64       String?
+  leaderboardOptIn   Boolean   @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -54,6 +55,8 @@ model User {
   checkins      DailyCheckin[]
   aiContext     AIContext?
   subscription  Subscription?
+  shareToken         ShareToken?
+  pushSubscriptions  PushSubscription[]
 }
 
 model Account {
@@ -122,14 +125,16 @@ model Task {
 }
 
 model UserStats {
-  id             String   @id @default(cuid())
-  userId         String   @unique
-  totalXP        Int      @default(0)
-  level          Int      @default(1)
-  streakDays     Int      @default(0)
-  lastActiveDate DateTime?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  totalXP              Int      @default(0)
+  level                Int      @default(1)
+  streakDays           Int      @default(0)
+  lastActiveDate       DateTime?
+  unlockedAchievements String[] @default([])
+  streakFreezeUntil    DateTime?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -154,6 +159,28 @@ model AIContext {
   userId      String   @unique
   contextJSON String   @default("{}")
   updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ShareToken {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  token     String   @unique @default(cuid())
+  label     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

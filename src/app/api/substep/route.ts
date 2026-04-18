@@ -1,0 +1,104 @@
+import { NextRequest } from "next/server";
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+import Groq from "groq-sdk";
+
+const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+
+export async function POST(req: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const userId = session.user.id as string;
+  const { stepId } = await req.json();
+
+  const step = await db.task.findFirst({
+    where: { id: stepId, userId },
+  });
+
+  if (!step || !step.parentTaskId) {
+    return Response.json({ error: "Krok nie znaleziony" }, { status: 404 });
+  }
+
+  const aiContext = await db.aIContext.findUnique({ where: { userId } });
+  const contextStr = aiContext?.contextJSON ? `\nKontekst użytkownika: ${aiContext.contextJSON}` : "";
+
+  let substeps: { title: string; estimatedMinutes: number }[] = [];
+
+  try {
+    const prompt = `Masz do wykonania jeden krok zadania który jest zbyt trudny lub niejasny: "${step.title}" (szacowany czas: ${step.estimatedMinutes ?? 15} min).
+
+Rozbij go na 2-4 MNIEJSZE pod-kroki. Każdy pod-krok musi:
+- być bardzo konkretny i mieć jasny koniec
+- trwać 5-10 minut
+- być prostszy niż oryginalny krok
+${contextStr}
+Odpowiedz TYLKO w formacie JSON: [{"title": "...", "estimatedMinutes": 5}, ...]`;
+
+    const completion = await groq.chat.completions.create({
+      model: "llama-3.1-8b-instant",
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.3,
+      max_tokens: 400,
+    });
+
+    const raw = completion.choices[0]?.message?.content ?? "[]";
+    const jsonMatch = raw.match(/\[[\s\S]*\]/);
+    substeps = jsonMatch ? JSON.parse(jsonMatch[0]) : [];
+  } catch {
+    substeps = [
+      { title: `Przeczytaj dokładnie: "${step.title}" i zapisz co konkretnie blokuje`, estimatedMinutes: 5 },
+      { title: `Zrób pierwszy, najmniejszy fragment: ${step.title}`, estimatedMinutes: 8 },
+    ];
+  }
+
+  if (!substeps.length) {
+    return Response.json({ error: "Nie udało się rozbić kroku" }, { status: 500 });
+  }
+
+  // Pobierz aktualne subtaski żeby ustawić order
+  const siblings = await db.task.findMany({
+    where: { parentTaskId: step.parentTaskId, status: "PENDING" },
+    orderBy: { order: "asc" },
+  });
+
+  const stepOrder = step.order ?? 0;
+
+  // Przesuń order wszystkich kroków >= stepOrder o liczbę nowych pod-kroków
+  const shift = substeps.length;
+  await db.task.updateMany({
+    where: {
+      parentTaskId: step.parentTaskId,
+      order: { gte: stepOrder },
+      id: { not: stepId },
+    },
+    data: { order: { increment: shift } },
+  });
+
+  // Wstaw pod-kroki z order zaczynającym od stepOrder
+  const created = await Promise.all(
+    substeps.map((s, i) =>
+      db.task.create({
+        data: {
+          userId,
+          parentTaskId: step.parentTaskId,
+          title: s.title,
+          estimatedMinutes: s.estimatedMinutes ?? 8,
+          order: stepOrder + i,
+          status: "PENDING",
+          xpValue: 8,
+        },
+      })
+    )
+  );
+
+  // Oznacz oryginalny krok jako SKIPPED
+  await db.task.update({
+    where: { id: stepId },
+    data: { status: "SKIPPED", order: stepOrder + shift + 100 },
+  });
+
+  return Response.json({ substeps: created });
+}

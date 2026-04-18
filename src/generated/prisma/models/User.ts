@@ -238,6 +238,8 @@ export type UserWhereInput = {
   checkins?: Prisma.DailyCheckinListRelationFilter
   aiContext?: Prisma.XOR<Prisma.AIContextNullableScalarRelationFilter, Prisma.AIContextWhereInput> | null
   subscription?: Prisma.XOR<Prisma.SubscriptionNullableScalarRelationFilter, Prisma.SubscriptionWhereInput> | null
+  shareToken?: Prisma.XOR<Prisma.ShareTokenNullableScalarRelationFilter, Prisma.ShareTokenWhereInput> | null
+  pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -260,6 +262,8 @@ export type UserOrderByWithRelationInput = {
   checkins?: Prisma.DailyCheckinOrderByRelationAggregateInput
   aiContext?: Prisma.AIContextOrderByWithRelationInput
   subscription?: Prisma.SubscriptionOrderByWithRelationInput
+  shareToken?: Prisma.ShareTokenOrderByWithRelationInput
+  pushSubscriptions?: Prisma.PushSubscriptionOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -285,6 +289,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   checkins?: Prisma.DailyCheckinListRelationFilter
   aiContext?: Prisma.XOR<Prisma.AIContextNullableScalarRelationFilter, Prisma.AIContextWhereInput> | null
   subscription?: Prisma.XOR<Prisma.SubscriptionNullableScalarRelationFilter, Prisma.SubscriptionWhereInput> | null
+  shareToken?: Prisma.XOR<Prisma.ShareTokenNullableScalarRelationFilter, Prisma.ShareTokenWhereInput> | null
+  pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -341,6 +347,8 @@ export type UserCreateInput = {
   checkins?: Prisma.DailyCheckinCreateNestedManyWithoutUserInput
   aiContext?: Prisma.AIContextCreateNestedOneWithoutUserInput
   subscription?: Prisma.SubscriptionCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -363,6 +371,8 @@ export type UserUncheckedCreateInput = {
   checkins?: Prisma.DailyCheckinUncheckedCreateNestedManyWithoutUserInput
   aiContext?: Prisma.AIContextUncheckedCreateNestedOneWithoutUserInput
   subscription?: Prisma.SubscriptionUncheckedCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenUncheckedCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -385,6 +395,8 @@ export type UserUpdateInput = {
   checkins?: Prisma.DailyCheckinUpdateManyWithoutUserNestedInput
   aiContext?: Prisma.AIContextUpdateOneWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -407,6 +419,8 @@ export type UserUncheckedUpdateInput = {
   checkins?: Prisma.DailyCheckinUncheckedUpdateManyWithoutUserNestedInput
   aiContext?: Prisma.AIContextUncheckedUpdateOneWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUncheckedUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUncheckedUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -612,6 +626,34 @@ export type UserUpdateOneRequiredWithoutAiContextNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAiContextInput, Prisma.UserUpdateWithoutAiContextInput>, Prisma.UserUncheckedUpdateWithoutAiContextInput>
 }
 
+export type UserCreateNestedOneWithoutPushSubscriptionsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPushSubscriptionsInput, Prisma.UserUncheckedCreateWithoutPushSubscriptionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPushSubscriptionsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutPushSubscriptionsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPushSubscriptionsInput, Prisma.UserUncheckedCreateWithoutPushSubscriptionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPushSubscriptionsInput
+  upsert?: Prisma.UserUpsertWithoutPushSubscriptionsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPushSubscriptionsInput, Prisma.UserUpdateWithoutPushSubscriptionsInput>, Prisma.UserUncheckedUpdateWithoutPushSubscriptionsInput>
+}
+
+export type UserCreateNestedOneWithoutShareTokenInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutShareTokenInput, Prisma.UserUncheckedCreateWithoutShareTokenInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutShareTokenInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutShareTokenNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutShareTokenInput, Prisma.UserUncheckedCreateWithoutShareTokenInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutShareTokenInput
+  upsert?: Prisma.UserUpsertWithoutShareTokenInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutShareTokenInput, Prisma.UserUpdateWithoutShareTokenInput>, Prisma.UserUncheckedUpdateWithoutShareTokenInput>
+}
+
 export type UserCreateNestedOneWithoutSubscriptionInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutSubscriptionInput, Prisma.UserUncheckedCreateWithoutSubscriptionInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutSubscriptionInput
@@ -645,6 +687,8 @@ export type UserCreateWithoutAccountsInput = {
   checkins?: Prisma.DailyCheckinCreateNestedManyWithoutUserInput
   aiContext?: Prisma.AIContextCreateNestedOneWithoutUserInput
   subscription?: Prisma.SubscriptionCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAccountsInput = {
@@ -666,6 +710,8 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   checkins?: Prisma.DailyCheckinUncheckedCreateNestedManyWithoutUserInput
   aiContext?: Prisma.AIContextUncheckedCreateNestedOneWithoutUserInput
   subscription?: Prisma.SubscriptionUncheckedCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenUncheckedCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAccountsInput = {
@@ -703,6 +749,8 @@ export type UserUpdateWithoutAccountsInput = {
   checkins?: Prisma.DailyCheckinUpdateManyWithoutUserNestedInput
   aiContext?: Prisma.AIContextUpdateOneWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -724,6 +772,8 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   checkins?: Prisma.DailyCheckinUncheckedUpdateManyWithoutUserNestedInput
   aiContext?: Prisma.AIContextUncheckedUpdateOneWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUncheckedUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUncheckedUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSessionsInput = {
@@ -745,6 +795,8 @@ export type UserCreateWithoutSessionsInput = {
   checkins?: Prisma.DailyCheckinCreateNestedManyWithoutUserInput
   aiContext?: Prisma.AIContextCreateNestedOneWithoutUserInput
   subscription?: Prisma.SubscriptionCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -766,6 +818,8 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   checkins?: Prisma.DailyCheckinUncheckedCreateNestedManyWithoutUserInput
   aiContext?: Prisma.AIContextUncheckedCreateNestedOneWithoutUserInput
   subscription?: Prisma.SubscriptionUncheckedCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenUncheckedCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -803,6 +857,8 @@ export type UserUpdateWithoutSessionsInput = {
   checkins?: Prisma.DailyCheckinUpdateManyWithoutUserNestedInput
   aiContext?: Prisma.AIContextUpdateOneWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -824,6 +880,8 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   checkins?: Prisma.DailyCheckinUncheckedUpdateManyWithoutUserNestedInput
   aiContext?: Prisma.AIContextUncheckedUpdateOneWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUncheckedUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUncheckedUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutProjectsInput = {
@@ -845,6 +903,8 @@ export type UserCreateWithoutProjectsInput = {
   checkins?: Prisma.DailyCheckinCreateNestedManyWithoutUserInput
   aiContext?: Prisma.AIContextCreateNestedOneWithoutUserInput
   subscription?: Prisma.SubscriptionCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutProjectsInput = {
@@ -866,6 +926,8 @@ export type UserUncheckedCreateWithoutProjectsInput = {
   checkins?: Prisma.DailyCheckinUncheckedCreateNestedManyWithoutUserInput
   aiContext?: Prisma.AIContextUncheckedCreateNestedOneWithoutUserInput
   subscription?: Prisma.SubscriptionUncheckedCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenUncheckedCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutProjectsInput = {
@@ -903,6 +965,8 @@ export type UserUpdateWithoutProjectsInput = {
   checkins?: Prisma.DailyCheckinUpdateManyWithoutUserNestedInput
   aiContext?: Prisma.AIContextUpdateOneWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProjectsInput = {
@@ -924,6 +988,8 @@ export type UserUncheckedUpdateWithoutProjectsInput = {
   checkins?: Prisma.DailyCheckinUncheckedUpdateManyWithoutUserNestedInput
   aiContext?: Prisma.AIContextUncheckedUpdateOneWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUncheckedUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUncheckedUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutTasksInput = {
@@ -945,6 +1011,8 @@ export type UserCreateWithoutTasksInput = {
   checkins?: Prisma.DailyCheckinCreateNestedManyWithoutUserInput
   aiContext?: Prisma.AIContextCreateNestedOneWithoutUserInput
   subscription?: Prisma.SubscriptionCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutTasksInput = {
@@ -966,6 +1034,8 @@ export type UserUncheckedCreateWithoutTasksInput = {
   checkins?: Prisma.DailyCheckinUncheckedCreateNestedManyWithoutUserInput
   aiContext?: Prisma.AIContextUncheckedCreateNestedOneWithoutUserInput
   subscription?: Prisma.SubscriptionUncheckedCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenUncheckedCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutTasksInput = {
@@ -1003,6 +1073,8 @@ export type UserUpdateWithoutTasksInput = {
   checkins?: Prisma.DailyCheckinUpdateManyWithoutUserNestedInput
   aiContext?: Prisma.AIContextUpdateOneWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTasksInput = {
@@ -1024,6 +1096,8 @@ export type UserUncheckedUpdateWithoutTasksInput = {
   checkins?: Prisma.DailyCheckinUncheckedUpdateManyWithoutUserNestedInput
   aiContext?: Prisma.AIContextUncheckedUpdateOneWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUncheckedUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUncheckedUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutStatsInput = {
@@ -1045,6 +1119,8 @@ export type UserCreateWithoutStatsInput = {
   checkins?: Prisma.DailyCheckinCreateNestedManyWithoutUserInput
   aiContext?: Prisma.AIContextCreateNestedOneWithoutUserInput
   subscription?: Prisma.SubscriptionCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutStatsInput = {
@@ -1066,6 +1142,8 @@ export type UserUncheckedCreateWithoutStatsInput = {
   checkins?: Prisma.DailyCheckinUncheckedCreateNestedManyWithoutUserInput
   aiContext?: Prisma.AIContextUncheckedCreateNestedOneWithoutUserInput
   subscription?: Prisma.SubscriptionUncheckedCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenUncheckedCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutStatsInput = {
@@ -1103,6 +1181,8 @@ export type UserUpdateWithoutStatsInput = {
   checkins?: Prisma.DailyCheckinUpdateManyWithoutUserNestedInput
   aiContext?: Prisma.AIContextUpdateOneWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutStatsInput = {
@@ -1124,6 +1204,8 @@ export type UserUncheckedUpdateWithoutStatsInput = {
   checkins?: Prisma.DailyCheckinUncheckedUpdateManyWithoutUserNestedInput
   aiContext?: Prisma.AIContextUncheckedUpdateOneWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUncheckedUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUncheckedUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCheckinsInput = {
@@ -1145,6 +1227,8 @@ export type UserCreateWithoutCheckinsInput = {
   stats?: Prisma.UserStatsCreateNestedOneWithoutUserInput
   aiContext?: Prisma.AIContextCreateNestedOneWithoutUserInput
   subscription?: Prisma.SubscriptionCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCheckinsInput = {
@@ -1166,6 +1250,8 @@ export type UserUncheckedCreateWithoutCheckinsInput = {
   stats?: Prisma.UserStatsUncheckedCreateNestedOneWithoutUserInput
   aiContext?: Prisma.AIContextUncheckedCreateNestedOneWithoutUserInput
   subscription?: Prisma.SubscriptionUncheckedCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenUncheckedCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCheckinsInput = {
@@ -1203,6 +1289,8 @@ export type UserUpdateWithoutCheckinsInput = {
   stats?: Prisma.UserStatsUpdateOneWithoutUserNestedInput
   aiContext?: Prisma.AIContextUpdateOneWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCheckinsInput = {
@@ -1224,6 +1312,8 @@ export type UserUncheckedUpdateWithoutCheckinsInput = {
   stats?: Prisma.UserStatsUncheckedUpdateOneWithoutUserNestedInput
   aiContext?: Prisma.AIContextUncheckedUpdateOneWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUncheckedUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUncheckedUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAiContextInput = {
@@ -1245,6 +1335,8 @@ export type UserCreateWithoutAiContextInput = {
   stats?: Prisma.UserStatsCreateNestedOneWithoutUserInput
   checkins?: Prisma.DailyCheckinCreateNestedManyWithoutUserInput
   subscription?: Prisma.SubscriptionCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAiContextInput = {
@@ -1266,6 +1358,8 @@ export type UserUncheckedCreateWithoutAiContextInput = {
   stats?: Prisma.UserStatsUncheckedCreateNestedOneWithoutUserInput
   checkins?: Prisma.DailyCheckinUncheckedCreateNestedManyWithoutUserInput
   subscription?: Prisma.SubscriptionUncheckedCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenUncheckedCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAiContextInput = {
@@ -1303,6 +1397,8 @@ export type UserUpdateWithoutAiContextInput = {
   stats?: Prisma.UserStatsUpdateOneWithoutUserNestedInput
   checkins?: Prisma.DailyCheckinUpdateManyWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAiContextInput = {
@@ -1324,6 +1420,224 @@ export type UserUncheckedUpdateWithoutAiContextInput = {
   stats?: Prisma.UserStatsUncheckedUpdateOneWithoutUserNestedInput
   checkins?: Prisma.DailyCheckinUncheckedUpdateManyWithoutUserNestedInput
   subscription?: Prisma.SubscriptionUncheckedUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUncheckedUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutPushSubscriptionsInput = {
+  id?: string
+  name?: string | null
+  email: string
+  emailVerified?: Date | string | null
+  image?: string | null
+  password?: string | null
+  lang?: string
+  theme?: string
+  avatarBase64?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  tasks?: Prisma.TaskCreateNestedManyWithoutUserInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutUserInput
+  stats?: Prisma.UserStatsCreateNestedOneWithoutUserInput
+  checkins?: Prisma.DailyCheckinCreateNestedManyWithoutUserInput
+  aiContext?: Prisma.AIContextCreateNestedOneWithoutUserInput
+  subscription?: Prisma.SubscriptionCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenCreateNestedOneWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutPushSubscriptionsInput = {
+  id?: string
+  name?: string | null
+  email: string
+  emailVerified?: Date | string | null
+  image?: string | null
+  password?: string | null
+  lang?: string
+  theme?: string
+  avatarBase64?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  tasks?: Prisma.TaskUncheckedCreateNestedManyWithoutUserInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutUserInput
+  stats?: Prisma.UserStatsUncheckedCreateNestedOneWithoutUserInput
+  checkins?: Prisma.DailyCheckinUncheckedCreateNestedManyWithoutUserInput
+  aiContext?: Prisma.AIContextUncheckedCreateNestedOneWithoutUserInput
+  subscription?: Prisma.SubscriptionUncheckedCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenUncheckedCreateNestedOneWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutPushSubscriptionsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutPushSubscriptionsInput, Prisma.UserUncheckedCreateWithoutPushSubscriptionsInput>
+}
+
+export type UserUpsertWithoutPushSubscriptionsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutPushSubscriptionsInput, Prisma.UserUncheckedUpdateWithoutPushSubscriptionsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutPushSubscriptionsInput, Prisma.UserUncheckedCreateWithoutPushSubscriptionsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutPushSubscriptionsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutPushSubscriptionsInput, Prisma.UserUncheckedUpdateWithoutPushSubscriptionsInput>
+}
+
+export type UserUpdateWithoutPushSubscriptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lang?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarBase64?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  tasks?: Prisma.TaskUpdateManyWithoutUserNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutUserNestedInput
+  stats?: Prisma.UserStatsUpdateOneWithoutUserNestedInput
+  checkins?: Prisma.DailyCheckinUpdateManyWithoutUserNestedInput
+  aiContext?: Prisma.AIContextUpdateOneWithoutUserNestedInput
+  subscription?: Prisma.SubscriptionUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUpdateOneWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lang?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarBase64?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  tasks?: Prisma.TaskUncheckedUpdateManyWithoutUserNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutUserNestedInput
+  stats?: Prisma.UserStatsUncheckedUpdateOneWithoutUserNestedInput
+  checkins?: Prisma.DailyCheckinUncheckedUpdateManyWithoutUserNestedInput
+  aiContext?: Prisma.AIContextUncheckedUpdateOneWithoutUserNestedInput
+  subscription?: Prisma.SubscriptionUncheckedUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUncheckedUpdateOneWithoutUserNestedInput
+}
+
+export type UserCreateWithoutShareTokenInput = {
+  id?: string
+  name?: string | null
+  email: string
+  emailVerified?: Date | string | null
+  image?: string | null
+  password?: string | null
+  lang?: string
+  theme?: string
+  avatarBase64?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  tasks?: Prisma.TaskCreateNestedManyWithoutUserInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutUserInput
+  stats?: Prisma.UserStatsCreateNestedOneWithoutUserInput
+  checkins?: Prisma.DailyCheckinCreateNestedManyWithoutUserInput
+  aiContext?: Prisma.AIContextCreateNestedOneWithoutUserInput
+  subscription?: Prisma.SubscriptionCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutShareTokenInput = {
+  id?: string
+  name?: string | null
+  email: string
+  emailVerified?: Date | string | null
+  image?: string | null
+  password?: string | null
+  lang?: string
+  theme?: string
+  avatarBase64?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  tasks?: Prisma.TaskUncheckedCreateNestedManyWithoutUserInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutUserInput
+  stats?: Prisma.UserStatsUncheckedCreateNestedOneWithoutUserInput
+  checkins?: Prisma.DailyCheckinUncheckedCreateNestedManyWithoutUserInput
+  aiContext?: Prisma.AIContextUncheckedCreateNestedOneWithoutUserInput
+  subscription?: Prisma.SubscriptionUncheckedCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutShareTokenInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutShareTokenInput, Prisma.UserUncheckedCreateWithoutShareTokenInput>
+}
+
+export type UserUpsertWithoutShareTokenInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutShareTokenInput, Prisma.UserUncheckedUpdateWithoutShareTokenInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutShareTokenInput, Prisma.UserUncheckedCreateWithoutShareTokenInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutShareTokenInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutShareTokenInput, Prisma.UserUncheckedUpdateWithoutShareTokenInput>
+}
+
+export type UserUpdateWithoutShareTokenInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lang?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarBase64?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  tasks?: Prisma.TaskUpdateManyWithoutUserNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutUserNestedInput
+  stats?: Prisma.UserStatsUpdateOneWithoutUserNestedInput
+  checkins?: Prisma.DailyCheckinUpdateManyWithoutUserNestedInput
+  aiContext?: Prisma.AIContextUpdateOneWithoutUserNestedInput
+  subscription?: Prisma.SubscriptionUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutShareTokenInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lang?: Prisma.StringFieldUpdateOperationsInput | string
+  theme?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarBase64?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  tasks?: Prisma.TaskUncheckedUpdateManyWithoutUserNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutUserNestedInput
+  stats?: Prisma.UserStatsUncheckedUpdateOneWithoutUserNestedInput
+  checkins?: Prisma.DailyCheckinUncheckedUpdateManyWithoutUserNestedInput
+  aiContext?: Prisma.AIContextUncheckedUpdateOneWithoutUserNestedInput
+  subscription?: Prisma.SubscriptionUncheckedUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSubscriptionInput = {
@@ -1345,6 +1659,8 @@ export type UserCreateWithoutSubscriptionInput = {
   stats?: Prisma.UserStatsCreateNestedOneWithoutUserInput
   checkins?: Prisma.DailyCheckinCreateNestedManyWithoutUserInput
   aiContext?: Prisma.AIContextCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSubscriptionInput = {
@@ -1366,6 +1682,8 @@ export type UserUncheckedCreateWithoutSubscriptionInput = {
   stats?: Prisma.UserStatsUncheckedCreateNestedOneWithoutUserInput
   checkins?: Prisma.DailyCheckinUncheckedCreateNestedManyWithoutUserInput
   aiContext?: Prisma.AIContextUncheckedCreateNestedOneWithoutUserInput
+  shareToken?: Prisma.ShareTokenUncheckedCreateNestedOneWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSubscriptionInput = {
@@ -1403,6 +1721,8 @@ export type UserUpdateWithoutSubscriptionInput = {
   stats?: Prisma.UserStatsUpdateOneWithoutUserNestedInput
   checkins?: Prisma.DailyCheckinUpdateManyWithoutUserNestedInput
   aiContext?: Prisma.AIContextUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSubscriptionInput = {
@@ -1424,6 +1744,8 @@ export type UserUncheckedUpdateWithoutSubscriptionInput = {
   stats?: Prisma.UserStatsUncheckedUpdateOneWithoutUserNestedInput
   checkins?: Prisma.DailyCheckinUncheckedUpdateManyWithoutUserNestedInput
   aiContext?: Prisma.AIContextUncheckedUpdateOneWithoutUserNestedInput
+  shareToken?: Prisma.ShareTokenUncheckedUpdateOneWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -1437,6 +1759,7 @@ export type UserCountOutputType = {
   tasks: number
   projects: number
   checkins: number
+  pushSubscriptions: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1445,6 +1768,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   tasks?: boolean | UserCountOutputTypeCountTasksArgs
   projects?: boolean | UserCountOutputTypeCountProjectsArgs
   checkins?: boolean | UserCountOutputTypeCountCheckinsArgs
+  pushSubscriptions?: boolean | UserCountOutputTypeCountPushSubscriptionsArgs
 }
 
 /**
@@ -1492,6 +1816,13 @@ export type UserCountOutputTypeCountCheckinsArgs<ExtArgs extends runtime.Types.E
   where?: Prisma.DailyCheckinWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountPushSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PushSubscriptionWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1513,6 +1844,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   checkins?: boolean | Prisma.User$checkinsArgs<ExtArgs>
   aiContext?: boolean | Prisma.User$aiContextArgs<ExtArgs>
   subscription?: boolean | Prisma.User$subscriptionArgs<ExtArgs>
+  shareToken?: boolean | Prisma.User$shareTokenArgs<ExtArgs>
+  pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1568,6 +1901,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   checkins?: boolean | Prisma.User$checkinsArgs<ExtArgs>
   aiContext?: boolean | Prisma.User$aiContextArgs<ExtArgs>
   subscription?: boolean | Prisma.User$subscriptionArgs<ExtArgs>
+  shareToken?: boolean | Prisma.User$shareTokenArgs<ExtArgs>
+  pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1584,6 +1919,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     checkins: Prisma.$DailyCheckinPayload<ExtArgs>[]
     aiContext: Prisma.$AIContextPayload<ExtArgs> | null
     subscription: Prisma.$SubscriptionPayload<ExtArgs> | null
+    shareToken: Prisma.$ShareTokenPayload<ExtArgs> | null
+    pushSubscriptions: Prisma.$PushSubscriptionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1999,6 +2336,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   checkins<T extends Prisma.User$checkinsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$checkinsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DailyCheckinPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   aiContext<T extends Prisma.User$aiContextArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$aiContextArgs<ExtArgs>>): Prisma.Prisma__AIContextClient<runtime.Types.Result.GetResult<Prisma.$AIContextPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   subscription<T extends Prisma.User$subscriptionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$subscriptionArgs<ExtArgs>>): Prisma.Prisma__SubscriptionClient<runtime.Types.Result.GetResult<Prisma.$SubscriptionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  shareToken<T extends Prisma.User$shareTokenArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$shareTokenArgs<ExtArgs>>): Prisma.Prisma__ShareTokenClient<runtime.Types.Result.GetResult<Prisma.$ShareTokenPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  pushSubscriptions<T extends Prisma.User$pushSubscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$pushSubscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PushSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2606,6 +2945,49 @@ export type User$subscriptionArgs<ExtArgs extends runtime.Types.Extensions.Inter
    */
   include?: Prisma.SubscriptionInclude<ExtArgs> | null
   where?: Prisma.SubscriptionWhereInput
+}
+
+/**
+ * User.shareToken
+ */
+export type User$shareTokenArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ShareToken
+   */
+  select?: Prisma.ShareTokenSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ShareToken
+   */
+  omit?: Prisma.ShareTokenOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ShareTokenInclude<ExtArgs> | null
+  where?: Prisma.ShareTokenWhereInput
+}
+
+/**
+ * User.pushSubscriptions
+ */
+export type User$pushSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PushSubscription
+   */
+  select?: Prisma.PushSubscriptionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PushSubscription
+   */
+  omit?: Prisma.PushSubscriptionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PushSubscriptionInclude<ExtArgs> | null
+  where?: Prisma.PushSubscriptionWhereInput
+  orderBy?: Prisma.PushSubscriptionOrderByWithRelationInput | Prisma.PushSubscriptionOrderByWithRelationInput[]
+  cursor?: Prisma.PushSubscriptionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PushSubscriptionScalarFieldEnum | Prisma.PushSubscriptionScalarFieldEnum[]
 }
 
 /**

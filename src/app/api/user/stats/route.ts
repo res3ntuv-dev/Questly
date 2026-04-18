@@ -15,9 +15,18 @@ export async function GET() {
 
   const level = Math.floor(stats.totalXP / 100) + 1;
 
+  let daysSinceLastActive = 0;
+  if (stats.lastActiveDate) {
+    const now = new Date();
+    const diff = now.getTime() - stats.lastActiveDate.getTime();
+    daysSinceLastActive = Math.floor(diff / (1000 * 60 * 60 * 24));
+  }
+
   return Response.json({
     totalXP: stats.totalXP,
     level,
     streakDays: stats.streakDays,
+    daysSinceLastActive,
+    lastActiveDate: stats.lastActiveDate,
   });
 }

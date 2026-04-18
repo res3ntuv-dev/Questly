@@ -58,6 +58,16 @@ export type DailyCheckin = Prisma.DailyCheckinModel
  */
 export type AIContext = Prisma.AIContextModel
 /**
+ * Model PushSubscription
+ * 
+ */
+export type PushSubscription = Prisma.PushSubscriptionModel
+/**
+ * Model ShareToken
+ * 
+ */
+export type ShareToken = Prisma.ShareTokenModel
+/**
  * Model Subscription
  * 
  */

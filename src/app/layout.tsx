@@ -12,6 +12,15 @@ const spaceGrotesk = Space_Grotesk({
 export const metadata: Metadata = {
   title: "Questly — Ogarnij ADHD, jeden krok na raz",
   description: "Aplikacja do zarządzania zadaniami zaprojektowana dla mózgu z ADHD. AI rozbija zadania na małe kroki, gamifikacja daje motywację.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Questly",
+  },
+  other: {
+    "mobile-web-app-capable": "yes",
+  },
 };
 
 export default function RootLayout({

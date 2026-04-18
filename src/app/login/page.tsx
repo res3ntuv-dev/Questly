@@ -30,7 +30,13 @@ export default function LoginPage() {
     if (result?.error) {
       setError("Nieprawidłowy email lub hasło.");
     } else {
-      router.push("/app");
+      const profileRes = await fetch("/api/user/profile");
+      const profile = await profileRes.json();
+      if (!profile?.aiContext) {
+        router.push("/onboarding");
+      } else {
+        router.push("/app");
+      }
     }
   }
 

@@ -59,6 +59,8 @@ export const ModelName = {
   UserStats: 'UserStats',
   DailyCheckin: 'DailyCheckin',
   AIContext: 'AIContext',
+  PushSubscription: 'PushSubscription',
+  ShareToken: 'ShareToken',
   Subscription: 'Subscription'
 } as const
 
@@ -194,6 +196,30 @@ export const AIContextScalarFieldEnum = {
 } as const
 
 export type AIContextScalarFieldEnum = (typeof AIContextScalarFieldEnum)[keyof typeof AIContextScalarFieldEnum]
+
+
+export const PushSubscriptionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  endpoint: 'endpoint',
+  p256dh: 'p256dh',
+  auth: 'auth',
+  createdAt: 'createdAt'
+} as const
+
+export type PushSubscriptionScalarFieldEnum = (typeof PushSubscriptionScalarFieldEnum)[keyof typeof PushSubscriptionScalarFieldEnum]
+
+
+export const ShareTokenScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  token: 'token',
+  label: 'label',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ShareTokenScalarFieldEnum = (typeof ShareTokenScalarFieldEnum)[keyof typeof ShareTokenScalarFieldEnum]
 
 
 export const SubscriptionScalarFieldEnum = {

@@ -1,0 +1,86 @@
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+
+export async function GET() {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const userId = session.user.id as string;
+
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+  const [doneTasks, checkins, stats] = await Promise.all([
+    db.task.findMany({
+      where: { userId, status: "DONE", updatedAt: { gte: thirtyDaysAgo } },
+      select: { updatedAt: true, xpValue: true },
+      orderBy: { updatedAt: "asc" },
+    }),
+    db.dailyCheckin.findMany({
+      where: { userId, date: { gte: thirtyDaysAgo } },
+      select: { date: true, mood: true },
+      orderBy: { date: "asc" },
+    }),
+    db.userStats.findUnique({ where: { userId } }),
+  ]);
+
+  // Activity by hour of day (0-23)
+  const byHour = Array(24).fill(0);
+  for (const t of doneTasks) {
+    const hour = new Date(t.updatedAt).getHours();
+    byHour[hour]++;
+  }
+
+  // Tasks per day (last 30 days)
+  const byDay: Record<string, number> = {};
+  const xpByDay: Record<string, number> = {};
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().split("T")[0];
+    byDay[key] = 0;
+    xpByDay[key] = 0;
+  }
+  for (const t of doneTasks) {
+    const key = new Date(t.updatedAt).toISOString().split("T")[0];
+    if (key in byDay) {
+      byDay[key]++;
+      xpByDay[key] += t.xpValue;
+    }
+  }
+
+  // Mood by day
+  const moodByDay: Record<string, number> = {};
+  for (const c of checkins) {
+    const key = new Date(c.date).toISOString().split("T")[0];
+    moodByDay[key] = c.mood;
+  }
+
+  // Best hour
+  const bestHour = byHour.indexOf(Math.max(...byHour));
+
+  // Total this week
+  const weekAgo = new Date();
+  weekAgo.setDate(weekAgo.getDate() - 7);
+  const thisWeek = doneTasks.filter((t: { updatedAt: Date }) => new Date(t.updatedAt) >= weekAgo).length;
+
+  // Average tasks per active day
+  const activeDays = Object.values(byDay).filter((v) => v > 0).length;
+  const totalDone = doneTasks.length;
+  const avgPerDay = activeDays > 0 ? Math.round((totalDone / activeDays) * 10) / 10 : 0;
+
+  return Response.json({
+    byHour,
+    byDay,
+    xpByDay,
+    moodByDay,
+    bestHour,
+    thisWeek,
+    avgPerDay,
+    activeDays,
+    totalXP: stats?.totalXP ?? 0,
+    streakDays: stats?.streakDays ?? 0,
+  });
+}

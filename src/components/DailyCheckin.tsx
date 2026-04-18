@@ -1,0 +1,224 @@
+"use client";
+
+import { useState } from "react";
+import { X, Loader2, ArrowRight, Sparkles, Zap } from "lucide-react";
+
+const MOODS = [
+  { value: 1, emoji: "😵", label: "Rozkład" },
+  { value: 2, emoji: "😔", label: "Słabo" },
+  { value: 3, emoji: "😐", label: "Średnio" },
+  { value: 4, emoji: "😊", label: "Dobrze" },
+  { value: 5, emoji: "🔥", label: "Na maksa" },
+];
+
+const HOUR = new Date().getHours();
+const IS_EVENING = HOUR >= 18;
+
+interface DailyCheckinProps {
+  onClose: () => void;
+  onComplete: () => void;
+}
+
+export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
+  const [step, setStep] = useState<"mood" | "plan" | "done" | "summary">("mood");
+  const [mood, setMood] = useState<number>(3);
+  const [plan, setPlan] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [aiSummary, setAiSummary] = useState<{ summary: string; tip: string; xpToday: number; doneCount: number } | null>(null);
+  const [loadingSummary, setLoadingSummary] = useState(false);
+
+  async function handleSubmit() {
+    setLoading(true);
+    const plannedTasks = plan.trim()
+      ? plan.split("\n").map((l) => l.trim()).filter(Boolean)
+      : [];
+
+    await fetch("/api/user/checkin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mood, notes: plan, plannedTasks }),
+    });
+
+    setLoading(false);
+    if (IS_EVENING) {
+      setStep("summary");
+      setLoadingSummary(true);
+      fetch("/api/user/checkin/summary")
+        .then((r) => r.json())
+        .then((d) => { setAiSummary(d); setLoadingSummary(false); })
+        .catch(() => setLoadingSummary(false));
+    } else {
+      setStep("done");
+      setTimeout(() => onComplete(), 1500);
+    }
+  }
+
+  const selectedMood = MOODS.find((m) => m.value === mood)!;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ backgroundColor: "rgba(0,0,0,0.55)" }}
+    >
+      <div className="nb-card p-7 w-full max-w-md" style={{ backgroundColor: "#fff" }}>
+
+        {/* Header */}
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <div className="nb-badge mb-1" style={{ backgroundColor: IS_EVENING ? "#B8FF57" : "#FFE500" }}>
+              {IS_EVENING ? "🌙 Wieczorny check-in" : "☀️ Poranny check-in"}
+            </div>
+            <h2 className="text-2xl font-black">
+              {IS_EVENING ? "Jak minął dzień?" : "Jak zaczynasz dzień?"}
+            </h2>
+          </div>
+          <button onClick={onClose} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }}>
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* STEP: MOOD */}
+        {step === "mood" && (
+          <>
+            <p className="font-medium mb-5" style={{ color: "#555" }}>
+              Wybierz swój aktualny nastrój:
+            </p>
+            <div className="flex gap-2 mb-8">
+              {MOODS.map((m) => (
+                <button
+                  key={m.value}
+                  onClick={() => setMood(m.value)}
+                  className="flex-1 flex flex-col items-center gap-1 p-3 rounded-xl transition-all"
+                  style={{
+                    border: `3px solid ${mood === m.value ? "#000" : "#e0e0e0"}`,
+                    backgroundColor: mood === m.value ? "#FFE500" : "#fff",
+                    boxShadow: mood === m.value ? "3px 3px 0px #000" : "none",
+                    transform: mood === m.value ? "translate(-2px, -2px)" : "none",
+                  }}
+                >
+                  <span className="text-2xl">{m.emoji}</span>
+                  <span className="text-xs font-bold">{m.label}</span>
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => setStep("plan")}
+              className="nb-btn nb-btn-primary w-full justify-center text-lg"
+              style={{ padding: "14px" }}
+            >
+              Dalej <ArrowRight size={20} />
+            </button>
+          </>
+        )}
+
+        {/* STEP: PLAN */}
+        {step === "plan" && (
+          <>
+            <div className="flex items-center gap-3 mb-5 p-3 rounded-xl" style={{ backgroundColor: "#f9f8e8", border: "2px solid #000" }}>
+              <span className="text-3xl">{selectedMood.emoji}</span>
+              <div>
+                <p className="font-black">{selectedMood.label}</p>
+                <p className="text-xs font-medium" style={{ color: "#555" }}>Nastrój {mood}/5</p>
+              </div>
+            </div>
+
+            <label className="block font-bold mb-2 text-sm">
+              {IS_EVENING
+                ? "Co chcesz zapamiętać z dzisiaj? (opcjonalne)"
+                : "Co planujesz zrobić dziś? (opcjonalne)"}
+            </label>
+            <textarea
+              value={plan}
+              onChange={(e) => setPlan(e.target.value)}
+              placeholder={IS_EVENING
+                ? "np. Skończyłem raport, miałem dobry fokus..."
+                : "np. Napisać esej\nOdpowiedzieć na maile\nTrening"}
+              rows={4}
+              className="nb-input mb-6"
+              style={{ resize: "none", fontFamily: "inherit" }}
+            />
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setStep("mood")}
+                className="nb-btn nb-btn-ghost"
+                style={{ padding: "12px 20px" }}
+              >
+                Wróć
+              </button>
+              <button
+                onClick={handleSubmit}
+                disabled={loading}
+                className="nb-btn nb-btn-primary flex-1 justify-center text-lg"
+                style={{ padding: "14px" }}
+              >
+                {loading ? <Loader2 size={20} className="animate-spin" /> : <>Zapisz ✓</>}
+              </button>
+            </div>
+          </>
+        )}
+
+        {/* STEP: DONE */}
+        {step === "done" && (
+          <div className="text-center py-4">
+            <div className="text-5xl mb-4">{selectedMood.emoji}</div>
+            <h3 className="text-2xl font-black mb-2">Zapisano!</h3>
+            <p className="font-medium" style={{ color: "#555" }}>
+              {IS_EVENING
+                ? "Dobranoc! Jutro nowy dzień. 🌙"
+                : "Czas na pierwszy krok! ☀️"}
+            </p>
+          </div>
+        )}
+
+        {/* STEP: AI SUMMARY */}
+        {step === "summary" && (
+          <div className="py-2">
+            <div className="text-center mb-5">
+              <div className="text-4xl mb-2">{selectedMood.emoji}</div>
+              <div className="nb-badge inline-flex" style={{ backgroundColor: "#B8FF57" }}>
+                <Sparkles size={12} /> Podsumowanie dnia z AI
+              </div>
+            </div>
+
+            {loadingSummary ? (
+              <div className="flex items-center justify-center gap-2 py-6 font-medium" style={{ color: "#555" }}>
+                <Loader2 size={20} className="animate-spin" />
+                AI analizuje Twój dzień...
+              </div>
+            ) : aiSummary ? (
+              <>
+                {aiSummary.xpToday > 0 && (
+                  <div className="flex items-center gap-2 mb-4 p-3 rounded-xl" style={{ backgroundColor: "#FFE500", border: "2px solid #000" }}>
+                    <Zap size={18} strokeWidth={2.5} />
+                    <span className="font-black">+{aiSummary.xpToday} XP dzisiaj</span>
+                    <span className="font-medium text-sm" style={{ color: "#555" }}>({aiSummary.doneCount} kroków)</span>
+                  </div>
+                )}
+                <div className="p-4 rounded-xl mb-4" style={{ backgroundColor: "#f9f8e8", border: "2px solid #000" }}>
+                  <p className="font-medium leading-relaxed" style={{ color: "#333" }}>{aiSummary.summary}</p>
+                </div>
+                {aiSummary.tip && (
+                  <div className="p-3 rounded-xl" style={{ backgroundColor: "#00D4FF", border: "2px solid #000" }}>
+                    <p className="text-xs font-black mb-1">TIP NA JUTRO:</p>
+                    <p className="font-bold text-sm">{aiSummary.tip}</p>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="font-medium text-center" style={{ color: "#555" }}>Brak danych z dzisiaj.</p>
+            )}
+
+            <button
+              onClick={onComplete}
+              className="nb-btn nb-btn-primary w-full justify-center mt-5"
+              style={{ padding: "14px" }}
+            >
+              Dobranoc! 🌙
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
