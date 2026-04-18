@@ -14,6 +14,13 @@ export const metadata: Metadata = {
   title: "Questly — Ogarnij ADHD, jeden krok na raz",
   description: "Aplikacja do zarządzania zadaniami zaprojektowana dla mózgu z ADHD. AI rozbija zadania na małe kroki, gamifikacja daje motywację.",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/icons/icon-192.png",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
