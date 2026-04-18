@@ -16,6 +16,7 @@ import { CrisisMode } from "@/components/CrisisMode";
 import { GuiltFreeBanner } from "@/components/GuiltFreeBanner";
 import { getLevelTitle, getXPForNextLevel, getXPInCurrentLevel } from "@/lib/levels";
 import { type Achievement } from "@/lib/achievements";
+import { TASK_TEMPLATES } from "@/lib/task-templates";
 
 type Step = {
   id: string;
@@ -23,6 +24,7 @@ type Step = {
   estimatedMinutes: number | null;
   status: string;
   order: number;
+  notes: string | null;
 };
 
 type Task = {
@@ -73,10 +75,33 @@ export default function AppPage() {
   const [selectedPriority, setSelectedPriority] = useState<string | null>(null);
   const [taskTag, setTaskTag] = useState<string | null>(null);
   const [recurringRule, setRecurringRule] = useState<string | null>(null);
+  const [showTemplates, setShowTemplates] = useState(false);
   const [draggedStepId, setDraggedStepId] = useState<string | null>(null);
   const [dragOverStepId, setDragOverStepId] = useState<string | null>(null);
   const [reorderSaved, setReorderSaved] = useState(false);
+  const [stepNote, setStepNote] = useState("");
+  const [stepNoteOpen, setStepNoteOpen] = useState(false);
+  const [stepNoteSaving, setStepNoteSaving] = useState(false);
+  const prevStepId = useRef<string | null>(null);
+  const [stepSeconds, setStepSeconds] = useState(0);
+  const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [timeCompare, setTimeCompare] = useState<{ actual: number; estimated: number | null } | null>(null);
   const priorityDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const currentStepId = tasks
+    .find((t) => t.status === "PENDING" || t.status === "IN_PROGRESS")
+    ?.subtasks
+    .filter((s) => s.status === "PENDING")
+    .sort((a, b) => a.order - b.order)[0]?.id ?? null;
+
+  useEffect(() => {
+    setStepSeconds(0);
+    if (stepTimerRef.current) clearInterval(stepTimerRef.current);
+    if (currentStepId) {
+      stepTimerRef.current = setInterval(() => setStepSeconds((s) => s + 1), 1000);
+    }
+    return () => { if (stepTimerRef.current) clearInterval(stepTimerRef.current); };
+  }, [currentStepId]);
 
   useEffect(() => {
     if (status === "unauthenticated") router.push("/login");
@@ -199,7 +224,13 @@ export default function AppPage() {
     }
   }
 
-  async function handleStepDone(taskId: string, stepId: string) {
+  async function handleStepDone(taskId: string, stepId: string, estimatedMinutes?: number | null) {
+    if (stepTimerRef.current) clearInterval(stepTimerRef.current);
+    const actualMinutes = Math.round(stepSeconds / 60);
+    if (estimatedMinutes !== undefined) {
+      setTimeCompare({ actual: actualMinutes, estimated: estimatedMinutes });
+      setTimeout(() => setTimeCompare(null), 4000);
+    }
     const res = await fetch(`/api/tasks/${stepId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -418,6 +449,22 @@ export default function AppPage() {
                 +{xpPop} XP!
               </div>
             )}
+            {/* Time compare toast */}
+            {timeCompare && (
+              <div
+                className="absolute -top-8 right-0 font-black text-xs z-10 pointer-events-none px-2 py-1 rounded"
+                style={{
+                  backgroundColor: timeCompare.estimated && timeCompare.actual <= timeCompare.estimated ? "#B8FF57" : "#FFE500",
+                  border: "2px solid #000",
+                  boxShadow: "2px 2px 0px #000",
+                  animation: "fadeUp 4s forwards",
+                }}
+              >
+                {timeCompare.actual === 0 ? "< 1 min" : `${timeCompare.actual} min`}
+                {timeCompare.estimated ? ` / ${timeCompare.estimated} min` : ""}
+                {timeCompare.estimated && timeCompare.actual <= timeCompare.estimated ? " ✓" : ""}
+              </div>
+            )}
 
             {/* Task header */}
             <div className="nb-card p-5 mb-4" style={{ backgroundColor: "#fff" }}>
@@ -463,15 +510,90 @@ export default function AppPage() {
               >
                 <p className="text-sm font-bold mb-2" style={{ color: "#555" }}>Teraz zrób:</p>
                 <h2 className="text-2xl font-black mb-2">{currentStep.title}</h2>
-                {currentStep.estimatedMinutes && (
-                  <p className="font-medium mb-6" style={{ color: "#555" }}>
-                    ⏱ ok. {currentStep.estimatedMinutes} minut
-                  </p>
-                )}
+                {/* Sticky note */}
+                <div className="mb-4">
+                  {!stepNoteOpen ? (
+                    <button
+                      onClick={() => { setStepNote(currentStep.notes ?? ""); setStepNoteOpen(true); }}
+                      className="text-xs font-bold"
+                      style={{ color: "#aaa", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+                    >
+                      {currentStep.notes ? `📝 ${currentStep.notes.slice(0, 60)}${currentStep.notes.length > 60 ? "…" : ""}` : "+ dodaj notatkę"}
+                    </button>
+                  ) : (
+                    <div
+                      style={{
+                        backgroundColor: "#FFFACC",
+                        border: "2px solid #000",
+                        boxShadow: "2px 2px 0px #000",
+                        borderRadius: "8px",
+                        padding: "10px",
+                      }}
+                    >
+                      <textarea
+                        autoFocus
+                        value={stepNote}
+                        onChange={(e) => setStepNote(e.target.value)}
+                        placeholder="Twoje notatki do tego kroku…"
+                        rows={3}
+                        style={{
+                          width: "100%",
+                          background: "transparent",
+                          border: "none",
+                          outline: "none",
+                          fontSize: "0.85rem",
+                          fontFamily: "inherit",
+                          resize: "none",
+                        }}
+                      />
+                      <div className="flex gap-2 mt-2">
+                        <button
+                          onClick={async () => {
+                            setStepNoteSaving(true);
+                            await fetch(`/api/tasks/${currentStep.id}/notes`, {
+                              method: "PATCH",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ notes: stepNote }),
+                            });
+                            setTasks((prev) => prev.map((t) => ({
+                              ...t,
+                              subtasks: t.subtasks.map((s) =>
+                                s.id === currentStep.id ? { ...s, notes: stepNote } : s
+                              ),
+                            })));
+                            setStepNoteOpen(false);
+                            setStepNoteSaving(false);
+                          }}
+                          className="nb-btn nb-btn-primary"
+                          style={{ padding: "4px 12px", fontSize: "0.8rem" }}
+                          disabled={stepNoteSaving}
+                        >
+                          {stepNoteSaving ? "…" : "Zapisz"}
+                        </button>
+                        <button
+                          onClick={() => setStepNoteOpen(false)}
+                          className="nb-btn nb-btn-ghost"
+                          style={{ padding: "4px 12px", fontSize: "0.8rem" }}
+                        >
+                          Anuluj
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {/* Live timer */}
+                <div className="flex items-center gap-3 mb-5">
+                  <span className="font-black text-lg" style={{ fontVariantNumeric: "tabular-nums", color: stepSeconds > (currentStep.estimatedMinutes ?? 999) * 60 ? "#FF6B6B" : "#000" }}>
+                    ⏱ {String(Math.floor(stepSeconds / 60)).padStart(2, "0")}:{String(stepSeconds % 60).padStart(2, "0")}
+                  </span>
+                  {currentStep.estimatedMinutes && (
+                    <span className="text-xs font-bold" style={{ color: "#aaa" }}>/ ~{currentStep.estimatedMinutes} min</span>
+                  )}
+                </div>
 
                 <div className="grid grid-cols-2 gap-3 mb-3">
                   <button
-                    onClick={() => handleStepDone(activeTask.id, currentStep.id)}
+                    onClick={() => handleStepDone(activeTask.id, currentStep.id, currentStep.estimatedMinutes)}
                     className="nb-btn nb-btn-primary"
                     style={{ padding: "14px" }}
                   >
@@ -662,9 +784,41 @@ export default function AppPage() {
           <div className="nb-card p-6 w-full max-w-lg" style={{ backgroundColor: "#fff" }}>
             <div className="flex items-center justify-between mb-5">
               <h3 className="text-xl font-black">Nowe zadanie</h3>
-              <button onClick={() => { setShowAddTask(false); setPendingSteps([]); setNewTaskTitle(""); setSuggestedPriority(null); setSelectedPriority(null); setNewTaskDueDate(""); }} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }}>
+              <button onClick={() => { setShowAddTask(false); setPendingSteps([]); setNewTaskTitle(""); setSuggestedPriority(null); setSelectedPriority(null); setNewTaskDueDate(""); setShowTemplates(false); }} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }}>
                 <X size={20} />
               </button>
+            </div>
+
+            {/* Templates picker */}
+            <div className="mb-4">
+              <button
+                onClick={() => setShowTemplates((v) => !v)}
+                className="text-xs font-black flex items-center gap-1"
+                style={{ color: "#555", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+              >
+                {showTemplates ? "▲" : "▼"} Wybierz szablon (opcjonalnie)
+              </button>
+              {showTemplates && (
+                <div className="grid grid-cols-4 gap-2 mt-3">
+                  {TASK_TEMPLATES.map((t) => (
+                    <button
+                      key={t.id}
+                      onClick={() => {
+                        setNewTaskTitle(t.title);
+                        setSelectedPriority(t.priority);
+                        setTaskTag(t.tag);
+                        setPendingSteps(t.steps);
+                        setShowTemplates(false);
+                      }}
+                      className="nb-btn flex-col gap-1"
+                      style={{ padding: "8px 4px", fontSize: "0.72rem", backgroundColor: "#f9f8e8", border: "2px solid #ccc", fontWeight: 700, lineHeight: 1.2 }}
+                    >
+                      <span style={{ fontSize: "1.4rem" }}>{t.emoji}</span>
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Mood picker */}

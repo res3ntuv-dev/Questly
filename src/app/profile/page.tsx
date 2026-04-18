@@ -13,6 +13,7 @@ import Link from "next/link";
 import { PushNotifications } from "@/components/PushNotifications";
 import { getLevel, getLevelTitle, getXPForNextLevel, getXPProgress, getXPInCurrentLevel } from "@/lib/levels";
 import { ShareStreak } from "@/components/ShareStreak";
+import { AvatarUpload } from "@/components/AvatarUpload";
 
 type Task = {
   id: string;
@@ -58,6 +59,10 @@ export default function ProfilePage() {
   const [unlockedIds, setUnlockedIds] = useState<string[]>([]);
   const [currentTheme, setCurrentTheme] = useState("default");
   const [savingTheme, setSavingTheme] = useState(false);
+  const [avatarBase64, setAvatarBase64] = useState<string | null>(null);
+  const [showAvatarEditor, setShowAvatarEditor] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   useEffect(() => {
     if (status === "unauthenticated") router.push("/login");
@@ -85,6 +90,10 @@ export default function ProfilePage() {
       fetch("/api/user/theme")
         .then((r) => r.json())
         .then((d) => setCurrentTheme(d.theme ?? "default"))
+        .catch(() => {});
+      fetch("/api/user/profile")
+        .then((r) => r.json())
+        .then((d) => setAvatarBase64(d.user?.avatarBase64 ?? null))
         .catch(() => {});
     }
   }, [status]);
@@ -169,12 +178,24 @@ export default function ProfilePage() {
         {/* USER CARD */}
         <div className="nb-card p-6" style={{ backgroundColor: "#fff" }}>
           <div className="flex items-center gap-4 mb-4">
-            <div
-              className="w-16 h-16 rounded-2xl flex items-center justify-center text-2xl font-black"
-              style={{ backgroundColor: "#FFE500", border: "3px solid #000", boxShadow: "3px 3px 0px #000" }}
+            <button
+              onClick={() => setShowAvatarEditor((v) => !v)}
+              className="flex-shrink-0 flex items-center justify-center text-2xl font-black"
+              title="Zmień avatar"
+              style={{
+                width: 64, height: 64, borderRadius: "16px",
+                backgroundColor: "#FFE500", border: "3px solid #000",
+                boxShadow: "3px 3px 0px #000", cursor: "pointer", overflow: "hidden",
+              }}
             >
-              {data.user.name?.[0]?.toUpperCase() ?? data.user.email[0].toUpperCase()}
-            </div>
+              {avatarBase64?.startsWith("emoji:") ? (
+                <span>{avatarBase64.slice(6)}</span>
+              ) : avatarBase64 ? (
+                <img src={avatarBase64} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              ) : (
+                data.user.name?.[0]?.toUpperCase() ?? data.user.email[0].toUpperCase()
+              )}
+            </button>
             <div>
               <h2 className="text-xl font-black">{data.user.name ?? "Anonim"}</h2>
               <p className="text-sm font-medium" style={{ color: "#555" }}>{data.user.email}</p>
@@ -183,6 +204,16 @@ export default function ProfilePage() {
               </p>
             </div>
           </div>
+
+          {showAvatarEditor && (
+            <div className="mb-4 p-4" style={{ backgroundColor: "#f9f8e8", border: "2px solid #000", borderRadius: "8px" }}>
+              <AvatarUpload
+                current={avatarBase64}
+                name={data.user.name ?? data.user.email}
+                onSave={(v) => { setAvatarBase64(v); setShowAvatarEditor(false); }}
+              />
+            </div>
+          )}
 
           {/* Level bar */}
           <div className="mb-2 flex justify-between items-center">
@@ -447,6 +478,53 @@ export default function ProfilePage() {
             >
               {shareLoading ? <Loader2 size={18} className="animate-spin" /> : <><Share2 size={18} /> Generuj link</>}
             </button>
+          )}
+        </div>
+
+        {/* DANGER ZONE */}
+        <div className="nb-card p-6" style={{ backgroundColor: "#fff", borderColor: "#FF6B6B" }}>
+          <h3 className="text-lg font-black mb-1" style={{ color: "#FF6B6B" }}>Strefa zagrożenia</h3>
+          <p className="text-sm font-medium mb-4" style={{ color: "#555" }}>
+            Usunięcie konta jest <strong>nieodwracalne</strong>. Wszystkie dane zostaną trwale usunięte.
+          </p>
+          {!deleteConfirm ? (
+            <button
+              onClick={() => setDeleteConfirm(true)}
+              className="nb-btn w-full justify-center"
+              style={{ padding: "10px", backgroundColor: "#fff", border: "2px solid #FF6B6B", color: "#FF6B6B", fontWeight: 900 }}
+            >
+              <Trash2 size={16} /> Usuń konto
+            </button>
+          ) : (
+            <div
+              className="p-4 rounded-xl"
+              style={{ backgroundColor: "#fff0f0", border: "2px solid #FF6B6B" }}
+            >
+              <p className="text-sm font-black mb-3" style={{ color: "#FF6B6B" }}>
+                Na pewno? Tej operacji nie można cofnąć!
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={async () => {
+                    setDeleteLoading(true);
+                    await fetch("/api/user/delete", { method: "DELETE" });
+                    signOut({ callbackUrl: "/" });
+                  }}
+                  disabled={deleteLoading}
+                  className="nb-btn flex-1 justify-center"
+                  style={{ backgroundColor: "#FF6B6B", border: "2px solid #000", color: "#fff", fontWeight: 900, padding: "10px" }}
+                >
+                  {deleteLoading ? <Loader2 size={16} className="animate-spin" /> : <>🔴 Tak, usuń konto</>}
+                </button>
+                <button
+                  onClick={() => setDeleteConfirm(false)}
+                  className="nb-btn nb-btn-ghost"
+                  style={{ padding: "10px" }}
+                >
+                  Anuluj
+                </button>
+              </div>
+            </div>
           )}
         </div>
 

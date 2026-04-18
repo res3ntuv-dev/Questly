@@ -10,7 +10,7 @@ export async function GET() {
   const userId = session.user.id as string;
 
   const [user, stats, aiContext, taskCount, recentTasks] = await Promise.all([
-    db.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true, image: true, createdAt: true } }),
+    db.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true, image: true, createdAt: true, avatarBase64: true } }),
     db.userStats.findUnique({ where: { userId } }),
     db.aIContext.findUnique({ where: { userId } }),
     db.task.count({ where: { userId, status: "DONE" } }),

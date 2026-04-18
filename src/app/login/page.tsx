@@ -27,7 +27,9 @@ export default function LoginPage() {
 
     setLoading(false);
 
-    if (result?.error) {
+    if (result?.status === 429) {
+      setError("Zbyt wiele prób logowania. Poczekaj 15 minut i spróbuj ponownie.");
+    } else if (result?.error) {
       setError("Nieprawidłowy email lub hasło.");
     } else {
       const profileRes = await fetch("/api/user/profile");
@@ -102,6 +104,12 @@ export default function LoginPage() {
                   {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
               </div>
+            </div>
+
+            <div className="text-right -mt-2">
+              <Link href="/forgot-password" className="text-sm font-bold underline" style={{ color: "#555" }}>
+                Nie pamiętasz hasła?
+              </Link>
             </div>
 
             <button
