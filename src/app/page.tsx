@@ -15,11 +15,7 @@ type Review = {
   stars: number;
 };
 
-const FALLBACK_REVIEWS: Review[] = [
-  { id: "1", name: "Kacper, 19 lat", age: null, tag: "ADHD, technikum", text: "Przez 3 lata próbowałem Notion, Todoist, karteczki. Questly to pierwsze narzędzie gdzie widzę JEDEN krok i po prostu go robię.", stars: 5 },
-  { id: "2", name: "Zofia, 22 lata", age: null, tag: "Studentka", text: "Tryb Kryzysowy uratował mi zaliczenie z matematyki. Byłem w totalnymfreeze, wpisałem sytuację i miałem plan na 2 godziny.", stars: 5 },
-  { id: "3", name: "Michał, 17 lat", age: null, tag: "Liceum, zdiagnozowany ADHD", text: "Wreszcie coś co nie przytłacza. Wchodzę, widzę jeden krok, robię go. Koniec. Nie myślę o reszcie.", stars: 5 },
-];
+const FALLBACK_REVIEWS: Review[] = [];
 
 const steps = [
   { n: "1", title: "Wpisujesz zadanie", desc: "Dowolne — esej, projekt, e-mail. Nie musisz wiedzieć jak to zrobić.", color: "#FFE500" },
@@ -73,12 +69,13 @@ const DEMO_STEPS = [
 
 export default function Home() {
   const [reviews, setReviews] = useState<Review[]>(FALLBACK_REVIEWS);
+  const [reviewsLoaded, setReviewsLoaded] = useState(false);
 
   useEffect(() => {
     fetch("/api/reviews")
-      .then((r) => r.ok ? r.json() : null)
-      .then((d) => { if (Array.isArray(d) && d.length > 0) setReviews(d); })
-      .catch(() => {});
+      .then((r) => r.ok ? r.json() : [])
+      .then((d) => { setReviews(Array.isArray(d) ? d : []); setReviewsLoaded(true); })
+      .catch(() => setReviewsLoaded(true));
   }, []);
 
   const [demoStep, setDemoStep] = useState(0);
@@ -388,45 +385,42 @@ export default function Home() {
         </div>
       </section>
 
-      {/* TESTIMONIALS */}
-      <section className="py-20 max-w-6xl mx-auto px-6">
-        <div className="text-center mb-12">
-          <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#FFE500" }}>Co mówią użytkownicy</div>
-          <h2 className="text-4xl font-black">Prawdziwe opinie</h2>
-          <p className="font-medium mt-2" style={{ color: "#555" }}>Od osób które też miały ADHD i chaos</p>
-        </div>
-        <div className="grid md:grid-cols-3 gap-6">
-          {reviews.map((t, i) => (
-            <div key={t.id} className="nb-card p-6">
-              <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-xl mb-4"
-                style={{ backgroundColor: TESTIMONIAL_COLORS[i % TESTIMONIAL_COLORS.length], border: "2px solid #000", boxShadow: "2px 2px 0px #000" }}
-              >
-                &ldquo;
+      {/* TESTIMONIALS — pokazuj tylko gdy są zatwierdzone opinie */}
+      {(reviewsLoaded && reviews.length > 0) && (
+        <section className="py-20 max-w-6xl mx-auto px-6">
+          <div className="text-center mb-12">
+            <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#FFE500" }}>Co mówią użytkownicy</div>
+            <h2 className="text-4xl font-black">Prawdziwe opinie</h2>
+            <p className="font-medium mt-2" style={{ color: "#555" }}>Od osób które też miały ADHD i chaos</p>
+          </div>
+          <div className="grid md:grid-cols-3 gap-6">
+            {reviews.map((t, i) => (
+              <div key={t.id} className="nb-card p-6">
+                <div
+                  className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-xl mb-4"
+                  style={{ backgroundColor: TESTIMONIAL_COLORS[i % TESTIMONIAL_COLORS.length], border: "2px solid #000", boxShadow: "2px 2px 0px #000" }}
+                >
+                  &ldquo;
+                </div>
+                <div className="flex gap-0.5 mb-3">
+                  {Array.from({ length: t.stars }).map((_, s) => (
+                    <span key={s} style={{ fontSize: "0.9rem" }}>⭐</span>
+                  ))}
+                </div>
+                <p className="font-medium mb-4" style={{ color: "#333", lineHeight: "1.7", fontSize: "0.95rem" }}>
+                  {t.text}
+                </p>
+                <div>
+                  <p className="font-black text-sm">{t.name}{t.age ? `, ${t.age}` : ""}</p>
+                  {t.tag && (
+                    <span className="nb-badge" style={{ backgroundColor: TESTIMONIAL_COLORS[i % TESTIMONIAL_COLORS.length], fontSize: "0.7rem" }}>{t.tag}</span>
+                  )}
+                </div>
               </div>
-              <div className="flex gap-0.5 mb-3">
-                {Array.from({ length: t.stars }).map((_, s) => (
-                  <span key={s} style={{ fontSize: "0.9rem" }}>⭐</span>
-                ))}
-              </div>
-              <p className="font-medium mb-4" style={{ color: "#333", lineHeight: "1.7", fontSize: "0.95rem" }}>
-                {t.text}
-              </p>
-              <div>
-                <p className="font-black text-sm">{t.name}{t.age ? `, ${t.age}` : ""}</p>
-                {t.tag && (
-                  <span className="nb-badge" style={{ backgroundColor: TESTIMONIAL_COLORS[i % TESTIMONIAL_COLORS.length], fontSize: "0.7rem" }}>{t.tag}</span>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="text-center mt-10">
-          <Link href="/submit-review" className="nb-btn nb-btn-ghost" style={{ padding: "10px 24px" }}>
-            ✍️ Napisz swoją opinię
-          </Link>
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* FEATURES GRID */}
       <section style={{ borderTop: "3px solid #000", backgroundColor: "#FFFEF0" }} className="py-20">

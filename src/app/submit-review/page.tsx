@@ -1,12 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Loader2, Send } from "lucide-react";
 
 const STAR_COLORS = ["#FF6B6B", "#FF6B6B", "#FFE500", "#B8FF57", "#B8FF57"];
 
 export default function SubmitReviewPage() {
+  const { status } = useSession();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.push("/login?callbackUrl=/submit-review");
+    }
+  }, [status, router]);
+
   const [stars, setStars] = useState(5);
   const [hovered, setHovered] = useState(0);
   const [name, setName] = useState("");
@@ -36,6 +47,14 @@ export default function SubmitReviewPage() {
   }
 
   const displayStars = hovered || stars;
+
+  if (status === "loading" || status === "unauthenticated") {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#FFFEF0" }}>
+        <Loader2 size={40} className="animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: "#FFFEF0" }}>
