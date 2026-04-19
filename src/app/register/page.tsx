@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
@@ -8,13 +8,6 @@ import { Eye, EyeOff, ArrowRight, Loader2, CheckCircle2 } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
-
-  useEffect(() => {
-    const html = document.documentElement;
-    const prev = Array.from(html.classList).filter((c) => c.startsWith("theme-"));
-    prev.forEach((c) => html.classList.remove(c));
-    return () => { prev.forEach((c) => html.classList.add(c)); };
-  }, []);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

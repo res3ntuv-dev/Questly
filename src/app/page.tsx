@@ -71,14 +71,6 @@ const DEMO_STEPS = [
 export default function Home() {
   const { status } = useSession();
 
-  useEffect(() => {
-    const html = document.documentElement;
-    const prev = Array.from(html.classList).filter((c) => c.startsWith("theme-"));
-    prev.forEach((c) => html.classList.remove(c));
-    return () => {
-      prev.forEach((c) => html.classList.add(c));
-    };
-  }, []);
   const [reviews, setReviews] = useState<Review[]>(FALLBACK_REVIEWS);
   const [reviewsLoaded, setReviewsLoaded] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
