@@ -1,13 +1,14 @@
 import { db } from "@/lib/db";
 import webpush from "web-push";
 
-webpush.setVapidDetails(
-  `mailto:${process.env.VAPID_EMAIL ?? "noreply@questly.app"}`,
-  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "",
-  process.env.VAPID_PRIVATE_KEY ?? ""
-);
-
 export async function GET(req: Request) {
+  if (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+    webpush.setVapidDetails(
+      `mailto:${process.env.VAPID_EMAIL ?? "noreply@questly.app"}`,
+      process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+      process.env.VAPID_PRIVATE_KEY
+    );
+  }
   const secret = process.env.CRON_SECRET;
   if (!secret) return Response.json({ error: "CRON_SECRET not configured" }, { status: 500 });
   if (req.headers.get("authorization") !== `Bearer ${secret}`) {
