@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { Loader2, Users, Zap, CheckCircle2, TrendingUp, Activity } from "lucide-react";
+import { Loader2, Users, Zap, CheckCircle2, TrendingUp, Activity, Star, MessageSquare, Shield } from "lucide-react";
 
 type Overview = {
   totalUsers: number;
@@ -25,10 +25,17 @@ type UserRow = {
   lastActive: string | null;
 };
 
+type ReviewStats = {
+  total: number;
+  pending: number;
+  approved: number;
+};
+
 export default function AdminPage() {
   const { status } = useSession();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [reviewStats, setReviewStats] = useState<ReviewStats | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -41,8 +48,8 @@ export default function AdminPage() {
       return;
     }
     setLoading(true);
-    fetch("/api/admin/stats")
-      .then(async (r) => {
+    Promise.all([
+      fetch("/api/admin/stats").then(async (r) => {
         if (!r.ok) {
           const text = await r.text();
           let msg = "Brak dostępu.";
@@ -50,8 +57,17 @@ export default function AdminPage() {
           throw new Error(msg);
         }
         return r.json();
+      }),
+      fetch("/api/admin/reviews").then(r => r.ok ? r.json() : []).catch(() => []),
+    ])
+      .then(([statsData, reviewsData]) => {
+        setOverview(statsData.overview);
+        setUsers(statsData.users);
+        const pending = reviewsData.filter((r: {approved: boolean}) => !r.approved).length;
+        const approved = reviewsData.filter((r: {approved: boolean}) => r.approved).length;
+        setReviewStats({ total: reviewsData.length, pending, approved });
+        setLoading(false);
       })
-      .then((d) => { setOverview(d.overview); setUsers(d.users); setLoading(false); })
       .catch((e: Error) => { setError(e.message); setLoading(false); });
   }, [status]);
 
@@ -71,6 +87,11 @@ export default function AdminPage() {
     </div>
   );
 
+  const navItems = [
+    { label: "Statystyki", href: "/admin", icon: TrendingUp, active: true },
+    { label: "Opinie", href: "/admin/reviews", icon: MessageSquare, active: false, badge: reviewStats?.pending },
+  ];
+
   const filtered = users
     .filter((u) => u.name.toLowerCase().includes(search.toLowerCase()) || u.email.toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) => {
@@ -85,14 +106,58 @@ export default function AdminPage() {
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg flex items-center justify-center font-black" style={{ backgroundColor: "#FFE500", border: "2px solid #FFE500" }}>Q</div>
             <span className="font-black text-lg" style={{ color: "#fff" }}>Admin Panel</span>
+            <span className="ml-2 px-2 py-0.5 rounded text-xs font-black" style={{ backgroundColor: "#FF6B6B", color: "#fff" }}>
+              <Shield size={10} className="inline mr-1" />ADMIN
+            </span>
           </div>
-          <a href="/app" className="nb-btn" style={{ backgroundColor: "#FFE500", padding: "6px 14px", fontSize: "0.85rem" }}>
-            ← App
-          </a>
+          <div className="flex items-center gap-2">
+            {navItems.map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-sm transition-all"
+                style={{
+                  backgroundColor: item.active ? "#FFE500" : "transparent",
+                  color: item.active ? "#000" : "#fff",
+                  border: item.active ? "2px solid #FFE500" : "2px solid transparent",
+                }}
+              >
+                <item.icon size={14} />
+                {item.label}
+                {item.badge && item.badge > 0 && (
+                  <span className="ml-1 px-1.5 py-0.5 rounded-full text-xs font-black" style={{ backgroundColor: "#FF6B6B", color: "#fff" }}>
+                    {item.badge}
+                  </span>
+                )}
+              </a>
+            ))}
+            <div style={{ width: "1px", height: "20px", backgroundColor: "#444", margin: "0 8px" }} />
+            <a href="/app" className="nb-btn" style={{ backgroundColor: "#FFE500", padding: "6px 14px", fontSize: "0.85rem" }}>
+              ← App
+            </a>
+          </div>
         </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+        {/* REVIEW ALERT */}
+        {reviewStats && reviewStats.pending > 0 && (
+          <a
+            href="/admin/reviews"
+            className="block nb-card p-4 flex items-center gap-3"
+            style={{ backgroundColor: "#FFF8E1", borderColor: "#FFB347" }}
+          >
+            <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: "#FFE500", border: "2px solid #000" }}>
+              <Star size={20} />
+            </div>
+            <div className="flex-1">
+              <p className="font-black text-sm">Masz {reviewStats.pending} oczekując{reviewStats.pending === 1 ? 'ą' : reviewStats.pending < 5 ? 'e' : 'ych'} opini{reviewStats.pending === 1 ? 'ę' : reviewStats.pending < 5 ? 'e' : 'i'} do zatwierdzenia</p>
+              <p className="text-xs font-medium" style={{ color: "#555" }}>Kliknij tutaj lub przejdź do zakładki "Opinie" aby zarządzać</p>
+            </div>
+            <span className="text-2xl">→</span>
+          </a>
+        )}
+
         {/* OVERVIEW CARDS */}
         {overview && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -101,6 +166,7 @@ export default function AdminPage() {
               { icon: Activity, label: "Aktywni dziś", value: overview.activeToday, color: "#B8FF57" },
               { icon: TrendingUp, label: "Aktywni w miesiącu", value: overview.activeThisMonth, color: "#00D4FF" },
               { icon: CheckCircle2, label: "Zadania ukończone", value: overview.totalTasksDone, color: "#FF6B6B" },
+              { icon: Star, label: "Wszystkie opinie", value: reviewStats?.total ?? 0, color: "#FFB347" },
             ].map((s) => (
               <div key={s.label} className="nb-card p-5" style={{ backgroundColor: s.color }}>
                 <s.icon size={20} strokeWidth={2.5} className="mb-2" />
@@ -113,15 +179,22 @@ export default function AdminPage() {
 
         {/* SECONDARY STATS */}
         {overview && (
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-4">
             {[
               { label: "Nowi dziś", value: overview.newToday },
               { label: "Nowi w tygodniu", value: overview.newThisWeek },
               { label: "Ukończone dziś", value: overview.tasksDoneToday },
+              { label: "Opinie oczekujące", value: reviewStats?.pending ?? 0, highlight: reviewStats && reviewStats.pending > 0 },
+              { label: "Opinie zatwierdzone", value: reviewStats?.approved ?? 0 },
+              { label: "Łącznie opinii", value: reviewStats?.total ?? 0 },
             ].map((s) => (
-              <div key={s.label} className="nb-card p-4 text-center" style={{ backgroundColor: "#fff" }}>
+              <div
+                key={s.label}
+                className="nb-card p-4 text-center"
+                style={{ backgroundColor: (s as {highlight?: boolean}).highlight ? "#FFF8E1" : "#fff", borderColor: (s as {highlight?: boolean}).highlight ? "#FFB347" : undefined }}
+              >
                 <p className="text-2xl font-black">{s.value}</p>
-                <p className="text-xs font-bold mt-1" style={{ color: "#555" }}>{s.label}</p>
+                <p className="text-xs font-bold mt-1" style={{ color: (s as {highlight?: boolean}).highlight ? "#FF6B6B" : "#555" }}>{s.label}</p>
               </div>
             ))}
           </div>

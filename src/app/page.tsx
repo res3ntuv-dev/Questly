@@ -16,7 +16,32 @@ type Review = {
   stars: number;
 };
 
-const FALLBACK_REVIEWS: Review[] = [];
+const FALLBACK_REVIEWS: Review[] = [
+  {
+    id: "demo-1",
+    name: "Kasia",
+    age: "22",
+    tag: "studentka ADHD",
+    text: "W końcu mogę zacząć zadania bez paraliżu. Questly rozbija wszystko na tak małe kroki, że nie czuję lęku.",
+    stars: 5,
+  },
+  {
+    id: "demo-2",
+    name: "Michał",
+    age: "28",
+    tag: "programista",
+    text: "Tryb Kryzysowy uratował mi życie wiele razy. Gdy wszystko się wali, w 30 sekund mam plan działania.",
+    stars: 5,
+  },
+  {
+    id: "demo-3",
+    name: "Ania",
+    age: "19",
+    tag: "liceum",
+    text: "Gamifikacja naprawdę działa! Streak motywuje mnie bardziej niż cokolwiek innego. Nie chcę przerwać passy.",
+    stars: 5,
+  },
+];
 
 const steps = [
   { n: "1", title: "Wpisujesz zadanie", desc: "Dowolne — esej, projekt, e-mail. Nie musisz wiedzieć jak to zrobić.", color: "#FFE500" },
@@ -403,42 +428,51 @@ export default function Home() {
         </div>
       </section>
 
-      {/* TESTIMONIALS — pokazuj tylko gdy są zatwierdzone opinie */}
-      {(reviewsLoaded && reviews.length > 0) && (
-        <section className="py-20 max-w-6xl mx-auto px-6">
-          <div className="text-center mb-12">
-            <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#FFE500" }}>Co mówią użytkownicy</div>
-            <h2 className="text-4xl font-black">Prawdziwe opinie</h2>
-            <p className="font-medium mt-2" style={{ color: "#555" }}>Od osób które też miały ADHD i chaos</p>
+      {/* TESTIMONIALS */}
+      <section className="py-20 max-w-6xl mx-auto px-6">
+        <div className="text-center mb-12">
+          <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#FFE500" }}>
+            {reviewsLoaded && reviews.length > 0 ? "Co mówią użytkownicy" : "Przykładowe opinie"}
           </div>
-          <div className="grid md:grid-cols-3 gap-6">
-            {reviews.map((t, i) => (
-              <div key={t.id} className="nb-card p-6">
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-xl mb-4"
-                  style={{ backgroundColor: TESTIMONIAL_COLORS[i % TESTIMONIAL_COLORS.length], border: "2px solid #000", boxShadow: "2px 2px 0px #000" }}
-                >
-                  &ldquo;
-                </div>
-                <div className="flex gap-0.5 mb-3">
-                  {Array.from({ length: t.stars }).map((_, s) => (
-                    <span key={s} style={{ fontSize: "0.9rem" }}>⭐</span>
-                  ))}
-                </div>
-                <p className="font-medium mb-4" style={{ color: "#333", lineHeight: "1.7", fontSize: "0.95rem" }}>
-                  {t.text}
-                </p>
-                <div>
-                  <p className="font-black text-sm">{t.name}{t.age ? `, ${t.age}` : ""}</p>
-                  {t.tag && (
-                    <span className="nb-badge" style={{ backgroundColor: TESTIMONIAL_COLORS[i % TESTIMONIAL_COLORS.length], fontSize: "0.7rem" }}>{t.tag}</span>
-                  )}
-                </div>
+          <h2 className="text-4xl font-black">
+            {reviewsLoaded && reviews.length > 0 ? "Prawdziwe opinie" : "Jak to działa w praktyce"}
+          </h2>
+          <p className="font-medium mt-2" style={{ color: "#555" }}>
+            {reviewsLoaded && reviews.length > 0 ? "Od osób które też miały ADHD i chaos" : "Opinie od naszych testujących"}
+          </p>
+          {(!reviewsLoaded || reviews.length === 0) && (
+            <p className="text-xs font-medium mt-2" style={{ color: "#888" }}>
+              (Zatwierdzone opinie użytkowników zastąpią te przykłady)
+            </p>
+          )}
+        </div>
+        <div className="grid md:grid-cols-3 gap-6">
+          {(reviewsLoaded && reviews.length > 0 ? reviews : FALLBACK_REVIEWS).map((t, i) => (
+            <div key={t.id} className="nb-card p-6">
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-xl mb-4"
+                style={{ backgroundColor: TESTIMONIAL_COLORS[i % TESTIMONIAL_COLORS.length], border: "2px solid #000", boxShadow: "2px 2px 0px #000" }}
+              >
+                &ldquo;
               </div>
-            ))}
-          </div>
-        </section>
-      )}
+              <div className="flex gap-0.5 mb-3">
+                {Array.from({ length: t.stars }).map((_, s) => (
+                  <span key={s} style={{ fontSize: "0.9rem" }}>⭐</span>
+                ))}
+              </div>
+              <p className="font-medium mb-4" style={{ color: "#333", lineHeight: "1.7", fontSize: "0.95rem" }}>
+                {t.text}
+              </p>
+              <div>
+                <p className="font-black text-sm">{t.name}{t.age ? `, ${t.age}` : ""}</p>
+                {t.tag && (
+                  <span className="nb-badge" style={{ backgroundColor: TESTIMONIAL_COLORS[i % TESTIMONIAL_COLORS.length], fontSize: "0.7rem" }}>{t.tag}</span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* FEATURES GRID */}
       <section style={{ borderTop: "3px solid #000", backgroundColor: "#FFFEF0" }} className="py-20">

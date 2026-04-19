@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Trash2, X } from "lucide-react";
+import { Check, Trash2, X, TrendingUp, MessageSquare, Shield, Star, AlertCircle, CheckCircle2 } from "lucide-react";
 
 type Review = {
   id: string;
@@ -18,6 +18,7 @@ type Review = {
 export default function AdminReviewsPage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<"all" | "pending" | "approved">("all");
 
   async function load() {
     const res = await fetch("/api/admin/reviews");
@@ -37,6 +38,7 @@ export default function AdminReviewsPage() {
   }
 
   async function remove(id: string) {
+    if (!confirm("Na pewno usunąć tę opinię?")) return;
     await fetch("/api/admin/reviews", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
@@ -45,28 +47,139 @@ export default function AdminReviewsPage() {
     setReviews((prev) => prev.filter((r) => r.id !== id));
   }
 
-  if (loading) return <div className="p-8">Ładowanie…</div>;
+  const navItems = [
+    { label: "Statystyki", href: "/admin", icon: TrendingUp, active: false },
+    { label: "Opinie", href: "/admin/reviews", icon: MessageSquare, active: true, badge: reviews.filter(r => !r.approved).length },
+  ];
 
   const pending = reviews.filter((r) => !r.approved);
   const approved = reviews.filter((r) => r.approved);
 
-  return (
-    <div className="max-w-3xl mx-auto p-8" style={{ backgroundColor: "#FFFEF0", minHeight: "100vh" }}>
-      <h1 className="text-2xl font-black mb-6">Panel opinii</h1>
+  const filteredReviews = filter === "all" ? reviews : filter === "pending" ? pending : approved;
 
-      {pending.length > 0 && (
-        <>
-          <h2 className="text-lg font-black mb-3" style={{ color: "#FF6B6B" }}>Oczekujące ({pending.length})</h2>
-          <div className="space-y-3 mb-8">
-            {pending.map((r) => <ReviewCard key={r.id} review={r} onApprove={approve} onDelete={remove} />)}
-          </div>
-        </>
-      )}
-
-      <h2 className="text-lg font-black mb-3" style={{ color: "#555" }}>Zatwierdzone ({approved.length})</h2>
-      <div className="space-y-3">
-        {approved.map((r) => <ReviewCard key={r.id} review={r} onApprove={approve} onDelete={remove} />)}
+  if (loading) return (
+    <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#FFFEF0" }}>
+      <div className="flex items-center gap-2 font-bold" style={{ color: "#555" }}>
+        <span className="animate-pulse">Ładowanie opinii…</span>
       </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>
+      {/* Header */}
+      <header style={{ borderBottom: "3px solid #000", backgroundColor: "#000" }} className="py-4">
+        <div className="max-w-6xl mx-auto px-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center font-black" style={{ backgroundColor: "#FFE500", border: "2px solid #FFE500" }}>Q</div>
+            <span className="font-black text-lg" style={{ color: "#fff" }}>Admin Panel</span>
+            <span className="ml-2 px-2 py-0.5 rounded text-xs font-black" style={{ backgroundColor: "#FF6B6B", color: "#fff" }}>
+              <Shield size={10} className="inline mr-1" />ADMIN
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            {navItems.map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-sm transition-all"
+                style={{
+                  backgroundColor: item.active ? "#FFE500" : "transparent",
+                  color: item.active ? "#000" : "#fff",
+                  border: item.active ? "2px solid #FFE500" : "2px solid transparent",
+                }}
+              >
+                <item.icon size={14} />
+                {item.label}
+                {item.badge && item.badge > 0 && (
+                  <span className="ml-1 px-1.5 py-0.5 rounded-full text-xs font-black" style={{ backgroundColor: "#FF6B6B", color: "#fff" }}>
+                    {item.badge}
+                  </span>
+                )}
+              </a>
+            ))}
+            <div style={{ width: "1px", height: "20px", backgroundColor: "#444", margin: "0 8px" }} />
+            <a href="/app" className="nb-btn" style={{ backgroundColor: "#FFE500", padding: "6px 14px", fontSize: "0.85rem" }}>
+              ← App
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 py-8">
+        {/* Stats Cards */}
+        <div className="grid grid-cols-3 gap-4 mb-6">
+          <div className="nb-card p-4 text-center" style={{ backgroundColor: "#FFB347" }}>
+            <Star size={20} className="mx-auto mb-2" />
+            <p className="text-2xl font-black">{reviews.length}</p>
+            <p className="text-xs font-bold">Wszystkie opinie</p>
+          </div>
+          <div className="nb-card p-4 text-center" style={{ backgroundColor: pending.length > 0 ? "#FF6B6B" : "#e0e0e0" }}>
+            <AlertCircle size={20} className="mx-auto mb-2" />
+            <p className="text-2xl font-black">{pending.length}</p>
+            <p className="text-xs font-bold">Oczekujące</p>
+          </div>
+          <div className="nb-card p-4 text-center" style={{ backgroundColor: "#B8FF57" }}>
+            <CheckCircle2 size={20} className="mx-auto mb-2" />
+            <p className="text-2xl font-black">{approved.length}</p>
+            <p className="text-xs font-bold">Zatwierdzone</p>
+          </div>
+        </div>
+
+        {/* Filter Tabs */}
+        <div className="flex gap-2 mb-6 flex-wrap">
+          {[
+            { key: "all", label: "Wszystkie", count: reviews.length },
+            { key: "pending", label: "Oczekujące", count: pending.length, highlight: true },
+            { key: "approved", label: "Zatwierdzone", count: approved.length },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              onClick={() => setFilter(tab.key as typeof filter)}
+              className="px-4 py-2 rounded-lg font-bold text-sm transition-all"
+              style={{
+                backgroundColor: filter === tab.key ? (tab.highlight ? "#FF6B6B" : "#000") : "#fff",
+                color: filter === tab.key ? "#fff" : "#000",
+                border: "2px solid #000",
+                boxShadow: filter === tab.key ? "2px 2px 0 #000" : "none",
+              }}
+            >
+              {tab.label} ({tab.count})
+            </button>
+          ))}
+        </div>
+
+        {/* Pending Alert */}
+        {pending.length > 0 && filter !== "approved" && (
+          <div className="nb-card p-4 mb-6 flex items-center gap-3" style={{ backgroundColor: "#FFF8E1", borderColor: "#FFB347" }}>
+            <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: "#FFE500", border: "2px solid #000" }}>
+              <AlertCircle size={20} />
+            </div>
+            <div>
+              <p className="font-black">{pending.length} oczekując{pending.length === 1 ? 'a' : pending.length < 5 ? 'e' : 'ych'} opini{pending.length === 1 ? '' : 'i'} do zatwierdzenia</p>
+              <p className="text-xs font-medium" style={{ color: "#555" }}>Zatwierdzone opinie pojawią się na stronie głównej</p>
+            </div>
+          </div>
+        )}
+
+        {/* Empty State */}
+        {filteredReviews.length === 0 && (
+          <div className="nb-card p-12 text-center" style={{ backgroundColor: "#fff" }}>
+            <div className="text-5xl mb-4">📝</div>
+            <p className="font-black text-lg mb-2">
+              {filter === "pending" ? "Brak oczekujących opinii" : filter === "approved" ? "Brak zatwierdzonych opinii" : "Brak opinii"}
+            </p>
+            <p className="font-medium text-sm" style={{ color: "#555" }}>
+              {filter === "pending" ? "Wszystkie opinie zostały zatwierdzone!" : "Użytkownicy jeszcze nie dodali opinii."}
+            </p>
+          </div>
+        )}
+
+        {/* Reviews List */}
+        <div className="space-y-3">
+          {filteredReviews.map((r) => <ReviewCard key={r.id} review={r} onApprove={approve} onDelete={remove} />)}
+        </div>
+      </main>
     </div>
   );
 }
