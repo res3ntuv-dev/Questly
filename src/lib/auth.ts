@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { db } from "@/lib/db";
 import bcrypt from "bcryptjs";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
@@ -16,8 +17,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Hasło", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null;
+
+        const ip =
+          (req as Request & { headers: Headers }).headers?.get?.("x-forwarded-for")?.split(",")[0]?.trim() ??
+          (req as Request & { headers: Headers }).headers?.get?.("x-real-ip") ??
+          "unknown";
+        const { ok } = await rateLimit(`login:${ip}`, 10, 15 * 60 * 1000);
+        if (!ok) return null;
 
         const user = await db.user.findUnique({
           where: { email: credentials.email as string },
