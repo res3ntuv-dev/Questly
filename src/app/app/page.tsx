@@ -6,11 +6,10 @@ import { useRouter } from "next/navigation";
 import {
   Plus, Loader2, CheckCircle2, SkipForward, Zap,
   LogOut, Sparkles, ChevronRight, Trophy, Flame,
-  AlertCircle, X, Timer, TrendingUp
+  AlertCircle, X, Timer, TrendingUp, Star, Send
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { LevelUpModal } from "@/components/LevelUpModal";
-import { PomodoroTimer } from "@/components/PomodoroTimer";
 import { DailyCheckin } from "@/components/DailyCheckin";
 import { CrisisMode } from "@/components/CrisisMode";
 import { GuiltFreeBanner } from "@/components/GuiltFreeBanner";
@@ -62,6 +61,11 @@ export default function AppPage() {
   const [levelUpData, setLevelUpData] = useState<number | null>(null);
   const [allTasksDone, setAllTasksDone] = useState(false);
   const [showTimer, setShowTimer] = useState(false);
+  const [timerMinutes, setTimerMinutes] = useState(25);
+  const [timerSecondsLeft, setTimerSecondsLeft] = useState(25 * 60);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [timerDone, setTimerDone] = useState(false);
+  const timerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [showCheckin, setShowCheckin] = useState(false);
   const [showCrisis, setShowCrisis] = useState(false);
   const [splitting, setSplitting] = useState(false);
@@ -76,6 +80,10 @@ export default function AppPage() {
   const [taskTag, setTaskTag] = useState<string | null>(null);
   const [recurringRule, setRecurringRule] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewForm, setReviewForm] = useState({ name: "", age: "", tag: "", text: "", stars: 5 });
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewSent, setReviewSent] = useState(false);
   const [draggedStepId, setDraggedStepId] = useState<string | null>(null);
   const [dragOverStepId, setDragOverStepId] = useState<string | null>(null);
   const [reorderSaved, setReorderSaved] = useState(false);
@@ -87,6 +95,61 @@ export default function AppPage() {
   const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [timeCompare, setTimeCompare] = useState<{ actual: number; estimated: number | null } | null>(null);
   const priorityDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Inline timer logic
+  const timerTotalSeconds = timerMinutes * 60;
+  const timerProgress = ((timerTotalSeconds - timerSecondsLeft) / timerTotalSeconds) * 100;
+  const timerMins = Math.floor(timerSecondsLeft / 60);
+  const timerSecs = timerSecondsLeft % 60;
+
+  useEffect(() => {
+    if (timerRunning) {
+      timerIntervalRef.current = setInterval(() => {
+        setTimerSecondsLeft((s) => {
+          if (s <= 1) {
+            clearInterval(timerIntervalRef.current!);
+            setTimerRunning(false);
+            setTimerDone(true);
+            confetti({ particleCount: 80, spread: 60, origin: { y: 0.5 }, colors: ["#FFE500", "#B8FF57", "#00D4FF"] });
+            return 0;
+          }
+          return s - 1;
+        });
+      }, 1000);
+    } else {
+      if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+    }
+    return () => { if (timerIntervalRef.current) clearInterval(timerIntervalRef.current); };
+  }, [timerRunning]);
+
+  function selectTimerPreset(min: number) {
+    setTimerMinutes(min);
+    setTimerSecondsLeft(min * 60);
+    setTimerRunning(false);
+    setTimerDone(false);
+  }
+
+  function resetTimer() {
+    setTimerSecondsLeft(timerMinutes * 60);
+    setTimerRunning(false);
+    setTimerDone(false);
+  }
+
+  function toggleTimer() {
+    if (timerDone) {
+      resetTimer();
+    } else {
+      setTimerRunning((r) => !r);
+    }
+  }
+
+  function closeTimer() {
+    setShowTimer(false);
+    setTimerRunning(false);
+    setTimerDone(false);
+    setTimerMinutes(25);
+    setTimerSecondsLeft(25 * 60);
+  }
 
   const currentStepId = tasks
     .find((t) => t.status === "PENDING" || t.status === "IN_PROGRESS")
@@ -367,6 +430,66 @@ export default function AppPage() {
               <Zap size={14} strokeWidth={2.5} />
               <span>{stats.totalXP} XP</span>
             </div>
+
+            {/* INLINE TIMER */}
+            {showTimer && (
+              <div
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg"
+                style={{
+                  backgroundColor: timerDone ? "#B8FF57" : timerRunning ? "#00D4FF" : "#fff",
+                  border: "2px solid #000",
+                  boxShadow: "2px 2px 0 #000",
+                  animation: "slideDown 0.2s ease-out",
+                }}
+              >
+                {/* Presets */}
+                {!timerRunning && !timerDone && (
+                  <div className="flex gap-1">
+                    {[10, 15, 25, 50].map((min) => (
+                      <button
+                        key={min}
+                        onClick={() => selectTimerPreset(min)}
+                        className="text-xs font-black px-1.5 py-0.5 rounded"
+                        style={{
+                          backgroundColor: timerMinutes === min ? "#000" : "transparent",
+                          color: timerMinutes === min ? "#fff" : "#000",
+                        }}
+                      >
+                        {min}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Time display */}
+                <button
+                  onClick={toggleTimer}
+                  className="font-black text-lg tabular-nums leading-none"
+                  style={{ minWidth: "52px", textAlign: "center" }}
+                >
+                  {timerDone ? "✓" : `${String(timerMins).padStart(2, "0")}:${String(timerSecs).padStart(2, "0")}`}
+                </button>
+
+                {/* Close/Reset */}
+                {timerDone ? (
+                  <button onClick={closeTimer} className="text-xs font-black">✕</button>
+                ) : (
+                  <button onClick={timerRunning ? () => setTimerRunning(false) : closeTimer} className="text-xs font-black">
+                    {timerRunning ? "❚❚" : "✕"}
+                  </button>
+                )}
+
+                {/* Mini progress bar */}
+                <div
+                  className="absolute bottom-0 left-0 h-0.5 bg-black transition-all"
+                  style={{
+                    width: `${timerProgress}%`,
+                    opacity: timerRunning ? 1 : 0.3,
+                  }}
+                />
+              </div>
+            )}
+
             <div className="flex items-center gap-1 nb-badge" style={{ backgroundColor: "#FF6B6B" }}>
               <Flame size={14} strokeWidth={2.5} />
               <span>{stats.streakDays}d</span>
@@ -399,7 +522,8 @@ export default function AppPage() {
               { label: "Historia", icon: <CheckCircle2 size={20} />, href: "/history" },
               { label: "Statystyki", icon: <TrendingUp size={20} />, href: "/stats" },
               { label: "Raport AI", icon: <Sparkles size={20} />, href: "/weekly-report" },
-              { label: "Timer", icon: <Timer size={20} />, onClick: () => setShowTimer(true) },
+              { label: "Timer", icon: <Timer size={20} />, onClick: () => { if (showTimer) { closeTimer(); } else { setShowTimer(true); } } },
+              { label: "Opinia", icon: <Star size={20} />, onClick: () => setShowReviewModal(true) },
               { label: "Wyloguj", icon: <LogOut size={20} />, onClick: () => signOut({ callbackUrl: "/" }) },
             ].map(({ label, icon, href, onClick }) => {
               const content = (
@@ -1027,17 +1151,142 @@ export default function AppPage() {
         />
       )}
 
-      {/* POMODORO TIMER */}
-      {showTimer && (
-        <PomodoroTimer
-          onClose={() => setShowTimer(false)}
-          onComplete={() => fetchStats()}
-        />
-      )}
-
       {/* LEVEL UP MODAL */}
       {levelUpData && (
         <LevelUpModal level={levelUpData} onClose={() => setLevelUpData(null)} />
+      )}
+
+      {/* REVIEW MODAL */}
+      {showReviewModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center px-4"
+          style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
+          onClick={() => setShowReviewModal(false)}
+        >
+          <div className="nb-card w-full max-w-md p-6 bg-white" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-black">Twoja opinia</h2>
+              <button onClick={() => setShowReviewModal(false)} className="nb-btn nb-btn-ghost p-1">
+                <X size={20} />
+              </button>
+            </div>
+
+            {reviewSent ? (
+              <div className="text-center py-8">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center" style={{ backgroundColor: "#B8FF57", border: "3px solid #000", boxShadow: "3px 3px 0 #000" }}>
+                  <Send size={28} />
+                </div>
+                <p className="font-black text-lg mb-2">Dziękujemy!</p>
+                <p className="text-sm font-medium" style={{ color: "#555" }}>Twoja opinia została wysłana i czeka na zatwierdzenie.</p>
+                <button
+                  onClick={() => { setShowReviewModal(false); setReviewSent(false); setReviewForm({ name: "", age: "", tag: "", text: "", stars: 5 }); }}
+                  className="nb-btn mt-6"
+                  style={{ backgroundColor: "#FFE500" }}
+                >
+                  Zamknij
+                </button>
+              </div>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setReviewSubmitting(true);
+                  const res = await fetch("/api/reviews", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(reviewForm),
+                  });
+                  setReviewSubmitting(false);
+                  if (res.ok) setReviewSent(true);
+                }}
+                className="space-y-4"
+              >
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-black mb-1">Imię / pseudonim *</label>
+                    <input
+                      required
+                      value={reviewForm.name}
+                      onChange={(e) => setReviewForm(f => ({ ...f, name: e.target.value }))}
+                      className="nb-input w-full"
+                      placeholder="np. Ania"
+                      maxLength={30}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-black mb-1">Wiek (opcjonalnie)</label>
+                    <input
+                      value={reviewForm.age}
+                      onChange={(e) => setReviewForm(f => ({ ...f, age: e.target.value }))}
+                      className="nb-input w-full"
+                      placeholder="np. 24"
+                      maxLength={10}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-black mb-1">Tag (opcjonalnie)</label>
+                  <input
+                    value={reviewForm.tag}
+                    onChange={(e) => setReviewForm(f => ({ ...f, tag: e.target.value }))}
+                    className="nb-input w-full"
+                    placeholder="np. studentka ADHD"
+                    maxLength={30}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-black mb-1">Opinia * (max 500 znaków)</label>
+                  <textarea
+                    required
+                    value={reviewForm.text}
+                    onChange={(e) => setReviewForm(f => ({ ...f, text: e.target.value }))}
+                    className="nb-input w-full"
+                    rows={4}
+                    placeholder="Jak Questly Ci pomaga?"
+                    maxLength={500}
+                  />
+                  <p className="text-xs font-medium mt-1" style={{ color: "#888" }}>{reviewForm.text.length}/500</p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-black mb-2">Ocena</label>
+                  <div className="flex gap-1">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setReviewForm(f => ({ ...f, stars: n }))}
+                        className="w-10 h-10 rounded-lg flex items-center justify-center transition-all"
+                        style={{
+                          border: "2px solid #000",
+                          boxShadow: n <= reviewForm.stars ? "2px 2px 0 #000" : "none",
+                          backgroundColor: n <= reviewForm.stars ? "#FFE500" : "#f0f0f0",
+                        }}
+                      >
+                        <Star size={18} fill={n <= reviewForm.stars ? "#000" : "none"} strokeWidth={2} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={reviewSubmitting || !reviewForm.name.trim() || !reviewForm.text.trim()}
+                  className="nb-btn w-full"
+                  style={{ backgroundColor: "#B8FF57" }}
+                >
+                  {reviewSubmitting ? <Loader2 size={18} className="animate-spin" /> : <><Send size={18} className="mr-2" /> Wyślij opinię</>}
+                </button>
+
+                <p className="text-xs font-medium text-center" style={{ color: "#888" }}>
+                  Twoja opinia pojawi się na stronie głównej po zatwierdzeniu przez administratora.
+                </p>
+              </form>
+            )}
+          </div>
+        </div>
       )}
 
       {/* BONUS XP TOASTS */}
@@ -1097,6 +1346,10 @@ export default function AppPage() {
         @keyframes fadeUp {
           0% { opacity: 1; transform: translateX(-50%) translateY(0); }
           100% { opacity: 0; transform: translateX(-50%) translateY(-40px); }
+        }
+        @keyframes slideDown {
+          from { opacity: 0; transform: translateY(-8px) scale(0.95); }
+          to   { opacity: 1; transform: translateY(0) scale(1); }
         }
       `}</style>
     </div>
