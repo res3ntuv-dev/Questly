@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Brain, Zap, Trophy, Timer, AlertCircle, CheckCircle2, ArrowRight, Sparkles, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
 
 const TESTIMONIAL_COLORS = ["#FFE500", "#B8FF57", "#00D4FF", "#FF6B6B", "#FFE500", "#B8FF57"];
 
@@ -68,8 +69,13 @@ const DEMO_STEPS = [
 ];
 
 export default function Home() {
+  const { data: session, status } = useSession();
   const [reviews, setReviews] = useState<Review[]>(FALLBACK_REVIEWS);
   const [reviewsLoaded, setReviewsLoaded] = useState(false);
+
+  useEffect(() => {
+    console.log("[LANDING] Session status:", status, "Session data:", session);
+  }, [session, status]);
 
   useEffect(() => {
     fetch("/api/reviews")
@@ -114,12 +120,20 @@ export default function Home() {
           <div className="flex items-center gap-3">
             <Link href="#faq" className="hidden sm:block font-bold text-sm" style={{ color: "#555" }}>FAQ</Link>
             <Link href="#cennik" className="hidden sm:block font-bold text-sm" style={{ color: "#555" }}>Cennik</Link>
-            <Link href="/login" className="nb-btn nb-btn-ghost" style={{ padding: "8px 20px", fontSize: "0.9rem" }}>
-              Zaloguj
-            </Link>
-            <Link href="/register" className="nb-btn nb-btn-primary" style={{ padding: "8px 20px", fontSize: "0.9rem" }}>
-              Zacznij za darmo
-            </Link>
+            {status === "authenticated" ? (
+              <Link href="/app" className="nb-btn nb-btn-primary" style={{ padding: "8px 20px", fontSize: "0.9rem" }}>
+                Do aplikacji
+              </Link>
+            ) : (
+              <>
+                <Link href="/login" className="nb-btn nb-btn-ghost" style={{ padding: "8px 20px", fontSize: "0.9rem" }}>
+                  Zaloguj
+                </Link>
+                <Link href="/register" className="nb-btn nb-btn-primary" style={{ padding: "8px 20px", fontSize: "0.9rem" }}>
+                  Zacznij za darmo
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </nav>
