@@ -162,6 +162,26 @@ const translations: Record<Language, Translations> = {
     notFound: "Nie znaleziono",
     unauthorized: "Brak dostępu",
     somethingWrong: "Coś poszło nie tak",
+    
+    // Error messages
+    emailRequired: "Email jest wymagany",
+    passwordRequired: "Hasło jest wymagane", 
+    emailInvalid: "Nieprawidłowy format email",
+    passwordTooShort: "Hasło musi mieć co najmniej 8 znaków",
+    emailExists: "Ten email jest już zajęty",
+    invalidCredentials: "Nieprawidłowe dane logowania",
+    titleRequired: "Tytuł jest wymagany",
+    titleTooLong: "Tytuł zbyt długi",
+    networkError: "Błąd sieci",
+    databaseError: "Błąd bazy danych",
+    rateLimitError: "Zbyt wiele żądań",
+    
+    // Accessibility
+    voiceInputStart: "Rozpocznij nagrywanie głosowe",
+    voiceInputStop: "Zatrzymaj nagrywanie głosowe",
+    modalClose: "Zamknij okno dialogowe",
+    errorRetry: "Spróbuj załadować stronę ponownie",
+    errorHome: "Przejdź do strony głównej",
   },
 
   en: {
@@ -236,9 +256,29 @@ const translations: Record<Language, Translations> = {
     notifications: "Notifications",
     dangerZone: "Danger Zone",
 
-    notFound: "Not found",
+    notFound: "Not Found",
     unauthorized: "Unauthorized",
     somethingWrong: "Something went wrong",
+    
+    // Error messages
+    emailRequired: "Email is required",
+    passwordRequired: "Password is required", 
+    emailInvalid: "Invalid email format",
+    passwordTooShort: "Password must be at least 8 characters",
+    emailExists: "This email is already taken",
+    invalidCredentials: "Invalid credentials",
+    titleRequired: "Title is required",
+    titleTooLong: "Title too long",
+    networkError: "Network error",
+    databaseError: "Database error",
+    rateLimitError: "Too many requests",
+    
+    // Accessibility
+    voiceInputStart: "Start voice recording",
+    voiceInputStop: "Stop voice recording",
+    modalClose: "Close dialog",
+    errorRetry: "Try to reload the page",
+    errorHome: "Go to home page",
   },
 };
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Space_Grotesk } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { MobileNav } from "@/components/MobileNav";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -60,8 +61,10 @@ export default function RootLayout({
   return (
     <html lang="pl" className={spaceGrotesk.variable}>
       <body className="min-h-screen flex flex-col pb-20 md:pb-0">
-        <Providers>{children}</Providers>
-        <MobileNav />
+        <ErrorBoundary>
+          <Providers>{children}</Providers>
+          <MobileNav />
+        </ErrorBoundary>
       </body>
     </html>
   );

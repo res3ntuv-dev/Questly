@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import Groq from "groq-sdk";
 import { rateLimit } from "@/lib/rate-limit";
+import { aiChatSchema, validateRequest } from "@/lib/validations";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
@@ -20,11 +21,13 @@ export async function POST(req: NextRequest) {
   }
 
   const userId = session.user.id as string;
-  const { messages }: { messages: Message[] } = await req.json();
-
-  if (!messages?.length) {
-    return Response.json({ error: "Brak wiadomości." }, { status: 400 });
+  
+  const validation = await validateRequest(req, aiChatSchema);
+  if (validation.error) {
+    return Response.json({ error: validation.error.message }, { status: validation.error.status });
   }
+
+  const { messages } = validation.data!;
 
   const [tasks, stats, aiCtx] = await Promise.all([
     db.task.findMany({

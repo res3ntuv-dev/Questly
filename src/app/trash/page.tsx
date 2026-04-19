@@ -24,7 +24,10 @@ export default function TrashPage() {
     fetch("/api/tasks/trash")
       .then((r) => r.json())
       .then(setTasks)
-      .catch(() => {})
+      .catch((error) => {
+        console.error("Failed to fetch trash tasks:", error);
+        setTasks([]);
+      })
       .finally(() => setLoading(false));
   }, [status]);
 

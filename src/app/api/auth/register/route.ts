@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
+import { registerSchema, validateRequest } from "@/lib/validations";
 
 export async function POST(req: NextRequest) {
   const ip =
@@ -13,15 +14,12 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Zbyt wiele prób. Spróbuj za godzinę." }, { status: 429 });
   }
 
-  const { name, email, password } = await req.json();
-
-  if (!email || !password) {
-    return Response.json({ error: "Email i hasło są wymagane." }, { status: 400 });
+  const validation = await validateRequest(req, registerSchema);
+  if (validation.error) {
+    return Response.json({ error: validation.error.message }, { status: validation.error.status });
   }
 
-  if (password.length < 8) {
-    return Response.json({ error: "Hasło musi mieć co najmniej 8 znaków." }, { status: 400 });
-  }
+  const { name, email, password } = validation.data!;
 
   const existing = await db.user.findUnique({ where: { email } });
   if (existing) {

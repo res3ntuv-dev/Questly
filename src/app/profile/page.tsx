@@ -92,11 +92,15 @@ export default function ProfilePage() {
           const list = (d.achievements ?? []) as (Achievement & { unlocked: boolean })[];
           setUnlockedIds(list.filter((a) => a.unlocked).map((a) => a.id));
         })
-        .catch(() => {});
+        .catch((error) => {
+          console.error("Failed to fetch achievements:", error);
+        });
       fetch("/api/user/theme")
         .then((r) => r.json())
         .then((d) => setCurrentTheme(d.theme ?? "default"))
-        .catch(() => {});
+        .catch((error) => {
+          console.error("Failed to fetch theme:", error);
+        });
     }
   }, [status]);
 

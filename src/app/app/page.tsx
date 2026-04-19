@@ -206,7 +206,13 @@ export default function AppPage() {
       const data = await res.json();
       setStats(data);
     }
-    fetch("/api/user/streak-freeze").then((r) => r.json()).then((d) => setFreezeActive(d.active)).catch(() => {});
+    fetch("/api/user/streak-freeze")
+      .then((r) => r.json())
+      .then((d) => setFreezeActive(d.active))
+      .catch((error) => {
+        console.error("Failed to fetch streak freeze status:", error);
+        setFreezeActive(false);
+      });
   }, []);
 
   async function handleStreakFreeze() {
@@ -253,7 +259,9 @@ export default function AppPage() {
       fetch("/api/user/onboarding")
         .then((r) => r.json())
         .then((d) => { if (!d.onboardingDone) setShowOnboarding(true); })
-        .catch(() => {});
+        .catch((error) => {
+          console.error("Failed to fetch onboarding status:", error);
+        });
       const action = new URLSearchParams(window.location.search).get("action");
       if (action === "new") {
         setTimeout(() => setShowAddTask(true), 500);
@@ -289,7 +297,13 @@ export default function AppPage() {
 
   useEffect(() => {
     if (showAddTask) {
-      fetch("/api/projects").then((r) => r.ok ? r.json() : []).then(setProjects).catch(() => {});
+      fetch("/api/projects")
+        .then((r) => (r.ok ? r.json() : []))
+        .then(setProjects)
+        .catch((error) => {
+          console.error("Failed to fetch projects:", error);
+          setProjects([]);
+        });
     }
   }, [showAddTask]);
 

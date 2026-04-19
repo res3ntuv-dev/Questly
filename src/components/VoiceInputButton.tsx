@@ -3,6 +3,7 @@
 import { Mic, MicOff, Loader2 } from "lucide-react";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useEffect } from "react";
+import { logger } from "@/lib/logger";
 
 interface VoiceInputButtonProps {
   onTranscript: (text: string) => void;
@@ -23,8 +24,8 @@ export function VoiceInputButton({ onTranscript, disabled }: VoiceInputButtonPro
   // Show error toast if needed
   useEffect(() => {
     if (error) {
-      // Could add toast here, but for now just console
-      console.warn("Voice input error:", error);
+      // Could add toast here, but for now just logger
+      logger.warn("Voice input error", { error });
     }
   }, [error]);
 
@@ -43,6 +44,9 @@ export function VoiceInputButton({ onTranscript, disabled }: VoiceInputButtonPro
         animation: isListening ? "pulse 1.5s infinite" : undefined,
       }}
       title={isListening ? "Zatrzymaj nagrywanie" : "Dodaj głosowo (polski)"}
+      aria-label={isListening ? "Zatrzymaj nagrywanie głosowe" : "Rozpocznij nagrywanie głosowe"}
+      aria-pressed={isListening}
+      aria-disabled={disabled}
     >
       {isListening ? (
         <Loader2 size={20} className="animate-spin" />

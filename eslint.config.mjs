@@ -12,6 +12,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated files:
+    "prisma/generated/**",
+    "src/generated/**",
+    "*.generated.ts",
+    "*.generated.js",
+    "node_modules/.cache/**",
   ]),
 ]);
 

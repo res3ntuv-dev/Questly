@@ -1,16 +1,28 @@
+import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { createDistractionSchema, validateRequest } from "@/lib/validations";
+import { withAuthAndRateLimit, getEndpointTypeFromPath } from "@/lib/api-middleware";
+import { logger } from "@/lib/logger";
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   try {
-    const session = await auth();
-    if (!session?.user?.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
+    // Check authentication and rate limiting
+    const authResult = await withAuthAndRateLimit(req, "default");
+    if ('unauthorized' in authResult || 'limited' in authResult) {
+      return authResult.response;
+    }
 
-    const { type, note, duration } = await req.json();
+    const validation = await validateRequest(req, createDistractionSchema);
+    if (validation.error) {
+      return Response.json({ error: validation.error.message }, { status: validation.error.status });
+    }
+
+    const { type, note, duration } = validation.data!;
 
     const entry = await db.distractionLog.create({
       data: {
-        userId: session.user.id as string,
+        userId: authResult.userId!,
         type: type || "other",
         note: note?.slice(0, 200) || null,
         duration: duration || null,
@@ -19,22 +31,24 @@ export async function POST(req: Request) {
 
     return Response.json(entry);
   } catch (error) {
-    console.error("Distraction API error:", error);
+    logger.apiError("/api/distraction", error, authResult.userId);
     return Response.json({ error: "Database error" }, { status: 500 });
   }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const session = await auth();
-    if (!session?.user?.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
+    const authResult = await withAuthAndRateLimit(req, "default");
+    if ('unauthorized' in authResult || 'limited' in authResult) {
+      return authResult.response;
+    }
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
     const entries = await db.distractionLog.findMany({
       where: {
-        userId: session.user.id as string,
+        userId: authResult.userId!,
         createdAt: { gte: today },
       },
       orderBy: { createdAt: "desc" },
@@ -44,7 +58,7 @@ export async function GET() {
     const stats = await db.distractionLog.groupBy({
       by: ["type"],
       where: {
-        userId: session.user.id as string,
+        userId: authResult.userId!,
         createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
       },
       _count: true,
@@ -52,7 +66,7 @@ export async function GET() {
 
     return Response.json({ entries, stats });
   } catch (error) {
-    console.error("Distraction API error:", error);
+    logger.apiError("/api/distraction", error, authResult.userId);
     return Response.json({ entries: [], stats: [] }, { status: 200 });
   }
 }

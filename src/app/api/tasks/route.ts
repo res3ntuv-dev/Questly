@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getUserPlan, getActiveTasks, FREE_TASK_LIMIT } from "@/lib/plan";
+import { createTaskSchema, validateRequest } from "@/lib/validations";
 
 export async function GET() {
   const session = await auth();
@@ -25,11 +26,13 @@ export async function POST(req: NextRequest) {
   }
 
   const userId = session.user!.id as string;
-  const { title, steps, projectId, dueDate, priority, tag, recurringRule } = await req.json();
-
-  if (!title?.trim()) {
-    return Response.json({ error: "Tytuł jest wymagany." }, { status: 400 });
+  
+  const validation = await validateRequest(req, createTaskSchema);
+  if (validation.error) {
+    return Response.json({ error: validation.error.message }, { status: validation.error.status });
   }
+
+  const { title, steps, projectId, dueDate, priority, tag, recurringRule } = validation.data!;
 
   const plan = await getUserPlan(userId);
   if (plan === "FREE") {
@@ -45,7 +48,7 @@ export async function POST(req: NextRequest) {
   const priorityMap: Record<string, string> = {
     LOW: "LOW", NORMAL: "NORMAL", MEDIUM: "NORMAL", HIGH: "HIGH", URGENT: "URGENT",
   };
-  const resolvedPriority = priorityMap[priority?.toUpperCase?.()] ?? "NORMAL";
+  const resolvedPriority = priorityMap[priority?.toUpperCase() ?? ""] ?? "NORMAL";
 
   const task = await db.task.create({
     data: {
