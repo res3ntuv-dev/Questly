@@ -12,7 +12,7 @@ export async function GET() {
     const tasks = await db.task.findMany({
       where: {
         userId: session.user.id as string,
-        createdAt: { gte: new Date(today.getTime() - 24 * 60 * 60 * 1000) },
+        createdAt: { gte: today },
       },
       select: {
         id: true,

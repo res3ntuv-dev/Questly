@@ -15,6 +15,8 @@ import { getLevel, getLevelTitle, getXPForNextLevel, getXPProgress, getXPInCurre
 import { ShareStreak } from "@/components/ShareStreak";
 import { AvatarUpload } from "@/components/AvatarUpload";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { FontSizePicker } from "@/components/FontSizePicker";
+import { BuddyNudge } from "@/components/BuddyNudge";
 
 type Task = {
   id: string;
@@ -78,6 +80,7 @@ export default function ProfilePage() {
         .then((d) => {
           setData(d);
           setAiContext(d.aiContext ?? "");
+          setAvatarBase64(d.user?.avatarBase64 ?? null);
           setLoading(false);
         });
       fetch("/api/user/share")
@@ -93,10 +96,6 @@ export default function ProfilePage() {
       fetch("/api/user/theme")
         .then((r) => r.json())
         .then((d) => setCurrentTheme(d.theme ?? "default"))
-        .catch(() => {});
-      fetch("/api/user/profile")
-        .then((r) => r.json())
-        .then((d) => setAvatarBase64(d.user?.avatarBase64 ?? null))
         .catch(() => {});
     }
   }, [status]);
@@ -267,8 +266,10 @@ export default function ProfilePage() {
         {/* MOTYWY */}
         {(() => {
           const THEMES = [
-            { id: "default", name: "Klasyczny", emoji: "☀️", preview: ["#FFFEF0", "#FFE500", "#000"], requiredLevel: 1 },
-            { id: "warm",    name: "Warm",     emoji: "🍂", preview: ["#fdf6ec", "#f59e0b", "#c17f3a"], requiredLevel: 5 },
+            { id: "default", name: "Jasny",    emoji: "☀️", preview: ["#FFFEF0", "#FFE500", "#000000"], requiredLevel: 1  },
+            { id: "coral",   name: "Coral",    emoji: "🪸", preview: ["#fff5f0", "#ff6b6b", "#ffe500"], requiredLevel: 1  },
+            { id: "ocean",   name: "Ocean",    emoji: "🌊", preview: ["#f0f8ff", "#0ea5e9", "#06b6d4"], requiredLevel: 3  },
+            { id: "warm",    name: "Warm",     emoji: "🍂", preview: ["#fdf6ec", "#f59e0b", "#c17f3a"], requiredLevel: 5  },
             { id: "midnight",name: "Midnight", emoji: "🌙", preview: ["#0f0f1a", "#7c6af7", "#ff6b9d"], requiredLevel: 10 },
             { id: "forest",  name: "Forest",  emoji: "🌲", preview: ["#0d1f0d", "#4ade80", "#facc15"], requiredLevel: 15 },
             { id: "neon",    name: "Neon",    emoji: "⚡", preview: ["#050510", "#00ffcc", "#ff00ff"], requiredLevel: 20 },
@@ -281,7 +282,7 @@ export default function ProfilePage() {
                 </div>
                 <h3 className="text-lg font-black">Motyw</h3>
               </div>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-4 gap-2">
                 {THEMES.map((t) => {
                   const isUnlocked = level >= t.requiredLevel;
                   const isActive = currentTheme === t.id;
@@ -324,67 +325,10 @@ export default function ProfilePage() {
         })()}
 
         {/* ROZMIAR CZCIONKI */}
-        {(() => {
-          const FONT_SIZES = [
-            { id: "small", name: "Mały", scale: "0.9", emoji: "🅰️" },
-            { id: "normal", name: "Normalny", scale: "1", emoji: "🅰️" },
-            { id: "large", name: "Duży", scale: "1.15", emoji: "🅰️" },
-            { id: "xl", name: "XL", scale: "1.3", emoji: "🅰️" },
-          ];
-          const [currentSize, setCurrentSize] = useState("normal");
+        <FontSizePicker />
 
-          useEffect(() => {
-            const saved = localStorage.getItem("font-size") ?? "normal";
-            setCurrentSize(saved);
-            applyFontSize(saved);
-          }, []);
-
-          function applyFontSize(size: string) {
-            const scale = FONT_SIZES.find((s) => s.id === size)?.scale ?? "1";
-            document.documentElement.style.setProperty("--font-scale", scale);
-          }
-
-          function handleSizeChange(size: string) {
-            setCurrentSize(size);
-            localStorage.setItem("font-size", size);
-            applyFontSize(size);
-          }
-
-          return (
-            <div className="nb-card p-6 mb-6" style={{ backgroundColor: "#fff" }}>
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: "#B8FF57", border: "2px solid #000", boxShadow: "2px 2px 0px #000" }}>
-                  <span style={{ fontSize: "14px" }}>🅰️</span>
-                </div>
-                <h3 className="text-lg font-black">Rozmiar czcionki</h3>
-              </div>
-              <div className="flex gap-2">
-                {FONT_SIZES.map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => handleSizeChange(s.id)}
-                    className="flex-1 nb-btn"
-                    style={{
-                      padding: "12px 8px",
-                      backgroundColor: currentSize === s.id ? "#FFE500" : "#f0f0f0",
-                      border: currentSize === s.id ? "3px solid #000" : "2px solid #ccc",
-                      boxShadow: currentSize === s.id ? "3px 3px 0px #000" : "none",
-                      transform: currentSize === s.id ? "translate(-1px,-1px)" : "none",
-                    }}
-                  >
-                    <span style={{ fontSize: s.id === "small" ? "0.9rem" : s.id === "large" ? "1.15rem" : s.id === "xl" ? "1.3rem" : "1rem" }}>
-                      {s.emoji}
-                    </span>
-                    <span className="font-black block mt-1" style={{ fontSize: "0.75rem" }}>{s.name}</span>
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs font-medium mt-3" style={{ color: "#666" }}>
-                Dostępność: powiększ tekst dla lepszej czytelności. Ustawienie zapisuje się automatycznie.
-              </p>
-            </div>
-          );
-        })()}
+        {/* BUDDY */}
+        <BuddyNudge />
 
         {/* JĘZYK */}
         <LanguageSwitcher />
@@ -579,6 +523,23 @@ export default function ProfilePage() {
             >
               📄 Eksportuj PDF
             </a>
+            <button
+              onClick={async () => {
+                const res = await fetch("/api/user/progress-report");
+                const d = await res.json();
+                const blob = new Blob([JSON.stringify(d, null, 2)], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `questly-raport-${new Date().toISOString().split("T")[0]}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="nb-btn nb-btn-ghost flex-1 justify-center"
+              style={{ padding: "10px", fontSize: "0.9rem" }}
+            >
+              📊 Raport 4 tyg.
+            </button>
             <label
               className="nb-btn nb-btn-ghost flex-1 justify-center cursor-pointer"
               style={{ padding: "10px", fontSize: "0.9rem" }}

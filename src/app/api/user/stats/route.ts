@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getLevel } from "@/lib/levels";
 
 export async function GET() {
   const session = await auth();
@@ -13,7 +14,7 @@ export async function GET() {
     update: {},
   });
 
-  const level = Math.floor(stats.totalXP / 100) + 1;
+  const level = getLevel(stats.totalXP);
 
   let daysSinceLastActive = 0;
   if (stats.lastActiveDate) {

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import Groq from "groq-sdk";
+import { rateLimit } from "@/lib/rate-limit";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
@@ -11,6 +12,11 @@ export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { ok } = await rateLimit(`ai-chat:${session.user.id}`, 30, 60 * 1000);
+  if (!ok) {
+    return Response.json({ error: "Zbyt wiele wiadomości. Odczekaj chwilę." }, { status: 429 });
   }
 
   const userId = session.user.id as string;
@@ -49,16 +55,20 @@ Kontekst użytkownika:
 - Aktywne zadania (${tasksSummary.length}): ${JSON.stringify(tasksSummary)}
 ${aiCtx?.contextJSON ? `- Dodatkowy kontekst: ${aiCtx.contextJSON}` : ""}`;
 
-  const completion = await groq.chat.completions.create({
-    model: "llama-3.1-8b-instant",
-    messages: [
-      { role: "system", content: systemPrompt },
-      ...messages.slice(-10),
-    ],
-    temperature: 0.6,
-    max_tokens: 400,
-  });
+  try {
+    const completion = await groq.chat.completions.create({
+      model: "llama-3.1-8b-instant",
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...messages.slice(-10),
+      ],
+      temperature: 0.6,
+      max_tokens: 400,
+    });
 
-  const reply = completion.choices[0]?.message?.content ?? "Przepraszam, spróbuj ponownie.";
-  return Response.json({ reply });
+    const reply = completion.choices[0]?.message?.content ?? "Przepraszam, spróbuj ponownie.";
+    return Response.json({ reply });
+  } catch {
+    return Response.json({ error: "Błąd AI. Spróbuj ponownie." }, { status: 503 });
+  }
 }

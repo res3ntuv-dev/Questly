@@ -11,15 +11,13 @@ const MOODS = [
   { value: 5, emoji: "🔥", label: "Na maksa" },
 ];
 
-const HOUR = new Date().getHours();
-const IS_EVENING = HOUR >= 18;
-
 interface DailyCheckinProps {
   onClose: () => void;
   onComplete: () => void;
 }
 
 export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
+  const IS_EVENING = new Date().getHours() >= 18;
   const [step, setStep] = useState<"mood" | "plan" | "done" | "summary">("mood");
   const [mood, setMood] = useState<number>(3);
   const [plan, setPlan] = useState("");

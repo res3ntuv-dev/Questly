@@ -1,5 +1,6 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
 import { db } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { rateLimit } from "@/lib/rate-limit";
@@ -40,6 +41,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     signIn: "/login",
   },
   providers: [
+    Google({
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    }),
     Credentials({
       name: "credentials",
       credentials: {
@@ -79,22 +84,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    async jwt({ token, user, trigger }) {
+    authorized({ auth }) {
+      return !!auth?.user;
+    },
+    async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
-        console.log("[AUTH] JWT callback - user login, token.id set:", token.id);
-      }
-      if (trigger === "update") {
-        console.log("[AUTH] JWT callback - update triggered");
       }
       return token;
     },
     async session({ session, token }) {
       if (token && session.user) {
         session.user.id = token.id as string;
-        console.log("[AUTH] Session callback - token.id:", token.id, "session.user.id:", session.user.id);
-      } else {
-        console.log("[AUTH] Session callback - NO TOKEN or session.user", { token, hasUser: !!session.user });
       }
       return session;
     },

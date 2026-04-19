@@ -3,29 +3,18 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { X, CheckCircle2, SkipForward, Zap, Play, Pause, RotateCcw } from "lucide-react";
 import confetti from "canvas-confetti";
+import { playDoneSound } from "@/lib/sounds";
 
 const TIMER_PRESETS = [10, 15, 25, 50];
 
-function playDoneSound() {
-  try {
-    const ctx = new AudioContext();
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.15);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.15 + 0.4);
-      osc.start(ctx.currentTime + i * 0.15);
-      osc.stop(ctx.currentTime + i * 0.15 + 0.4);
-    });
-  } catch {
-    // Web Audio API niedostępne
-  }
-}
+const SOUNDS = [
+  { id: "off",   label: "Cisza",        emoji: "🔇" },
+  { id: "brown", label: "Brown noise",   emoji: "🎧" },
+  { id: "rain",  label: "Deszcz",        emoji: "🌧️" },
+  { id: "cafe",  label: "Kawiarnia",     emoji: "☕" },
+] as const;
+
+type SoundId = typeof SOUNDS[number]["id"];
 
 interface FocusModeProps {
   stepTitle: string;
@@ -54,8 +43,12 @@ export function FocusMode({
   const [timerDone, setTimerDone] = useState(false);
   const [stepSeconds, setStepSeconds] = useState(0);
   const [doneAnim, setDoneAnim] = useState(false);
+  const [activeSound, setActiveSound] = useState<SoundId>("off");
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const brownNoiseRef = useRef<AudioBufferSourceNode | null>(null);
 
   const totalSeconds = timerMinutes * 60;
   const progress = ((totalSeconds - secondsLeft) / totalSeconds) * 100;
@@ -117,6 +110,61 @@ export function FocusMode({
     setRunning(false);
     setTimerDone(false);
   }
+
+  function stopSound() {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = "";
+      audioRef.current = null;
+    }
+    if (brownNoiseRef.current) {
+      try { brownNoiseRef.current.stop(); } catch {}
+      brownNoiseRef.current = null;
+    }
+  }
+
+  function playSound(id: SoundId) {
+    stopSound();
+    if (id === "off") return;
+    if (id === "brown") {
+      const ctx = new AudioContext();
+      audioCtxRef.current = ctx;
+      const bufferSize = ctx.sampleRate * 4;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = data[i];
+        data[i] *= 3.5;
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.4;
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.start();
+      brownNoiseRef.current = source;
+      return;
+    }
+    const urls: Record<string, string> = {
+      rain: "https://cdn.pixabay.com/audio/2022/03/10/audio_c8c8a73467.mp3",
+      cafe: "https://cdn.pixabay.com/audio/2022/03/24/audio_2cdb427d0d.mp3",
+    };
+    const audio = new Audio(urls[id]);
+    audio.loop = true;
+    audio.volume = 0.35;
+    audio.play().catch(() => {});
+    audioRef.current = audio;
+  }
+
+  useEffect(() => {
+    playSound(activeSound);
+    return () => stopSound();
+  }, [activeSound]);
 
   function handleDone() {
     setDoneAnim(true);
@@ -244,6 +292,28 @@ export function FocusMode({
               }}
             >
               {min}m
+            </button>
+          ))}
+        </div>
+
+        {/* Ambient sound picker */}
+        <div className="flex gap-2 mb-5">
+          {SOUNDS.map((s) => (
+            <button
+              key={s.id}
+              onClick={() => setActiveSound(s.id)}
+              className="font-black text-xs rounded-lg"
+              style={{
+                padding: "5px 10px",
+                backgroundColor: activeSound === s.id ? "#B8FF57" : "#1a1a1a",
+                color: activeSound === s.id ? "#000" : "#666",
+                border: activeSound === s.id ? "2px solid #B8FF57" : "2px solid #333",
+                cursor: "pointer",
+                transition: "all 0.15s",
+              }}
+              title={s.label}
+            >
+              {s.emoji} {s.label}
             </button>
           ))}
         </div>

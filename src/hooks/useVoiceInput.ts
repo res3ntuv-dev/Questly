@@ -51,14 +51,10 @@ export function useVoiceInput(): UseVoiceInputReturn {
 
     recognition.onresult = (event: SpeechRecognitionEvent) => {
       let finalTranscript = "";
-      let interimTranscript = "";
 
       for (let i = event.resultIndex; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript;
         if (event.results[i].isFinal) {
-          finalTranscript += transcript;
-        } else {
-          interimTranscript += transcript;
+          finalTranscript += event.results[i][0].transcript;
         }
       }
 
@@ -83,8 +79,7 @@ export function useVoiceInput(): UseVoiceInputReturn {
           errorMsg = "Wymagane połączenie sieciowe.";
           break;
         case "aborted":
-          return; // User cancelled, not an error
-          break;
+          return;
       }
       if (errorMsg) setError(errorMsg);
       setIsListening(false);

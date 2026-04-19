@@ -8,6 +8,7 @@ export function PushNotifications() {
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const [subscribed, setSubscribed] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if ("serviceWorker" in navigator && "PushManager" in window) {
@@ -30,7 +31,7 @@ export function PushNotifications() {
       const { publicKey } = await keyRes.json();
 
       if (!publicKey) {
-        alert("VAPID key nie skonfigurowany. Dodaj NEXT_PUBLIC_VAPID_PUBLIC_KEY do .env");
+        setError("Powiadomienia nie są skonfigurowane. Skontaktuj się z administratorem.");
         setLoading(false);
         return;
       }
@@ -94,6 +95,9 @@ export function PushNotifications() {
 
   return (
     <div className="nb-card p-5" style={{ backgroundColor: "#fff" }}>
+      {error && (
+        <p className="text-xs font-bold mb-3" style={{ color: "#FF6B6B" }}>{error}</p>
+      )}
       <div className="flex items-center gap-2 mb-2">
         <div
           className="w-8 h-8 rounded-lg flex items-center justify-center"

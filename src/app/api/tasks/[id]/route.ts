@@ -140,7 +140,7 @@ export async function DELETE(
     return Response.json({ error: "Not found" }, { status: 404 });
   }
 
-  await db.task.delete({ where: { id } });
+  await db.task.update({ where: { id }, data: { deletedAt: new Date() } });
 
   return Response.json({ ok: true });
 }

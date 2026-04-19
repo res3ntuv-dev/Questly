@@ -18,7 +18,7 @@ export async function GET() {
           level: true,
           streakDays: true,
           userId: true,
-          user: { select: { name: true, email: true } },
+          user: { select: { name: true } },
         },
       }),
       db.user.findUnique({
@@ -33,7 +33,7 @@ export async function GET() {
     return Response.json({
       entries: entries.map((e: Entry, i: number) => ({
         rank: i + 1,
-        name: e.user.name ?? e.user.email.split("@")[0],
+        name: e.user.name ?? "Anonimowy",
         totalXP: e.totalXP,
         level: e.level,
         streakDays: e.streakDays,

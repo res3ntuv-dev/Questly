@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import {
-  Plus, Loader2, CheckCircle2, SkipForward, Zap,
+  Plus, Loader2, CheckCircle2, SkipForward, Zap, Menu, Trash2,
   LogOut, Sparkles, ChevronRight, Trophy, Flame,
   AlertCircle, X, Timer, TrendingUp, Star, Send, CalendarDays, Users
 } from "lucide-react";
@@ -19,6 +19,9 @@ import { CrisisMode } from "@/components/CrisisMode";
 import { ShutdownRitual } from "@/components/ShutdownRitual";
 import { GuiltFreeBanner } from "@/components/GuiltFreeBanner";
 import { ADHDTip } from "@/components/ADHDTip";
+import { DailyChallenge } from "@/components/DailyChallenge";
+import { UltraFocus } from "@/components/UltraFocus";
+import { OnboardingWizard } from "@/components/OnboardingWizard";
 import { EnergyTracker } from "@/components/EnergyTracker";
 import { DistractionTracker } from "@/components/DistractionTracker";
 import { TaskQueue } from "@/components/TaskQueue";
@@ -61,10 +64,12 @@ export default function AppPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [stats, setStats] = useState<UserStats>({ totalXP: 0, level: 1, streakDays: 0, daysSinceLastActive: 0 });
   const [loading, setLoading] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const [showAddTask, setShowAddTask] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [decomposing, setDecomposing] = useState(false);
   const [pendingSteps, setPendingSteps] = useState<{ title: string; estimatedMinutes: number }[]>([]);
+  const [limitError, setLimitError] = useState<string | null>(null);
   const [mood, setMood] = useState<"great" | "ok" | "bad">("ok");
   const [xpPop, setXpPop] = useState<number | null>(null);
   const [doneAnim, setDoneAnim] = useState(false);
@@ -99,6 +104,7 @@ export default function AppPage() {
   const [dragOverStepId, setDragOverStepId] = useState<string | null>(null);
   const [reorderSaved, setReorderSaved] = useState(false);
   const [showFocusMode, setShowFocusMode] = useState(false);
+  const [showUltraFocus, setShowUltraFocus] = useState(false);
   const [showDailyPlan, setShowDailyPlan] = useState(false);
   const [showBodyDouble, setShowBodyDouble] = useState(false);
   const [showAIChat, setShowAIChat] = useState(false);
@@ -112,6 +118,8 @@ export default function AppPage() {
   const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [timeCompare, setTimeCompare] = useState<{ actual: number; estimated: number | null } | null>(null);
   const priorityDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
 
   // Inline timer logic
   const timerTotalSeconds = timerMinutes * 60;
@@ -183,17 +191,13 @@ export default function AppPage() {
     return () => { if (stepTimerRef.current) clearInterval(stepTimerRef.current); };
   }, [currentStepId]);
 
-  useEffect(() => {
-    if (status === "unauthenticated") router.push("/login");
-  }, [status, router]);
-
   const fetchTasks = useCallback(async () => {
     const res = await fetch("/api/tasks");
     if (res.ok) {
       const data = await res.json();
       setTasks(data);
+      setLoading(false);
     }
-    setLoading(false);
   }, []);
 
   const fetchStats = useCallback(async () => {
@@ -242,9 +246,14 @@ export default function AppPage() {
   }, [tasks, showAddTask, showTimer, showCheckin, showCrisis, showFocusMode]);
 
   useEffect(() => {
+    if (status === "unauthenticated") router.replace("/login");
     if (status === "authenticated") {
       fetchTasks();
       fetchStats();
+      fetch("/api/user/onboarding")
+        .then((r) => r.json())
+        .then((d) => { if (!d.onboardingDone) setShowOnboarding(true); })
+        .catch(() => {});
       const action = new URLSearchParams(window.location.search).get("action");
       if (action === "new") {
         setTimeout(() => setShowAddTask(true), 500);
@@ -265,6 +274,20 @@ export default function AppPage() {
   const progress = totalSteps > 0 ? (completedSteps / totalSteps) * 100 : 0;
 
   useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "n" || e.key === "N") { e.preventDefault(); setShowAddTask(true); }
+      if ((e.key === "f" || e.key === "F") && currentStep) { e.preventDefault(); setShowFocusMode(true); }
+      if (e.key === "c" || e.key === "C") { e.preventDefault(); setShowCheckin(true); }
+      if (e.key === "?") { e.preventDefault(); setShowShortcuts((v) => !v); }
+      if (e.key === "Escape") { setShowShortcuts(false); }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [currentStep]);
+
+  useEffect(() => {
     if (showAddTask) {
       fetch("/api/projects").then((r) => r.ok ? r.json() : []).then(setProjects).catch(() => {});
     }
@@ -274,6 +297,7 @@ export default function AppPage() {
     if (!newTaskTitle.trim()) return;
     setDecomposing(true);
     setPendingSteps([]);
+    setLimitError(null);
 
     const res = await fetch("/api/decompose", {
       method: "POST",
@@ -284,6 +308,10 @@ export default function AppPage() {
     const data = await res.json();
     setDecomposing(false);
 
+    if (data.error === "ai_limit") {
+      setLimitError(data.message);
+      return;
+    }
     if (data.steps) {
       setPendingSteps(data.steps);
       setTaskTag(data.tag ?? null);
@@ -292,12 +320,21 @@ export default function AppPage() {
 
   async function handleAddTask() {
     if (!newTaskTitle.trim()) return;
+    setLimitError(null);
 
     const res = await fetch("/api/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: newTaskTitle, steps: pendingSteps, priority: selectedPriority ?? undefined, dueDate: newTaskDueDate || undefined, tag: taskTag ?? undefined, recurringRule: recurringRule ?? undefined, projectId: selectedProjectId ?? undefined }),
     });
+
+    if (!res.ok) {
+      const data = await res.json();
+      if (data.error === "free_limit") {
+        setLimitError(data.message);
+        return;
+      }
+    }
 
     if (res.ok) {
       setNewTaskTitle("");
@@ -354,12 +391,9 @@ export default function AppPage() {
         body: JSON.stringify({ status: "DONE" }),
       });
       setAllTasksDone(true);
-      confetti({
-        particleCount: 150,
-        spread: 90,
-        origin: { y: 0.6 },
-        colors: ["#FFE500", "#FF6B6B", "#00D4FF", "#B8FF57"],
-      });
+      confetti({ particleCount: 200, spread: 120, origin: { y: 0.5 }, colors: ["#FFE500", "#FF6B6B", "#00D4FF", "#B8FF57"] });
+      setTimeout(() => confetti({ particleCount: 150, spread: 80, origin: { x: 0.1, y: 0.6 }, colors: ["#FFE500", "#B8FF57"] }), 400);
+      setTimeout(() => confetti({ particleCount: 150, spread: 80, origin: { x: 0.9, y: 0.6 }, colors: ["#00D4FF", "#FF6B6B"] }), 700);
     }
 
     fetchTasks();
@@ -495,14 +529,11 @@ export default function AppPage() {
                   {timerDone ? "✓" : `${String(timerMins).padStart(2, "0")}:${String(timerSecs).padStart(2, "0")}`}
                 </button>
 
-                {/* Close/Reset */}
-                {timerDone ? (
-                  <button onClick={closeTimer} className="text-xs font-black">✕</button>
-                ) : (
-                  <button onClick={timerRunning ? () => setTimerRunning(false) : closeTimer} className="text-xs font-black">
-                    {timerRunning ? "❚❚" : "✕"}
-                  </button>
+                {/* Pause + Close — separate buttons */}
+                {timerRunning && (
+                  <button onClick={() => setTimerRunning(false)} className="text-xs font-black" aria-label="Zatrzymaj timer">❚❚</button>
                 )}
+                <button onClick={closeTimer} className="text-xs font-black" aria-label="Zamknij timer">✕</button>
 
                 {/* Mini progress bar */}
                 <div
@@ -540,32 +571,96 @@ export default function AppPage() {
           </div>
 
           {/* Nav — prawa strona */}
-          <div className="flex items-center gap-2 flex-1 justify-end">
+          <div className="flex items-center gap-1 flex-1 justify-end">
+            {/* Primary — zawsze widoczne */}
             {[
-              { label: "Profil", icon: <span className="font-black" style={{ fontSize: "15px" }}>{session?.user?.name?.[0]?.toUpperCase() ?? session?.user?.email?.[0]?.toUpperCase() ?? "?"}</span>, href: "/profile" },
-              { label: "Ranking", icon: <Trophy size={20} />, href: "/leaderboard" },
-              { label: "Historia", icon: <CheckCircle2 size={20} />, href: "/history" },
-              { label: "Statystyki", icon: <TrendingUp size={20} />, href: "/stats" },
-              { label: "Kalendarz", icon: <CalendarDays size={20} />, href: "/calendar" },
-              { label: "Nawyki", icon: <Flame size={20} />, href: "/habits" },
-              { label: "Plan dnia", icon: <Zap size={20} />, onClick: () => setShowDailyPlan(true) },
-              { label: "Pracuj razem", icon: <Users size={20} />, onClick: () => setShowBodyDouble(true) },
-              { label: "AI Chat", icon: <Send size={20} />, onClick: () => setShowAIChat(true) },
-              { label: "Raport AI", icon: <Sparkles size={20} />, href: "/weekly-report" },
-              { label: "Timer", icon: <Timer size={20} />, onClick: () => { if (showTimer) { closeTimer(); } else { setShowTimer(true); } } },
-              { label: "Opinia", icon: <Star size={20} />, onClick: () => setShowReviewModal(true) },
-              { label: "Wyloguj", icon: <LogOut size={20} />, onClick: () => signOut({ callbackUrl: "/" }) },
-            ].map(({ label, icon, href, onClick }) => {
-              const content = (
-                <span style={{ display: "flex", alignItems: "center", height: "36px", width: "90px" }}>
-                  <span style={{ width: "36px", height: "36px", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{icon}</span>
-                  <span className="font-black" style={{ fontSize: "13px", flex: 1, textAlign: "center", whiteSpace: "nowrap", overflow: "hidden" }}>{label}</span>
-                </span>
-              );
-              return href
-                ? <a key={label} href={href} className="nb-btn-expand">{content}</a>
-                : <button key={label} onClick={onClick} className="nb-btn-expand">{content}</button>;
-            })}
+              { label: "Nowe zadanie", icon: <Plus size={20} />, onClick: () => setShowAddTask(true), highlight: true },
+              { label: "Focus Mode", icon: <Zap size={18} />, onClick: () => { if (currentStep) setShowFocusMode(true); }, disabled: !currentStep },
+              { label: "Ultra Focus 🎯", icon: <span style={{ fontSize: "16px" }}>🎯</span>, onClick: () => { if (currentStep) setShowUltraFocus(true); }, disabled: !currentStep },
+              { label: "Timer", icon: <Timer size={18} />, onClick: () => { if (showTimer) { closeTimer(); } else { setShowTimer(true); } }, active: showTimer },
+              { label: "Check-in", icon: <CheckCircle2 size={18} />, onClick: () => setShowCheckin(true) },
+            ].map(({ label, icon, onClick, highlight, disabled, active }) => (
+              <button
+                key={label}
+                onClick={onClick}
+                disabled={disabled}
+                title={label}
+                className="flex items-center justify-center rounded-lg"
+                style={{
+                  width: "36px", height: "36px", flexShrink: 0,
+                  backgroundColor: highlight ? "#FFE500" : active ? "#00D4FF" : "transparent",
+                  border: highlight ? "2px solid #000" : "2px solid transparent",
+                  boxShadow: highlight ? "2px 2px 0 #000" : "none",
+                  opacity: disabled ? 0.35 : 1,
+                  cursor: disabled ? "default" : "pointer",
+                  color: "var(--foreground)",
+                }}
+              >
+                {icon}
+              </button>
+            ))}
+
+            {/* Separator */}
+            <div style={{ width: "1px", height: "24px", backgroundColor: "#00000022", margin: "0 4px" }} />
+
+            {/* Profil */}
+            <a
+              href="/profile"
+              title="Profil"
+              className="flex items-center justify-center rounded-lg font-black"
+              style={{ width: "36px", height: "36px", backgroundColor: "#000", color: "#FFE500", border: "2px solid #000", boxShadow: "2px 2px 0 #000", fontSize: "15px", flexShrink: 0, textDecoration: "none" }}
+            >
+              {session?.user?.name?.[0]?.toUpperCase() ?? session?.user?.email?.[0]?.toUpperCase() ?? "?"}
+            </a>
+
+            {/* Menu overflow */}
+            <div className="relative">
+                  <button
+                    onClick={() => setShowMenu((v) => !v)}
+                    title="Więcej"
+                    className="flex items-center justify-center rounded-lg"
+                    style={{ width: "36px", height: "36px", border: "2px solid transparent", color: "var(--foreground)" }}
+                  >
+                    <Menu size={20} />
+                  </button>
+                  {showMenu && (
+                    <>
+                      <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
+                      <div
+                        className="absolute right-0 top-full mt-2 z-50 rounded-xl py-1"
+                        style={{ backgroundColor: "var(--card, #fff)", border: "2px solid #000", boxShadow: "4px 4px 0 #000", minWidth: "180px" }}
+                        onClick={() => setShowMenu(false)}
+                      >
+                        {[
+                          { label: "Plan dnia", icon: <Zap size={16} />, onClick: () => setShowDailyPlan(true) },
+                          { label: "Pracuj razem", icon: <Users size={16} />, onClick: () => setShowBodyDouble(true) },
+                          { label: "AI Chat", icon: <Send size={16} />, onClick: () => setShowAIChat(true) },
+                          { label: "Historia", icon: <CheckCircle2 size={16} />, href: "/history" },
+                          { label: "Statystyki", icon: <TrendingUp size={16} />, href: "/stats" },
+                          { label: "Ranking", icon: <Trophy size={16} />, href: "/leaderboard" },
+                          { label: "Kalendarz", icon: <CalendarDays size={16} />, href: "/calendar" },
+                          { label: "Nawyki", icon: <Flame size={16} />, href: "/habits" },
+                          { label: "Raport AI", icon: <Sparkles size={16} />, href: "/weekly-report" },
+                          { label: "Kosz zadań", icon: <Trash2 size={16} />, href: "/trash" },
+                          { label: "Opinia", icon: <Star size={16} />, onClick: () => setShowReviewModal(true) },
+                          { label: "Skróty (?)", icon: <span style={{ fontSize: "14px", fontWeight: 900 }}>?</span>, onClick: () => setShowShortcuts((v) => !v) },
+                          { label: "Wyloguj", icon: <LogOut size={16} />, onClick: () => signOut({ callbackUrl: "/" }), danger: true },
+                        ].map(({ label, icon, href, onClick, danger }: { label: string; icon: React.ReactNode; href?: string; onClick?: () => void; danger?: boolean }) => {
+                          const style: React.CSSProperties = {
+                            display: "flex", alignItems: "center", gap: "10px",
+                            padding: "8px 16px", width: "100%", background: "none", border: "none",
+                            cursor: "pointer", fontSize: "14px", fontWeight: 700,
+                            color: danger ? "#FF6B6B" : "var(--foreground, #000)",
+                            textDecoration: "none",
+                          };
+                          return href
+                            ? <a key={label} href={href} style={style}>{icon}{label}</a>
+                            : <button key={label} onClick={onClick} style={style}>{icon}{label}</button>;
+                        })}
+                      </div>
+                    </>
+                  )}
+                </div>
           </div>
         </div>
       </header>
@@ -573,6 +668,7 @@ export default function AppPage() {
       <main className="max-w-2xl mx-auto px-4 py-8">
         <GuiltFreeBanner daysSince={stats.daysSinceLastActive} />
         <ADHDTip />
+        <DailyChallenge />
         <EnergyTracker />
         <DistractionTracker />
         <TaskQueue />
@@ -644,8 +740,27 @@ export default function AppPage() {
                 const color = daysLeft <= 0 ? "#FF6B6B" : daysLeft <= 1 ? "#FFB347" : daysLeft <= 3 ? "#FFE500" : "#e0e0e0";
                 const label = daysLeft <= 0 ? "⏰ Termin minął!" : daysLeft === 1 ? "⚠️ Jutro deadline" : `📅 Za ${daysLeft} dni`;
                 return (
-                  <div className="nb-badge mb-3" style={{ backgroundColor: color, border: "2px solid #000", boxShadow: "2px 2px 0px #000" }}>
-                    {label} — {due.toLocaleDateString("pl-PL", { day: "numeric", month: "short" })}
+                  <div className="flex items-center gap-2 mb-3 flex-wrap">
+                    <div className="nb-badge" style={{ backgroundColor: color, border: "2px solid #000", boxShadow: "2px 2px 0px #000" }}>
+                      {label} — {due.toLocaleDateString("pl-PL", { day: "numeric", month: "short" })}
+                    </div>
+                    {daysLeft <= 0 && (
+                      <button
+                        className="nb-btn text-xs"
+                        style={{ padding: "4px 10px", backgroundColor: "#fff", border: "2px solid #000" }}
+                        onClick={async () => {
+                          const res = await fetch("/api/tasks/reschedule", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ taskId: activeTask!.id }),
+                          });
+                          const d = await res.json();
+                          if (d.newDate) { fetchTasks(); }
+                        }}
+                      >
+                        🔄 Przesuń deadline
+                      </button>
+                    )}
                   </div>
                 );
               })()}
@@ -935,6 +1050,7 @@ export default function AppPage() {
             className="nb-btn nb-btn-coral justify-center"
             style={{ padding: "12px 16px" }}
             title="Tryb Kryzysowy"
+            aria-label="Tryb Kryzysowy"
           >
             🚨
           </button>
@@ -943,6 +1059,7 @@ export default function AppPage() {
             className="nb-btn justify-center"
             style={{ padding: "12px 16px", backgroundColor: "#B8FF57" }}
             title="Shutdown Ritual"
+            aria-label="Shutdown Ritual"
           >
             🌙
           </button>
@@ -954,14 +1071,22 @@ export default function AppPage() {
         <div
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4"
           style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
+          onClick={() => { setShowAddTask(false); setPendingSteps([]); setNewTaskTitle(""); setSuggestedPriority(null); setSelectedPriority(null); setNewTaskDueDate(""); setShowTemplates(false); setSelectedProjectId(null); }}
         >
-          <div className="nb-card p-6 w-full max-w-lg" style={{ backgroundColor: "#fff" }}>
+          <div className="nb-card p-6 w-full max-w-lg" style={{ backgroundColor: "#fff" }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
               <h3 className="text-xl font-black">Nowe zadanie</h3>
               <button onClick={() => { setShowAddTask(false); setPendingSteps([]); setNewTaskTitle(""); setSuggestedPriority(null); setSelectedPriority(null); setNewTaskDueDate(""); setShowTemplates(false); setSelectedProjectId(null); }} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }}>
                 <X size={20} />
               </button>
             </div>
+
+            {/* Limit error */}
+            {limitError && (
+              <div className="mb-4 p-3 rounded-xl font-bold text-sm" style={{ backgroundColor: "#FF6B6B", border: "2px solid #000", boxShadow: "3px 3px 0px #000" }}>
+                🚫 {limitError}
+              </div>
+            )}
 
             {/* Templates picker */}
             <div className="mb-4">
@@ -1463,20 +1588,66 @@ export default function AppPage() {
         </div>
       )}
 
-      <style>{`
-        @keyframes achievementPop {
-          from { opacity: 0; transform: translateX(-50%) translateY(20px) scale(0.9); }
-          to   { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
-        }
-        @keyframes fadeUp {
-          0% { opacity: 1; transform: translateX(-50%) translateY(0); }
-          100% { opacity: 0; transform: translateX(-50%) translateY(-40px); }
-        }
-        @keyframes slideDown {
-          from { opacity: 0; transform: translateY(-8px) scale(0.95); }
-          to   { opacity: 1; transform: translateY(0) scale(1); }
-        }
-      `}</style>
+      {/* ONBOARDING */}
+      {showOnboarding && (
+        <OnboardingWizard
+          userName={session?.user?.name?.split(" ")[0] ?? session?.user?.email?.split("@")[0] ?? "Hej"}
+          onComplete={(firstTaskTitle) => {
+            setShowOnboarding(false);
+            if (firstTaskTitle) {
+              setNewTaskTitle(firstTaskTitle);
+              setShowAddTask(true);
+            }
+          }}
+        />
+      )}
+
+      {/* ULTRA FOCUS */}
+      {showUltraFocus && currentStep && (
+        <UltraFocus
+          stepTitle={currentStep.title}
+          taskTitle={activeTask?.title ?? ""}
+          completedSteps={completedSteps}
+          totalSteps={totalSteps}
+          onDone={() => { setShowUltraFocus(false); handleStepDone(currentStep.id, activeTask!.id); }}
+          onClose={() => setShowUltraFocus(false)}
+        />
+      )}
+
+      {/* SHORTCUTS MODAL */}
+      {showShortcuts && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center px-4 pb-6 sm:pb-0"
+          style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
+          onClick={() => setShowShortcuts(false)}
+        >
+          <div className="nb-card w-full max-w-sm p-6" style={{ backgroundColor: "#fff" }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-black">Skróty klawiszowe</h3>
+              <button onClick={() => setShowShortcuts(false)} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }}>
+                <X size={20} />
+              </button>
+            </div>
+            <div className="space-y-3">
+              {[
+                { key: "N", desc: "Nowe zadanie" },
+                { key: "F", desc: "Focus Mode (gdy jest krok)" },
+                { key: "C", desc: "Daily Check-in" },
+                { key: "?", desc: "Pokaż / ukryj ten panel" },
+                { key: "Esc", desc: "Zamknij" },
+              ].map(({ key, desc }) => (
+                <div key={key} className="flex items-center gap-3">
+                  <kbd className="font-black text-sm px-2.5 py-1 rounded" style={{ backgroundColor: "#FFE500", border: "2px solid #000", boxShadow: "2px 2px 0 #000", minWidth: "40px", textAlign: "center" }}>
+                    {key}
+                  </kbd>
+                  <span className="font-medium text-sm">{desc}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

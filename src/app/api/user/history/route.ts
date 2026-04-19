@@ -11,7 +11,9 @@ export async function GET(req: NextRequest) {
   const userId = session.user.id as string;
   const { searchParams } = new URL(req.url);
   const page = Math.max(1, parseInt(searchParams.get("page") ?? "1"));
-  const priority = searchParams.get("priority") ?? "";
+  const VALID_PRIORITIES = ["LOW", "NORMAL", "HIGH", "URGENT"];
+  const rawPriority = searchParams.get("priority")?.toUpperCase() ?? "";
+  const priority = VALID_PRIORITIES.includes(rawPriority) ? rawPriority : "";
   const limit = 20;
 
   const where = {

@@ -2,22 +2,36 @@ import { NextRequest } from "next/server";
 import Groq from "groq-sdk";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getUserPlan, getAIUsageToday, incrementAIUsage, FREE_AI_DAILY_LIMIT } from "@/lib/plan";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
 export async function POST(req: NextRequest) {
   const session = await auth();
-  const { title, mood, dueDate } = await req.json();
-
-  let context = "";
-  if (session?.user?.id) {
-    const aiCtx = await db.aIContext.findUnique({ where: { userId: session.user.id as string } });
-    if (aiCtx?.contextJSON) context = aiCtx.contextJSON;
+  if (!session?.user?.id) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const { title, mood, dueDate } = await req.json();
 
   if (!title?.trim()) {
     return Response.json({ error: "Tytuł zadania jest wymagany." }, { status: 400 });
   }
+
+  const plan = await getUserPlan(session.user.id as string);
+  if (plan === "FREE") {
+    const usedToday = await getAIUsageToday(session.user.id as string);
+    if (usedToday >= FREE_AI_DAILY_LIMIT) {
+      return Response.json(
+        { error: "ai_limit", message: `Osiągnąłeś dzienny limit ${FREE_AI_DAILY_LIMIT} dekompozycji AI. Odświeży się jutro lub przejdź na Pro.` },
+        { status: 429 }
+      );
+    }
+  }
+
+  let context = "";
+  const aiCtx = await db.aIContext.findUnique({ where: { userId: session.user.id as string } });
+  if (aiCtx?.contextJSON) context = aiCtx.contextJSON;
 
   const moodMap: Record<string, string> = {
     great: "Użytkownik czuje się świetnie — możesz dać kroki po 20-25 minut.",
@@ -57,30 +71,31 @@ Zasady:
 
   const userPrompt = `Zadanie: "${title}"`;
 
-  const completion = await groq.chat.completions.create({
-    model: "llama-3.1-8b-instant",
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
-    temperature: 0.4,
-    max_tokens: 800,
-  });
-
-  const raw = completion.choices[0]?.message?.content || "{}";
-
-  let steps: { title: string; estimatedMinutes: number }[] = [];
-  let tag = "inne";
   try {
+    const completion = await groq.chat.completions.create({
+      model: "llama-3.1-8b-instant",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      temperature: 0.4,
+      max_tokens: 800,
+    });
+
+    const raw = completion.choices[0]?.message?.content || "{}";
+
+    let steps: { title: string; estimatedMinutes: number }[] = [];
+    let tag = "inne";
     const jsonMatch = raw.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);
       steps = parsed.steps ?? [];
       tag = TAGS.includes(parsed.tag) ? parsed.tag : "inne";
     }
-  } catch {
-    return Response.json({ error: "Błąd parsowania odpowiedzi AI." }, { status: 500 });
-  }
 
-  return Response.json({ steps, tag });
+    await incrementAIUsage(session.user.id as string);
+    return Response.json({ steps, tag });
+  } catch {
+    return Response.json({ error: "Błąd generowania kroków. Spróbuj ponownie." }, { status: 503 });
+  }
 }

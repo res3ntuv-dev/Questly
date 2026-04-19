@@ -25,6 +25,10 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Brak tablicy tasks w pliku." }, { status: 400 });
   }
 
+  if (tasks.length > 100) {
+    return Response.json({ error: "Można importować maksymalnie 100 zadań na raz." }, { status: 400 });
+  }
+
   const VALID_STATUSES = ["PENDING", "IN_PROGRESS", "DONE", "SKIPPED"];
   const VALID_PRIORITIES = ["LOW", "NORMAL", "HIGH", "URGENT"];
 
@@ -38,7 +42,7 @@ export async function POST(req: NextRequest) {
     await db.task.create({
       data: {
         userId,
-        title: t.title.trim(),
+        title: t.title.trim().slice(0, 255),
         status,
         priority,
         dueDate: t.dueDate ? new Date(t.dueDate) : null,

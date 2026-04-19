@@ -48,7 +48,7 @@ Wytyczne:
     const jsonMatch = raw.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);
-      const priorityMap: Record<string, string> = { LOW: "LOW", MEDIUM: "NORMAL", NORMAL: "NORMAL", HIGH: "HIGH", URGENT: "HIGH" };
+      const priorityMap: Record<string, string> = { LOW: "LOW", MEDIUM: "NORMAL", NORMAL: "NORMAL", HIGH: "HIGH", URGENT: "URGENT" };
       const mapped = priorityMap[parsed.priority?.toUpperCase()];
       if (mapped) {
         return Response.json({ priority: mapped, reason: parsed.reason ?? "" });

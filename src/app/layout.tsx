@@ -10,10 +10,31 @@ const spaceGrotesk = Space_Grotesk({
   weight: ["400", "500", "600", "700"],
 });
 
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://questly.app";
+
 export const metadata: Metadata = {
-  title: "Questly — Ogarnij ADHD, jeden krok na raz",
+  metadataBase: new URL(APP_URL),
+  title: { default: "Questly — Ogarnij ADHD, jeden krok na raz", template: "%s | Questly" },
   description: "Aplikacja do zarządzania zadaniami zaprojektowana dla mózgu z ADHD. AI rozbija zadania na małe kroki, gamifikacja daje motywację.",
+  keywords: ["ADHD", "produktywność", "zadania", "AI", "gamifikacja", "focus", "pomodoro", "dekompozycja"],
+  authors: [{ name: "Questly" }],
+  creator: "Questly",
   manifest: "/manifest.webmanifest",
+  openGraph: {
+    type: "website",
+    locale: "pl_PL",
+    url: APP_URL,
+    siteName: "Questly",
+    title: "Questly — Ogarnij ADHD, jeden krok na raz",
+    description: "AI rozbija Twoje zadania na małe kroki. Gamifikacja daje motywację. Zaprojektowane dla mózgu z ADHD.",
+    images: [{ url: "/icons/og-image.png", width: 1200, height: 630, alt: "Questly — Zadania dla ADHD" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Questly — Ogarnij ADHD, jeden krok na raz",
+    description: "AI rozbija Twoje zadania na małe kroki. Gamifikacja daje motywację.",
+    images: ["/icons/og-image.png"],
+  },
   icons: {
     icon: [
       { url: "/icons/icon.svg", type: "image/svg+xml" },

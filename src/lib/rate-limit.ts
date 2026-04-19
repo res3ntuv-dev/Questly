@@ -5,6 +5,8 @@ export async function rateLimit(
   limit: number,
   windowMs: number
 ): Promise<{ ok: boolean; retryAfterMs: number }> {
+  if (!redis) return { ok: true, retryAfterMs: 0 };
+
   const windowSec = Math.ceil(windowMs / 1000);
   const redisKey = `rl:${key}`;
 

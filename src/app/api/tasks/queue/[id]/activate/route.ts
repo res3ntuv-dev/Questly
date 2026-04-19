@@ -6,10 +6,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const session = await auth();
     if (!session?.user?.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
+    const userId = session.user.id as string;
     const { id } = await params;
 
     const queued = await db.queuedTask.findFirst({
-      where: { id, userId: session.user.id as string },
+      where: { id, userId },
     });
 
     if (!queued) return Response.json({ error: "Not found" }, { status: 404 });
@@ -17,7 +18,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // Create actual task from queued
     const task = await db.task.create({
       data: {
-        userId: session.user.id as string,
+        userId,
         title: queued.title,
         priority: queued.priority,
         status: "PENDING",
@@ -27,13 +28,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     // Create steps if any stored
     if (queued.steps && Array.isArray(queued.steps)) {
-      await db.step.createMany({
+      await db.task.createMany({
         data: queued.steps.map((s: { title: string; estimatedMinutes?: number }, i: number) => ({
-          taskId: task.id,
+          userId,
+          parentTaskId: task.id,
           title: s.title,
           estimatedMinutes: s.estimatedMinutes || null,
           status: "PENDING",
           order: i,
+          xpValue: 10,
         })),
       });
     }

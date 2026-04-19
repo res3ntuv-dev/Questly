@@ -11,6 +11,10 @@ export async function POST(req: NextRequest) {
   const userId = session.user.id as string;
   const { context } = await req.json();
 
+  if (typeof context === "string" && context.length > 2000) {
+    return Response.json({ error: "Kontekst jest za długi (max 2000 znaków)." }, { status: 400 });
+  }
+
   const aiContext = await db.aIContext.upsert({
     where: { userId },
     create: { userId, contextJSON: context ?? "" },

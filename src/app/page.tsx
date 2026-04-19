@@ -69,13 +69,32 @@ const DEMO_STEPS = [
 ];
 
 export default function Home() {
-  const { data: session, status } = useSession();
-  const [reviews, setReviews] = useState<Review[]>(FALLBACK_REVIEWS);
-  const [reviewsLoaded, setReviewsLoaded] = useState(false);
+  const { status } = useSession();
 
   useEffect(() => {
-    console.log("[LANDING] Session status:", status, "Session data:", session);
-  }, [session, status]);
+    const html = document.documentElement;
+    const prev = Array.from(html.classList).filter((c) => c.startsWith("theme-"));
+    prev.forEach((c) => html.classList.remove(c));
+    return () => {
+      prev.forEach((c) => html.classList.add(c));
+    };
+  }, []);
+  const [reviews, setReviews] = useState<Review[]>(FALLBACK_REVIEWS);
+  const [reviewsLoaded, setReviewsLoaded] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [userCount, setUserCount] = useState<number | null>(null);
+  const [activeToday, setActiveToday] = useState<number | null>(null);
+  const [demoInput, setDemoInput] = useState("");
+  const [demoLoading, setDemoLoading] = useState(false);
+  const [demoResult, setDemoResult] = useState<{ title: string; estimatedMinutes: number }[] | null>(null);
+  const [demoError, setDemoError] = useState("");
+
+  useEffect(() => {
+    fetch("/api/stats/users")
+      .then((r) => r.ok ? r.json() : null)
+      .then((d) => { if (d?.count) setUserCount(d.count); if (d?.activeToday) setActiveToday(d.activeToday); })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetch("/api/reviews")
@@ -297,19 +316,6 @@ export default function Home() {
         </div>
       </section>
 
-      <style>{`
-        @keyframes fadeSlideIn {
-          from { opacity: 0; transform: translateY(8px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes fadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
-        .reveal.visible { opacity: 1; transform: translateY(0); }
-      `}</style>
-
       {/* SOCIAL PROOF BAR */}
       <div style={{ borderTop: "3px solid #000", borderBottom: "3px solid #000", backgroundColor: "#000" }} className="py-3">
         <div className="max-w-6xl mx-auto px-6 flex flex-wrap items-center justify-center gap-6 text-sm font-bold" style={{ color: "#FFE500" }}>
@@ -320,6 +326,12 @@ export default function Home() {
           <span>🆓 Free forever plan</span>
           <span style={{ color: "#555" }}>|</span>
           <span>📱 PWA — działa na telefonie</span>
+          {activeToday && activeToday > 2 && (
+            <>
+              <span style={{ color: "#555" }}>|</span>
+              <span>🟢 {activeToday} aktywnych dziś</span>
+            </>
+          )}
         </div>
       </div>
 
@@ -527,6 +539,117 @@ export default function Home() {
         </div>
       </section>
 
+      {/* INTERACTIVE DEMO */}
+      <section id="demo" style={{ borderTop: "3px solid #000", backgroundColor: "#FFFEF0" }} className="py-20">
+        <div className="max-w-2xl mx-auto px-6">
+          <div className="text-center mb-10">
+            <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#B8FF57" }}>Wypróbuj teraz — bez konta</div>
+            <h2 className="text-4xl font-black mb-3">Wpisz zadanie, AI je rozbije</h2>
+            <p className="font-medium" style={{ color: "#555" }}>Przekonaj się jak działa dekompozycja ADHD w 3 sekundy.</p>
+          </div>
+
+          <div className="nb-card p-6" style={{ backgroundColor: "#fff" }}>
+            <div className="flex gap-3 mb-4">
+              <input
+                className="nb-input flex-1"
+                placeholder="np. Napisać CV na jutro..."
+                value={demoInput}
+                onChange={(e) => setDemoInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && demoInput.trim() && !demoLoading) {
+                    setDemoLoading(true);
+                    setDemoResult(null);
+                    setDemoError("");
+                    fetch("/api/demo/decompose", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ title: demoInput }),
+                    })
+                      .then((r) => r.json())
+                      .then((d) => {
+                        setDemoLoading(false);
+                        if (d.error) setDemoError(d.error);
+                        else setDemoResult(d.steps);
+                      })
+                      .catch(() => { setDemoLoading(false); setDemoError("Błąd połączenia."); });
+                  }
+                }}
+                maxLength={200}
+              />
+              <button
+                className="nb-btn nb-btn-primary"
+                style={{ padding: "12px 20px", flexShrink: 0 }}
+                disabled={!demoInput.trim() || demoLoading}
+                onClick={() => {
+                  if (!demoInput.trim() || demoLoading) return;
+                  setDemoLoading(true);
+                  setDemoResult(null);
+                  setDemoError("");
+                  fetch("/api/demo/decompose", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ title: demoInput }),
+                  })
+                    .then((r) => r.json())
+                    .then((d) => {
+                      setDemoLoading(false);
+                      if (d.error) setDemoError(d.error);
+                      else setDemoResult(d.steps);
+                    })
+                    .catch(() => { setDemoLoading(false); setDemoError("Błąd połączenia."); });
+                }}
+              >
+                {demoLoading ? "⏳" : "✨ Rozbij"}
+              </button>
+            </div>
+
+            {demoError && (
+              <div className="p-3 rounded-lg font-bold text-sm mb-3" style={{ backgroundColor: "#FF6B6B", border: "2px solid #000" }}>
+                {demoError}
+              </div>
+            )}
+
+            {demoResult && (
+              <div>
+                <p className="text-xs font-black mb-3" style={{ color: "#555", letterSpacing: "0.08em" }}>AI ROZBIŁ NA {demoResult.length} KROKÓW:</p>
+                <div className="space-y-2 mb-5">
+                  {demoResult.map((step, i) => (
+                    <div key={i} className="flex items-center gap-3 p-3 rounded-xl" style={{ backgroundColor: "#f8f8f0", border: "2px solid #000" }}>
+                      <div className="w-7 h-7 rounded-lg flex items-center justify-center font-black text-sm flex-shrink-0" style={{ backgroundColor: "#FFE500", border: "2px solid #000" }}>
+                        {i + 1}
+                      </div>
+                      <span className="font-bold flex-1 text-sm">{step.title}</span>
+                      <span className="text-xs font-bold" style={{ color: "#888" }}>~{step.estimatedMinutes} min</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="text-center p-4 rounded-xl" style={{ backgroundColor: "#B8FF57", border: "2px solid #000" }}>
+                  <p className="font-black mb-2">Chcesz zapisać i śledzić postępy?</p>
+                  <a href="/register" className="nb-btn nb-btn-dark inline-flex" style={{ padding: "10px 24px" }}>
+                    Załóż darmowe konto →
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {!demoResult && !demoLoading && !demoError && (
+              <div className="flex flex-wrap gap-2">
+                {["Napisać raport do szefa", "Posprzątać mieszkanie", "Nauczyć się do egzaminu", "Zrobić zakupy"].map((ex) => (
+                  <button
+                    key={ex}
+                    onClick={() => setDemoInput(ex)}
+                    className="text-xs font-bold px-3 py-1.5 rounded-lg"
+                    style={{ backgroundColor: "#f0f0f0", border: "1.5px solid #ccc", cursor: "pointer" }}
+                  >
+                    {ex}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
       {/* FAQ */}
       <section id="faq" style={{ borderTop: "3px solid #000" }} className="py-20 max-w-3xl mx-auto px-6">
         <div className="text-center mb-12">
@@ -535,12 +658,18 @@ export default function Home() {
         </div>
         <div className="space-y-4">
           {faqs.map((faq, i) => (
-            <div key={i} className="nb-card p-6">
+            <div key={i} className="nb-card p-6" style={{ cursor: "pointer" }} onClick={() => setOpenFaq(openFaq === i ? null : i)}>
               <div className="flex items-start justify-between gap-4">
                 <h3 className="font-black text-lg leading-tight">{faq.q}</h3>
-                <ChevronDown size={20} className="flex-shrink-0 mt-1" />
+                <ChevronDown
+                  size={20}
+                  className="flex-shrink-0 mt-1"
+                  style={{ transition: "transform 200ms ease", transform: openFaq === i ? "rotate(180deg)" : "rotate(0deg)" }}
+                />
               </div>
-              <p className="font-medium mt-3" style={{ color: "#444", lineHeight: "1.7" }}>{faq.a}</p>
+              {openFaq === i && (
+                <p className="font-medium mt-3" style={{ color: "#444", lineHeight: "1.7" }}>{faq.a}</p>
+              )}
             </div>
           ))}
         </div>
@@ -559,7 +688,9 @@ export default function Home() {
             Zacznij za darmo <ArrowRight size={22} />
           </Link>
           <p className="mt-4 text-sm font-medium" style={{ color: "#666" }}>
-            Dołącz do osób które ogarnęły ADHD chaos 🧠
+            {userCount && userCount > 5
+              ? <>Dołącz do <strong style={{ color: "#FFE500" }}>{userCount.toLocaleString("pl-PL")}+</strong> osób które ogarnęły ADHD chaos 🧠</>
+              : <>Dołącz do osób które ogarnęły ADHD chaos 🧠</>}
           </p>
         </div>
       </section>
@@ -582,6 +713,7 @@ export default function Home() {
               <Link href="/register">Rejestracja</Link>
               <Link href="#faq">FAQ</Link>
               <Link href="#cennik">Cennik</Link>
+              <Link href="/co-nowego">Co nowego</Link>
             </div>
           </div>
           <div style={{ borderTop: "2px solid #e0e0e0", color: "#888" }} className="mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm font-medium">

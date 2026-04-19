@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
 
 async function sendThankYouEmail(email: string, name: string) {
   if (!process.env.RESEND_API_KEY) {
@@ -49,6 +50,15 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    req.headers.get("x-real-ip") ??
+    "unknown";
+  const { ok } = await rateLimit(`reviews:${ip}`, 3, 24 * 60 * 60 * 1000);
+  if (!ok) {
+    return Response.json({ error: "Dziękujemy! Możesz dodać opinię raz na dobę." }, { status: 429 });
+  }
+
   const session = await auth();
   const body = await req.json();
   const { name, age, tag, text, stars } = body;

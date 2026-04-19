@@ -45,6 +45,7 @@ model User {
   theme              String    @default("default")
   avatarBase64       String?
   leaderboardOptIn   Boolean   @default(false)
+  onboardingDone     Boolean   @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -64,6 +65,7 @@ model User {
   distractionLogs    DistractionLog[]
   shutdownLogs       ShutdownLog[]
   queuedTasks        QueuedTask[]
+  aiUsageLogs        AIUsageLog[]
 }
 
 model Account {
@@ -122,6 +124,7 @@ model Task {
   tags             String[]
   notes            String?
   order            Int        @default(0)
+  deletedAt        DateTime?
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
 
@@ -287,6 +290,16 @@ model ShutdownLog {
   carriedOverIds String[] // task IDs to carry over
   wins          String?  // user's daily win
   createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model AIUsageLog {
+  id        String   @id @default(cuid())
+  userId    String
+  createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getUserPlan, getActiveTasks, FREE_TASK_LIMIT } from "@/lib/plan";
 
 export async function GET() {
   const session = await auth();
@@ -9,7 +10,7 @@ export async function GET() {
   }
 
   const tasks = await db.task.findMany({
-    where: { userId: session.user.id, parentTaskId: null },
+    where: { userId: session.user.id, parentTaskId: null, deletedAt: null },
     include: { subtasks: { orderBy: { order: "asc" } } },
     orderBy: { createdAt: "desc" },
   });
@@ -30,8 +31,19 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Tytuł jest wymagany." }, { status: 400 });
   }
 
+  const plan = await getUserPlan(userId);
+  if (plan === "FREE") {
+    const activeCount = await getActiveTasks(userId);
+    if (activeCount >= FREE_TASK_LIMIT) {
+      return Response.json(
+        { error: "free_limit", message: `Plan Free pozwala na ${FREE_TASK_LIMIT} aktywnych zadań. Ukończ jedno lub przejdź na Pro.` },
+        { status: 403 }
+      );
+    }
+  }
+
   const priorityMap: Record<string, string> = {
-    LOW: "LOW", NORMAL: "NORMAL", MEDIUM: "NORMAL", HIGH: "HIGH", URGENT: "HIGH",
+    LOW: "LOW", NORMAL: "NORMAL", MEDIUM: "NORMAL", HIGH: "HIGH", URGENT: "URGENT",
   };
   const resolvedPriority = priorityMap[priority?.toUpperCase?.()] ?? "NORMAL";
 

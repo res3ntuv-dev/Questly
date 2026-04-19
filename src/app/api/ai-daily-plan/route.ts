@@ -55,17 +55,21 @@ Poziom użytkownika: ${stats?.level ?? 1}, streak: ${stats?.streakDays ?? 0} dni
 
   const userPrompt = `Zadania:\n${JSON.stringify(tasksForAI, null, 2)}`;
 
-  const completion = await groq.chat.completions.create({
-    model: "llama-3.1-8b-instant",
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
-    temperature: 0.3,
-    max_tokens: 600,
-  });
-
-  const raw = completion.choices[0]?.message?.content ?? "{}";
+  let raw = "{}";
+  try {
+    const completion = await groq.chat.completions.create({
+      model: "llama-3.1-8b-instant",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      temperature: 0.3,
+      max_tokens: 600,
+    });
+    raw = completion.choices[0]?.message?.content ?? "{}";
+  } catch {
+    return Response.json({ error: "Błąd komunikacji z AI. Spróbuj ponownie." }, { status: 503 });
+  }
 
   try {
     const jsonMatch = raw.match(/\{[\s\S]*\}/);

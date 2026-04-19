@@ -12,12 +12,17 @@ const NAV_ITEMS = [
   { label: "Ranking", href: "/leaderboard", icon: <Trophy size={22} /> },
 ];
 
+const APP_PATHS = ["/app", "/profile", "/history", "/leaderboard", "/stats", "/habits", "/calendar", "/weekly-report", "/onboarding"];
+
 export function MobileNav() {
   const pathname = usePathname();
   const [visible, setVisible] = useState(true);
   const lastScrollY = useRef(0);
 
+  const isAppRoute = APP_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
+
   useEffect(() => {
+    if (!isAppRoute) return;
     function onScroll() {
       const current = window.scrollY;
       if (current < 10) {
@@ -32,11 +37,14 @@ export function MobileNav() {
 
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [isAppRoute]);
+
+  if (!isAppRoute) return null;
 
   return (
     <nav
       className="md:hidden fixed bottom-0 left-0 right-0 z-50"
+      aria-label="Nawigacja mobilna"
       style={{
         borderTop: "3px solid #000",
         backgroundColor: "var(--background, #FFFEF0)",

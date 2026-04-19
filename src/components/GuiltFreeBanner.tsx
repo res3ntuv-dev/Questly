@@ -20,7 +20,6 @@ export function GuiltFreeBanner({ daysSince }: Props) {
   if (dismissed || daysSince < 3) return null;
 
   const msg = MESSAGES[Math.min(Math.floor(daysSince / 3), MESSAGES.length - 1)];
-  const daysText = daysSince === 1 ? "1 dzień" : daysSince < 5 ? `${daysSince} dni` : `${daysSince} dni`;
 
   return (
     <div
@@ -41,9 +40,6 @@ export function GuiltFreeBanner({ daysSince }: Props) {
       <div className="flex items-start gap-4 pr-6">
         <span style={{ fontSize: "2.5rem", lineHeight: 1 }}>{msg.emoji}</span>
         <div>
-          <p className="text-xs font-black mb-1" style={{ color: "#2d004a", opacity: 0.7 }}>
-            Nieaktywny przez {daysText}
-          </p>
           <h3 className="text-xl font-black mb-1">{msg.title}</h3>
           <p className="font-medium" style={{ color: "#1a0030" }}>{msg.body}</p>
         </div>

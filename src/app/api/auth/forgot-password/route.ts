@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
 
 async function sendResetEmail(email: string, token: string) {
   const resetUrl = `${process.env.NEXTAUTH_URL}/reset-password/${token}`;
@@ -34,6 +35,15 @@ async function sendResetEmail(email: string, token: string) {
 }
 
 export async function POST(req: NextRequest) {
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    req.headers.get("x-real-ip") ??
+    "unknown";
+  const { ok } = await rateLimit(`forgot-password:${ip}`, 5, 15 * 60 * 1000);
+  if (!ok) {
+    return Response.json({ ok: true });
+  }
+
   const { email } = await req.json();
   if (!email) return Response.json({ error: "Brak emaila" }, { status: 400 });
 
