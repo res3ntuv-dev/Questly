@@ -60,6 +60,10 @@ model User {
   pushSubscriptions  PushSubscription[]
   reviews            Review[]
   habits             Habit[]
+  energyLogs         EnergyLog[]
+  distractionLogs    DistractionLog[]
+  shutdownLogs       ShutdownLog[]
+  queuedTasks        QueuedTask[]
 }
 
 model Account {
