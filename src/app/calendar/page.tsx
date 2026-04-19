@@ -1,0 +1,248 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+
+type Task = {
+  id: string;
+  title: string;
+  status: string;
+  priority: string;
+  dueDate: string | null;
+  tags: string[];
+};
+
+const PRIORITY_COLORS: Record<string, string> = {
+  URGENT: "#FF6B6B",
+  HIGH: "#FFB347",
+  NORMAL: "#00D4FF",
+  LOW: "#e0e0e0",
+};
+
+const DAY_NAMES = ["Pon", "Wt", "Śr", "Czw", "Pt", "Sob", "Nd"];
+const MONTH_NAMES = [
+  "Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec",
+  "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień",
+];
+
+function getCalendarDays(year: number, month: number): (Date | null)[] {
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const startDow = (firstDay.getDay() + 6) % 7; // Monday-first
+  const days: (Date | null)[] = [];
+  for (let i = 0; i < startDow; i++) days.push(null);
+  for (let d = 1; d <= lastDay.getDate(); d++) days.push(new Date(year, month, d));
+  return days;
+}
+
+export default function CalendarPage() {
+  const { status } = useSession();
+  const router = useRouter();
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<Date | null>(null);
+
+  const today = new Date();
+  const [viewYear, setViewYear] = useState(today.getFullYear());
+  const [viewMonth, setViewMonth] = useState(today.getMonth());
+
+  useEffect(() => {
+    if (status === "unauthenticated") router.push("/login");
+  }, [status, router]);
+
+  const fetchTasks = useCallback(async () => {
+    const res = await fetch("/api/tasks");
+    if (res.ok) {
+      const data: Task[] = await res.json();
+      setTasks(data.filter((t) => t.dueDate));
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    if (status === "authenticated") fetchTasks();
+  }, [status, fetchTasks]);
+
+  const days = getCalendarDays(viewYear, viewMonth);
+
+  function prevMonth() {
+    if (viewMonth === 0) { setViewYear((y) => y - 1); setViewMonth(11); }
+    else setViewMonth((m) => m - 1);
+  }
+  function nextMonth() {
+    if (viewMonth === 11) { setViewYear((y) => y + 1); setViewMonth(0); }
+    else setViewMonth((m) => m + 1);
+  }
+
+  function tasksOnDay(date: Date): Task[] {
+    const key = date.toISOString().split("T")[0];
+    return tasks.filter((t) => t.dueDate?.startsWith(key));
+  }
+
+  const selectedTasks = selected ? tasksOnDay(selected) : [];
+  const isToday = (d: Date) =>
+    d.getFullYear() === today.getFullYear() &&
+    d.getMonth() === today.getMonth() &&
+    d.getDate() === today.getDate();
+
+  if (status === "loading" || loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#FFFEF0" }}>
+        <Loader2 size={40} className="animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>
+      <header style={{ borderBottom: "3px solid #000", backgroundColor: "var(--background)" }} className="sticky top-0 z-40">
+        <div className="max-w-3xl mx-auto px-6 py-3 flex items-center gap-4">
+          <a href="/app" className="nb-btn nb-btn-ghost" style={{ padding: "6px 12px", fontSize: "0.85rem" }}>
+            ← Wróć
+          </a>
+          <h1 className="font-black text-xl flex-1">📅 Kalendarz zadań</h1>
+        </div>
+      </header>
+
+      <main className="max-w-3xl mx-auto px-4 py-8">
+        {/* Month nav */}
+        <div className="flex items-center justify-between mb-6">
+          <button onClick={prevMonth} className="nb-btn nb-btn-ghost" style={{ padding: "8px" }}>
+            <ChevronLeft size={20} />
+          </button>
+          <h2 className="text-2xl font-black">
+            {MONTH_NAMES[viewMonth]} {viewYear}
+          </h2>
+          <button onClick={nextMonth} className="nb-btn nb-btn-ghost" style={{ padding: "8px" }}>
+            <ChevronRight size={20} />
+          </button>
+        </div>
+
+        {/* Day names header */}
+        <div className="grid grid-cols-7 mb-2">
+          {DAY_NAMES.map((d) => (
+            <div key={d} className="text-center text-xs font-black py-1" style={{ color: "#888" }}>
+              {d}
+            </div>
+          ))}
+        </div>
+
+        {/* Calendar grid */}
+        <div
+          className="grid grid-cols-7 gap-1 mb-8"
+          style={{ border: "3px solid #000", borderRadius: "12px", padding: "8px", backgroundColor: "#fff", boxShadow: "4px 4px 0px #000" }}
+        >
+          {days.map((day, idx) => {
+            if (!day) return <div key={`empty-${idx}`} />;
+            const dayTasks = tasksOnDay(day);
+            const isSelected = selected?.toDateString() === day.toDateString();
+            const isPast = day < today && !isToday(day);
+
+            return (
+              <button
+                key={day.toISOString()}
+                onClick={() => setSelected(isSelected ? null : day)}
+                className="relative flex flex-col items-center rounded-lg py-2 px-1 transition-all"
+                style={{
+                  backgroundColor: isSelected ? "#FFE500" : isToday(day) ? "#B8FF57" : "transparent",
+                  border: isSelected ? "2px solid #000" : isToday(day) ? "2px solid #000" : "2px solid transparent",
+                  boxShadow: isSelected ? "2px 2px 0px #000" : "none",
+                  opacity: isPast ? 0.5 : 1,
+                  cursor: "pointer",
+                  minHeight: "52px",
+                }}
+              >
+                <span className="font-black text-sm">{day.getDate()}</span>
+                {dayTasks.length > 0 && (
+                  <div className="flex flex-wrap justify-center gap-0.5 mt-1">
+                    {dayTasks.slice(0, 3).map((t) => (
+                      <span
+                        key={t.id}
+                        className="rounded-full"
+                        style={{
+                          width: "7px", height: "7px",
+                          backgroundColor: PRIORITY_COLORS[t.priority] ?? "#e0e0e0",
+                          border: "1.5px solid #000",
+                        }}
+                      />
+                    ))}
+                    {dayTasks.length > 3 && (
+                      <span className="text-xs font-black" style={{ color: "#888", lineHeight: "7px" }}>
+                        +{dayTasks.length - 3}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Selected day tasks */}
+        {selected && (
+          <div>
+            <h3 className="font-black text-lg mb-3">
+              {selected.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" })}
+            </h3>
+            {selectedTasks.length === 0 ? (
+              <div className="nb-card p-6 text-center" style={{ backgroundColor: "#fff" }}>
+                <p className="font-medium" style={{ color: "#555" }}>Brak zadań z terminem na ten dzień.</p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {selectedTasks.map((t) => (
+                  <a
+                    key={t.id}
+                    href="/app"
+                    className="nb-card p-4 flex items-center gap-3"
+                    style={{ backgroundColor: "#fff", textDecoration: "none", color: "inherit" }}
+                  >
+                    <div
+                      className="w-3 h-3 rounded-full flex-shrink-0"
+                      style={{ backgroundColor: PRIORITY_COLORS[t.priority] ?? "#e0e0e0", border: "2px solid #000" }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-black truncate">{t.title}</p>
+                      {t.tags?.[0] && (
+                        <span className="text-xs font-bold" style={{ color: "#888" }}>#{t.tags[0]}</span>
+                      )}
+                    </div>
+                    <span
+                      className="nb-badge text-xs"
+                      style={{
+                        backgroundColor: t.status === "DONE" ? "#B8FF57" : "#FFE500",
+                        fontSize: "0.65rem",
+                      }}
+                    >
+                      {t.status === "DONE" ? "✓ Gotowe" : "W toku"}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Legend */}
+        <div className="mt-8 nb-card p-4" style={{ backgroundColor: "#f9f8e8" }}>
+          <p className="text-xs font-black mb-2" style={{ color: "#888" }}>LEGENDA</p>
+          <div className="flex flex-wrap gap-3">
+            {[
+              { color: "#FF6B6B", label: "Pilne" },
+              { color: "#FFB347", label: "Wysoki" },
+              { color: "#00D4FF", label: "Normalny" },
+              { color: "#e0e0e0", label: "Niski" },
+            ].map(({ color, label }) => (
+              <div key={label} className="flex items-center gap-1.5">
+                <span className="rounded-full" style={{ width: "10px", height: "10px", backgroundColor: color, border: "2px solid #000", display: "inline-block" }} />
+                <span className="text-xs font-bold" style={{ color: "#555" }}>{label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

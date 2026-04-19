@@ -6,13 +6,23 @@ import { useRouter } from "next/navigation";
 import {
   Plus, Loader2, CheckCircle2, SkipForward, Zap,
   LogOut, Sparkles, ChevronRight, Trophy, Flame,
-  AlertCircle, X, Timer, TrendingUp, Star, Send
+  AlertCircle, X, Timer, TrendingUp, Star, Send, CalendarDays, Users
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { LevelUpModal } from "@/components/LevelUpModal";
+import { FocusMode } from "@/components/FocusMode";
+import { AIDailyPlan } from "@/components/AIDailyPlan";
+import { BodyDoubling } from "@/components/BodyDoubling";
+import { AIChat } from "@/components/AIChat";
 import { DailyCheckin } from "@/components/DailyCheckin";
 import { CrisisMode } from "@/components/CrisisMode";
+import { ShutdownRitual } from "@/components/ShutdownRitual";
 import { GuiltFreeBanner } from "@/components/GuiltFreeBanner";
+import { ADHDTip } from "@/components/ADHDTip";
+import { EnergyTracker } from "@/components/EnergyTracker";
+import { DistractionTracker } from "@/components/DistractionTracker";
+import { TaskQueue } from "@/components/TaskQueue";
+import { VoiceInputButton } from "@/components/VoiceInputButton";
 import { getLevelTitle, getXPForNextLevel, getXPInCurrentLevel } from "@/lib/levels";
 import { type Achievement } from "@/lib/achievements";
 import { TASK_TEMPLATES } from "@/lib/task-templates";
@@ -68,6 +78,7 @@ export default function AppPage() {
   const timerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [showCheckin, setShowCheckin] = useState(false);
   const [showCrisis, setShowCrisis] = useState(false);
+  const [showShutdown, setShowShutdown] = useState(false);
   const [splitting, setSplitting] = useState(false);
   const [achievementToast, setAchievementToast] = useState<Achievement | null>(null);
   const [bonusToasts, setBonusToasts] = useState<string[]>([]);
@@ -87,6 +98,12 @@ export default function AppPage() {
   const [draggedStepId, setDraggedStepId] = useState<string | null>(null);
   const [dragOverStepId, setDragOverStepId] = useState<string | null>(null);
   const [reorderSaved, setReorderSaved] = useState(false);
+  const [showFocusMode, setShowFocusMode] = useState(false);
+  const [showDailyPlan, setShowDailyPlan] = useState(false);
+  const [showBodyDouble, setShowBodyDouble] = useState(false);
+  const [showAIChat, setShowAIChat] = useState(false);
+  const [projects, setProjects] = useState<{ id: string; name: string; color: string }[]>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [stepNote, setStepNote] = useState("");
   const [stepNoteOpen, setStepNoteOpen] = useState(false);
   const [stepNoteSaving, setStepNoteSaving] = useState(false);
@@ -203,12 +220,14 @@ export default function AppPage() {
     function onKey(e: KeyboardEvent) {
       const tag = (e.target as HTMLElement).tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || e.metaKey || e.ctrlKey) return;
-      if (showAddTask || showTimer || showCheckin || showCrisis) return;
+      if (showAddTask || showTimer || showCheckin || showCrisis || showFocusMode) return;
 
       const task = tasks.find((t) => t.status !== "DONE" && t.status !== "SKIPPED");
       const step = task?.subtasks.find((s) => s.status === "PENDING");
 
-      if (e.key === "d" || e.key === "D") {
+      if (e.key === "f" || e.key === "F") {
+        if (task && step) setShowFocusMode((v) => !v);
+      } else if (e.key === "d" || e.key === "D") {
         if (task && step) handleStepDone(task.id, step.id);
       } else if (e.key === "s" || e.key === "S") {
         if (step) handleStepSkip(step.id);
@@ -220,7 +239,7 @@ export default function AppPage() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [tasks, showAddTask, showTimer, showCheckin, showCrisis]);
+  }, [tasks, showAddTask, showTimer, showCheckin, showCrisis, showFocusMode]);
 
   useEffect(() => {
     if (status === "authenticated") {
@@ -244,6 +263,12 @@ export default function AppPage() {
   const completedSteps = activeTask?.subtasks.filter((s) => s.status === "DONE").length ?? 0;
   const totalSteps = activeTask?.subtasks.length ?? 0;
   const progress = totalSteps > 0 ? (completedSteps / totalSteps) * 100 : 0;
+
+  useEffect(() => {
+    if (showAddTask) {
+      fetch("/api/projects").then((r) => r.ok ? r.json() : []).then(setProjects).catch(() => {});
+    }
+  }, [showAddTask]);
 
   async function handleDecompose() {
     if (!newTaskTitle.trim()) return;
@@ -271,7 +296,7 @@ export default function AppPage() {
     const res = await fetch("/api/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: newTaskTitle, steps: pendingSteps, priority: selectedPriority ?? undefined, dueDate: newTaskDueDate || undefined, tag: taskTag ?? undefined, recurringRule: recurringRule ?? undefined }),
+      body: JSON.stringify({ title: newTaskTitle, steps: pendingSteps, priority: selectedPriority ?? undefined, dueDate: newTaskDueDate || undefined, tag: taskTag ?? undefined, recurringRule: recurringRule ?? undefined, projectId: selectedProjectId ?? undefined }),
     });
 
     if (res.ok) {
@@ -521,6 +546,11 @@ export default function AppPage() {
               { label: "Ranking", icon: <Trophy size={20} />, href: "/leaderboard" },
               { label: "Historia", icon: <CheckCircle2 size={20} />, href: "/history" },
               { label: "Statystyki", icon: <TrendingUp size={20} />, href: "/stats" },
+              { label: "Kalendarz", icon: <CalendarDays size={20} />, href: "/calendar" },
+              { label: "Nawyki", icon: <Flame size={20} />, href: "/habits" },
+              { label: "Plan dnia", icon: <Zap size={20} />, onClick: () => setShowDailyPlan(true) },
+              { label: "Pracuj razem", icon: <Users size={20} />, onClick: () => setShowBodyDouble(true) },
+              { label: "AI Chat", icon: <Send size={20} />, onClick: () => setShowAIChat(true) },
               { label: "Raport AI", icon: <Sparkles size={20} />, href: "/weekly-report" },
               { label: "Timer", icon: <Timer size={20} />, onClick: () => { if (showTimer) { closeTimer(); } else { setShowTimer(true); } } },
               { label: "Opinia", icon: <Star size={20} />, onClick: () => setShowReviewModal(true) },
@@ -542,6 +572,10 @@ export default function AppPage() {
 
       <main className="max-w-2xl mx-auto px-4 py-8">
         <GuiltFreeBanner daysSince={stats.daysSinceLastActive} />
+        <ADHDTip />
+        <EnergyTracker />
+        <DistractionTracker />
+        <TaskQueue />
         {/* Level bar */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-2">
@@ -732,6 +766,13 @@ export default function AppPage() {
                   </button>
                 </div>
                 <button
+                  onClick={() => setShowFocusMode(true)}
+                  className="nb-btn w-full justify-center mb-3"
+                  style={{ padding: "11px", backgroundColor: "#0a0a0a", color: "#B8FF57", border: "3px solid #000", boxShadow: "3px 3px 0px #000", fontWeight: 900 }}
+                >
+                  🎯 Tryb Fokus <span style={{ fontSize: "0.75rem", opacity: 0.6, marginLeft: "6px" }}>[F]</span>
+                </button>
+                <button
                   onClick={() => handleSubstep(currentStep.id)}
                   disabled={splitting}
                   className="nb-btn nb-btn-ghost w-full justify-center"
@@ -746,6 +787,7 @@ export default function AppPage() {
                     { key: "D", label: "Zrobione" },
                     { key: "S", label: "Pomiń" },
                     { key: "T", label: "Timer" },
+                    { key: "F", label: "Fokus" },
                     { key: "N", label: "Nowe" },
                   ].map(({ key, label }) => (
                     <span key={key} className="flex items-center gap-1" style={{ fontSize: "0.7rem", color: "#888" }}>
@@ -896,6 +938,14 @@ export default function AppPage() {
           >
             🚨
           </button>
+          <button
+            onClick={() => setShowShutdown(true)}
+            className="nb-btn justify-center"
+            style={{ padding: "12px 16px", backgroundColor: "#B8FF57" }}
+            title="Shutdown Ritual"
+          >
+            🌙
+          </button>
         </div>
       </main>
 
@@ -908,7 +958,7 @@ export default function AppPage() {
           <div className="nb-card p-6 w-full max-w-lg" style={{ backgroundColor: "#fff" }}>
             <div className="flex items-center justify-between mb-5">
               <h3 className="text-xl font-black">Nowe zadanie</h3>
-              <button onClick={() => { setShowAddTask(false); setPendingSteps([]); setNewTaskTitle(""); setSuggestedPriority(null); setSelectedPriority(null); setNewTaskDueDate(""); setShowTemplates(false); }} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }}>
+              <button onClick={() => { setShowAddTask(false); setPendingSteps([]); setNewTaskTitle(""); setSuggestedPriority(null); setSelectedPriority(null); setNewTaskDueDate(""); setShowTemplates(false); setSelectedProjectId(null); }} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }}>
                 <X size={20} />
               </button>
             </div>
@@ -944,6 +994,42 @@ export default function AppPage() {
                 </div>
               )}
             </div>
+
+            {/* Project picker */}
+            {projects.length > 0 && (
+              <div className="mb-4">
+                <p className="text-xs font-bold mb-2" style={{ color: "#555" }}>Projekt (opcjonalnie)</p>
+                <div className="flex gap-2 flex-wrap">
+                  <button
+                    onClick={() => setSelectedProjectId(null)}
+                    className="nb-badge cursor-pointer"
+                    style={{
+                      backgroundColor: selectedProjectId === null ? "#000" : "#f0f0f0",
+                      color: selectedProjectId === null ? "#fff" : "#000",
+                      border: selectedProjectId === null ? "2px solid #000" : "2px solid #ccc",
+                      boxShadow: selectedProjectId === null ? "2px 2px 0px #000" : "none",
+                    }}
+                  >
+                    Brak
+                  </button>
+                  {projects.map((p) => (
+                    <button
+                      key={p.id}
+                      onClick={() => setSelectedProjectId(p.id)}
+                      className="nb-badge cursor-pointer"
+                      style={{
+                        backgroundColor: selectedProjectId === p.id ? p.color : "#f0f0f0",
+                        border: selectedProjectId === p.id ? "2px solid #000" : "2px solid #ccc",
+                        boxShadow: selectedProjectId === p.id ? "2px 2px 0px #000" : "none",
+                        fontWeight: selectedProjectId === p.id ? 900 : 600,
+                      }}
+                    >
+                      {p.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Mood picker */}
             <div className="mb-4">
@@ -1005,31 +1091,38 @@ export default function AppPage() {
               </div>
             </div>
 
-            <input
-              type="text"
-              value={newTaskTitle}
-              onChange={(e) => {
-                setNewTaskTitle(e.target.value);
-                setSuggestedPriority(null);
-                if (priorityDebounceRef.current) clearTimeout(priorityDebounceRef.current);
-                if (e.target.value.trim().length > 5) {
-                  priorityDebounceRef.current = setTimeout(async () => {
-                    const res = await fetch("/api/suggest-priority", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ title: e.target.value }),
-                    });
-                    const d = await res.json();
-                    setSuggestedPriority(d);
-                    if (!selectedPriority) setSelectedPriority(d.priority);
-                  }, 800);
-                }
-              }}
-              onKeyDown={(e) => e.key === "Enter" && !pendingSteps.length && handleDecompose()}
-              placeholder="np. Napisz raport z biologii"
-              className="nb-input mb-3"
-              autoFocus
-            />
+            {/* Task input with voice */}
+            <div className="flex gap-2 mb-3">
+              <input
+                type="text"
+                value={newTaskTitle}
+                onChange={(e) => {
+                  setNewTaskTitle(e.target.value);
+                  setSuggestedPriority(null);
+                  if (priorityDebounceRef.current) clearTimeout(priorityDebounceRef.current);
+                  if (e.target.value.trim().length > 5) {
+                    priorityDebounceRef.current = setTimeout(async () => {
+                      const res = await fetch("/api/suggest-priority", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ title: e.target.value }),
+                      });
+                      const d = await res.json();
+                      setSuggestedPriority(d);
+                      if (!selectedPriority) setSelectedPriority(d.priority);
+                    }, 800);
+                  }
+                }}
+                onKeyDown={(e) => e.key === "Enter" && !pendingSteps.length && handleDecompose()}
+                placeholder="np. Napisz raport z biologii lub 🎤"
+                className="nb-input flex-1"
+                autoFocus
+              />
+              <VoiceInputButton
+                onTranscript={(text) => setNewTaskTitle((prev) => prev + " " + text)}
+                disabled={decomposing}
+              />
+            </div>
 
             {/* Priority suggestion */}
             {suggestedPriority && (
@@ -1128,6 +1221,35 @@ export default function AppPage() {
         </div>
       )}
 
+      {/* AI CHAT */}
+      {showAIChat && <AIChat onClose={() => setShowAIChat(false)} />}
+
+      {/* BODY DOUBLING */}
+      {showBodyDouble && <BodyDoubling onClose={() => setShowBodyDouble(false)} />}
+
+      {/* AI DAILY PLAN */}
+      {showDailyPlan && <AIDailyPlan onClose={() => setShowDailyPlan(false)} />}
+
+      {/* FOCUS MODE */}
+      {showFocusMode && currentStep && activeTask && (
+        <FocusMode
+          stepTitle={currentStep.title}
+          stepEstimatedMinutes={currentStep.estimatedMinutes}
+          taskTitle={activeTask.title}
+          completedSteps={completedSteps}
+          totalSteps={totalSteps}
+          onDone={() => {
+            setShowFocusMode(false);
+            handleStepDone(activeTask.id, currentStep.id, currentStep.estimatedMinutes);
+          }}
+          onSkip={() => {
+            setShowFocusMode(false);
+            handleStepSkip(currentStep.id);
+          }}
+          onClose={() => setShowFocusMode(false)}
+        />
+      )}
+
       {/* CRISIS MODE */}
       {showCrisis && (
         <CrisisMode
@@ -1142,6 +1264,9 @@ export default function AppPage() {
           }}
         />
       )}
+
+      {/* SHUTDOWN RITUAL */}
+      {showShutdown && <ShutdownRitual onClose={() => setShowShutdown(false)} />}
 
       {/* DAILY CHECK-IN */}
       {showCheckin && (

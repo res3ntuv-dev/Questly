@@ -1,0 +1,41 @@
+import { NextRequest } from "next/server";
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+
+export async function GET() {
+  const session = await auth();
+  if (!session?.user?.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const habits = await db.habit.findMany({
+    where: { userId: session.user.id as string, archived: false },
+    include: {
+      logs: {
+        where: { date: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
+        orderBy: { date: "desc" },
+      },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  return Response.json(habits);
+}
+
+export async function POST(req: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { name, emoji, color } = await req.json();
+  if (!name?.trim()) return Response.json({ error: "Nazwa jest wymagana." }, { status: 400 });
+
+  const habit = await db.habit.create({
+    data: {
+      userId: session.user.id as string,
+      name: name.trim(),
+      emoji: emoji ?? "✅",
+      color: color ?? "#FFE500",
+    },
+    include: { logs: [] },
+  });
+
+  return Response.json(habit, { status: 201 });
+}

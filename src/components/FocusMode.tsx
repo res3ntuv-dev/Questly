@@ -1,0 +1,375 @@
+"use client";
+
+import { useState, useEffect, useRef, useCallback } from "react";
+import { X, CheckCircle2, SkipForward, Zap, Play, Pause, RotateCcw } from "lucide-react";
+import confetti from "canvas-confetti";
+
+const TIMER_PRESETS = [10, 15, 25, 50];
+
+function playDoneSound() {
+  try {
+    const ctx = new AudioContext();
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.15);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.15 + 0.4);
+      osc.start(ctx.currentTime + i * 0.15);
+      osc.stop(ctx.currentTime + i * 0.15 + 0.4);
+    });
+  } catch {
+    // Web Audio API niedostępne
+  }
+}
+
+interface FocusModeProps {
+  stepTitle: string;
+  stepEstimatedMinutes: number | null;
+  taskTitle: string;
+  completedSteps: number;
+  totalSteps: number;
+  onDone: () => void;
+  onSkip: () => void;
+  onClose: () => void;
+}
+
+export function FocusMode({
+  stepTitle,
+  stepEstimatedMinutes,
+  taskTitle,
+  completedSteps,
+  totalSteps,
+  onDone,
+  onSkip,
+  onClose,
+}: FocusModeProps) {
+  const [timerMinutes, setTimerMinutes] = useState(stepEstimatedMinutes ?? 25);
+  const [secondsLeft, setSecondsLeft] = useState((stepEstimatedMinutes ?? 25) * 60);
+  const [running, setRunning] = useState(false);
+  const [timerDone, setTimerDone] = useState(false);
+  const [stepSeconds, setStepSeconds] = useState(0);
+  const [doneAnim, setDoneAnim] = useState(false);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const totalSeconds = timerMinutes * 60;
+  const progress = ((totalSeconds - secondsLeft) / totalSeconds) * 100;
+  const mins = Math.floor(secondsLeft / 60);
+  const secs = secondsLeft % 60;
+  const circumference = 2 * Math.PI * 80;
+  const strokeDashoffset = circumference - (progress / 100) * circumference;
+
+  const handleTimerDone = useCallback(() => {
+    setRunning(false);
+    setTimerDone(true);
+    playDoneSound();
+    confetti({ particleCount: 80, spread: 60, origin: { y: 0.5 }, colors: ["#FFE500", "#B8FF57", "#00D4FF"] });
+  }, []);
+
+  useEffect(() => {
+    if (running) {
+      intervalRef.current = setInterval(() => {
+        setSecondsLeft((s) => {
+          if (s <= 1) {
+            clearInterval(intervalRef.current!);
+            handleTimerDone();
+            return 0;
+          }
+          return s - 1;
+        });
+      }, 1000);
+    } else {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    }
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+  }, [running, handleTimerDone]);
+
+  useEffect(() => {
+    stepTimerRef.current = setInterval(() => setStepSeconds((s) => s + 1), 1000);
+    return () => { if (stepTimerRef.current) clearInterval(stepTimerRef.current); };
+  }, []);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape" || e.key === "f" || e.key === "F") onClose();
+      if (e.key === "d" || e.key === "D") handleDone();
+      if (e.key === "s" || e.key === "S") onSkip();
+      if (e.key === " ") { e.preventDefault(); setRunning((r) => !r); }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose, onSkip]);
+
+  function selectPreset(min: number) {
+    setTimerMinutes(min);
+    setSecondsLeft(min * 60);
+    setRunning(false);
+    setTimerDone(false);
+  }
+
+  function resetTimer() {
+    setSecondsLeft(timerMinutes * 60);
+    setRunning(false);
+    setTimerDone(false);
+  }
+
+  function handleDone() {
+    setDoneAnim(true);
+    if (stepTimerRef.current) clearInterval(stepTimerRef.current);
+    setTimeout(() => { onDone(); }, 400);
+  }
+
+  const stepMins = Math.floor(stepSeconds / 60);
+  const stepSecs = stepSeconds % 60;
+  const overTime = stepEstimatedMinutes !== null && stepSeconds > (stepEstimatedMinutes ?? 0) * 60;
+
+  return (
+    <div
+      className="fixed inset-0 z-[200] flex flex-col items-center justify-center"
+      style={{ backgroundColor: "#0a0a0a" }}
+    >
+      {/* Close button */}
+      <button
+        onClick={onClose}
+        className="absolute top-5 right-5 flex items-center gap-2 font-black text-sm"
+        style={{
+          color: "#555",
+          background: "none",
+          border: "2px solid #333",
+          borderRadius: "8px",
+          padding: "6px 12px",
+          cursor: "pointer",
+        }}
+      >
+        <X size={16} /> ESC / F — wyjdź
+      </button>
+
+      {/* Task title + progress */}
+      <div className="absolute top-5 left-5 flex items-center gap-3">
+        <div
+          className="px-3 py-1.5 rounded-lg font-black text-xs"
+          style={{ backgroundColor: "#1a1a1a", color: "#666", border: "2px solid #333" }}
+        >
+          {taskTitle.length > 40 ? taskTitle.slice(0, 40) + "…" : taskTitle}
+        </div>
+        <div
+          className="px-3 py-1.5 rounded-lg font-black text-xs"
+          style={{ backgroundColor: "#00D4FF", color: "#000", border: "2px solid #000" }}
+        >
+          {completedSteps}/{totalSteps} kroków
+        </div>
+      </div>
+
+      {/* Main content */}
+      <div
+        className="flex flex-col items-center"
+        style={{
+          maxWidth: "520px",
+          width: "100%",
+          padding: "0 24px",
+          transition: "background 300ms",
+        }}
+      >
+        {/* Step label */}
+        <p className="font-black text-sm mb-4" style={{ color: "#555", letterSpacing: "0.1em" }}>
+          TERAZ ZRÓB:
+        </p>
+
+        {/* Step title */}
+        <h1
+          className="font-black text-center mb-8"
+          style={{
+            fontSize: "clamp(1.6rem, 4vw, 2.4rem)",
+            color: doneAnim ? "#B8FF57" : "#fff",
+            lineHeight: 1.2,
+            transition: "color 300ms",
+          }}
+        >
+          {stepTitle}
+        </h1>
+
+        {/* SVG Circle Timer */}
+        <div className="relative mb-6" style={{ width: 196, height: 196 }}>
+          <svg width="196" height="196" style={{ transform: "rotate(-90deg)" }}>
+            <circle cx="98" cy="98" r="80" fill="none" stroke="#1e1e1e" strokeWidth="12" />
+            <circle
+              cx="98" cy="98" r="80"
+              fill="none"
+              stroke={timerDone ? "#B8FF57" : running ? "#00D4FF" : "#FFE500"}
+              strokeWidth="12"
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              strokeDashoffset={strokeDashoffset}
+              style={{ transition: "stroke-dashoffset 1s linear, stroke 0.3s ease" }}
+            />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            {timerDone ? (
+              <span style={{ fontSize: "3rem" }}>🎉</span>
+            ) : (
+              <>
+                <span
+                  className="font-black tabular-nums"
+                  style={{ fontSize: "2.6rem", color: "#fff", lineHeight: 1 }}
+                >
+                  {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
+                </span>
+                <span className="font-black text-xs mt-1" style={{ color: "#555" }}>
+                  {running ? "FOKUS" : "GOTOWY"}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Preset buttons */}
+        <div className="flex gap-2 mb-5">
+          {TIMER_PRESETS.map((min) => (
+            <button
+              key={min}
+              onClick={() => selectPreset(min)}
+              className="font-black text-sm rounded-lg"
+              style={{
+                padding: "6px 14px",
+                backgroundColor: timerMinutes === min ? "#FFE500" : "#1a1a1a",
+                color: timerMinutes === min ? "#000" : "#666",
+                border: timerMinutes === min ? "2px solid #FFE500" : "2px solid #333",
+                cursor: "pointer",
+                transition: "all 0.15s",
+              }}
+            >
+              {min}m
+            </button>
+          ))}
+        </div>
+
+        {/* Timer controls */}
+        <div className="flex gap-3 mb-6">
+          {!timerDone ? (
+            <>
+              <button
+                onClick={() => setRunning((r) => !r)}
+                className="flex items-center gap-2 font-black rounded-xl"
+                style={{
+                  padding: "14px 32px",
+                  fontSize: "1.1rem",
+                  backgroundColor: running ? "#FF6B6B" : "#00D4FF",
+                  color: "#000",
+                  border: "3px solid #000",
+                  boxShadow: "4px 4px 0px #000",
+                  cursor: "pointer",
+                }}
+              >
+                {running ? <><Pause size={20} /> Pauza</> : <><Play size={20} /> Start</>}
+              </button>
+              <button
+                onClick={resetTimer}
+                style={{
+                  padding: "14px",
+                  backgroundColor: "#1a1a1a",
+                  color: "#666",
+                  border: "2px solid #333",
+                  borderRadius: "12px",
+                  cursor: "pointer",
+                }}
+              >
+                <RotateCcw size={18} />
+              </button>
+            </>
+          ) : (
+            <p className="font-black" style={{ color: "#B8FF57", fontSize: "1.1rem" }}>
+              Czas minął! Skończyłeś? 👇
+            </p>
+          )}
+        </div>
+
+        {/* Live step timer */}
+        <div className="flex items-center gap-2 mb-8">
+          <span
+            className="font-black text-lg tabular-nums"
+            style={{ color: overTime ? "#FF6B6B" : "#444" }}
+          >
+            ⏱ {String(stepMins).padStart(2, "0")}:{String(stepSecs).padStart(2, "0")}
+          </span>
+          {stepEstimatedMinutes && (
+            <span className="text-xs font-bold" style={{ color: "#333" }}>
+              / ~{stepEstimatedMinutes} min
+            </span>
+          )}
+          {overTime && (
+            <span className="text-xs font-black" style={{ color: "#FF6B6B" }}>Przekroczyłeś czas!</span>
+          )}
+        </div>
+
+        {/* Action buttons */}
+        <div className="flex gap-4 w-full" style={{ maxWidth: "380px" }}>
+          <button
+            onClick={handleDone}
+            className="flex items-center justify-center gap-2 font-black flex-1 rounded-xl"
+            style={{
+              padding: "16px",
+              fontSize: "1.1rem",
+              backgroundColor: "#B8FF57",
+              color: "#000",
+              border: "3px solid #000",
+              boxShadow: "4px 4px 0px #000",
+              cursor: "pointer",
+            }}
+          >
+            <CheckCircle2 size={22} /> Zrobione! <span style={{ fontSize: "0.75rem", opacity: 0.6 }}>[D]</span>
+          </button>
+          <button
+            onClick={onSkip}
+            className="flex items-center justify-center gap-2 font-black rounded-xl"
+            style={{
+              padding: "16px 20px",
+              backgroundColor: "#1a1a1a",
+              color: "#666",
+              border: "2px solid #333",
+              cursor: "pointer",
+            }}
+          >
+            <SkipForward size={18} /> <span style={{ fontSize: "0.75rem" }}>[S]</span>
+          </button>
+        </div>
+
+        {/* Keyboard hints */}
+        <div className="flex items-center gap-4 mt-6">
+          {[
+            { key: "Spacja", label: "Start/Pauza" },
+            { key: "D", label: "Zrobione" },
+            { key: "S", label: "Pomiń" },
+            { key: "F / Esc", label: "Wyjdź" },
+          ].map(({ key, label }) => (
+            <span key={key} className="flex items-center gap-1" style={{ fontSize: "0.7rem", color: "#333" }}>
+              <kbd
+                style={{
+                  display: "inline-flex", alignItems: "center", justifyContent: "center",
+                  padding: "2px 6px", borderRadius: "4px", fontSize: "0.65rem",
+                  fontFamily: "monospace", fontWeight: 900,
+                  backgroundColor: "#1a1a1a", border: "1.5px solid #333",
+                  color: "#666",
+                }}
+              >{key}</kbd>
+              {label}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* XP preview bottom */}
+      <div
+        className="absolute bottom-5 flex items-center gap-2 font-black text-sm"
+        style={{ color: "#333" }}
+      >
+        <Zap size={14} style={{ color: "#FFE500" }} />
+        Focus Mode aktywny
+      </div>
+    </div>
+  );
+}

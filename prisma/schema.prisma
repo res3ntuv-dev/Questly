@@ -59,6 +59,7 @@ model User {
   shareToken         ShareToken?
   pushSubscriptions  PushSubscription[]
   reviews            Review[]
+  habits             Habit[]
 }
 
 model Account {
@@ -211,6 +212,34 @@ model PasswordResetToken {
   @@index([email])
 }
 
+model Habit {
+  id          String     @id @default(cuid())
+  userId      String
+  name        String
+  emoji       String     @default("✅")
+  color       String     @default("#FFE500")
+  streakDays  Int        @default(0)
+  bestStreak  Int        @default(0)
+  lastLogDate DateTime?
+  archived    Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logs HabitLog[]
+}
+
+model HabitLog {
+  id        String   @id @default(cuid())
+  habitId   String
+  date      DateTime
+  createdAt DateTime @default(now())
+
+  habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, date])
+}
+
 model Subscription {
   id        String             @id @default(cuid())
   userId    String             @unique
@@ -221,4 +250,55 @@ model Subscription {
   updatedAt DateTime           @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model EnergyLog {
+  id        String   @id @default(cuid())
+  userId    String
+  level     Int      // 1-5 scale: 1=very low, 5=very high
+  note      String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model DistractionLog {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   // phone, social, notification, person, thought, other
+  note      String?
+  duration  Int?     // minutes
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model ShutdownLog {
+  id            String   @id @default(cuid())
+  userId        String
+  carriedOverIds String[] // task IDs to carry over
+  wins          String?  // user's daily win
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model QueuedTask {
+  id            String   @id @default(cuid())
+  userId        String
+  title         String
+  priority      String   @default("NORMAL")
+  steps         Json?    // stored steps for later
+  scheduledFor  String?  // YYYY-MM-DD date
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, scheduledFor])
 }

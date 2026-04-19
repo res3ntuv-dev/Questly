@@ -32,6 +32,7 @@
 }
 
 :root {
+  --font-scale: 1;
   --background: #FFFEF0;
   --foreground: #000000;
   --card: #FFFFFF;
@@ -65,6 +66,10 @@
 @layer base {
   * {
     box-sizing: border-box;
+  }
+
+  html {
+    font-size: calc(16px * var(--font-scale));
   }
 
   body {

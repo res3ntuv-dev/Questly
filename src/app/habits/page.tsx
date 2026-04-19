@@ -1,0 +1,274 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { Loader2, Plus, Flame, Trash2, X } from "lucide-react";
+
+type HabitLog = { id: string; date: string };
+type Habit = {
+  id: string;
+  name: string;
+  emoji: string;
+  color: string;
+  streakDays: number;
+  bestStreak: number;
+  lastLogDate: string | null;
+  logs: HabitLog[];
+};
+
+const EMOJI_OPTIONS = ["✅", "💪", "🏃", "📚", "💧", "🧘", "🥗", "😴", "🎯", "✍️", "🚫", "🌿"];
+const COLOR_OPTIONS = ["#FFE500", "#B8FF57", "#00D4FF", "#FF6B6B", "#FFB347", "#c084fc", "#f472b6", "#86efac"];
+
+function getLast7Days(): string[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    d.setHours(0, 0, 0, 0);
+    return d.toISOString().split("T")[0];
+  });
+}
+
+function isLoggedToday(habit: Habit): boolean {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return habit.logs.some((l) => new Date(l.date).toISOString().split("T")[0] === today.toISOString().split("T")[0]);
+}
+
+export default function HabitsPage() {
+  const { status } = useSession();
+  const router = useRouter();
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showAdd, setShowAdd] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newEmoji, setNewEmoji] = useState("✅");
+  const [newColor, setNewColor] = useState("#FFE500");
+  const [adding, setAdding] = useState(false);
+  const [togging, setTogging] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (status === "unauthenticated") router.push("/login");
+  }, [status, router]);
+
+  const fetchHabits = useCallback(async () => {
+    const res = await fetch("/api/habits");
+    if (res.ok) setHabits(await res.json());
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    if (status === "authenticated") fetchHabits();
+  }, [status, fetchHabits]);
+
+  async function toggleLog(habitId: string) {
+    setTogging(habitId);
+    await fetch(`/api/habits/${habitId}/log`, { method: "POST" });
+    await fetchHabits();
+    setTogging(null);
+  }
+
+  async function addHabit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newName.trim()) return;
+    setAdding(true);
+    await fetch("/api/habits", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: newName.trim(), emoji: newEmoji, color: newColor }),
+    });
+    setNewName("");
+    setNewEmoji("✅");
+    setNewColor("#FFE500");
+    setShowAdd(false);
+    setAdding(false);
+    fetchHabits();
+  }
+
+  async function archiveHabit(habitId: string) {
+    await fetch(`/api/habits/${habitId}`, { method: "DELETE" });
+    fetchHabits();
+  }
+
+  const last7 = getLast7Days();
+  const DAY_SHORT = ["Pn", "Wt", "Śr", "Cz", "Pt", "Sb", "Nd"];
+
+  if (status === "loading" || loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#FFFEF0" }}>
+        <Loader2 size={40} className="animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>
+      <header style={{ borderBottom: "3px solid #000", backgroundColor: "var(--background)" }} className="sticky top-0 z-40">
+        <div className="max-w-2xl mx-auto px-6 py-3 flex items-center gap-4">
+          <a href="/app" className="nb-btn nb-btn-ghost" style={{ padding: "6px 12px", fontSize: "0.85rem" }}>← Wróć</a>
+          <h1 className="font-black text-xl flex-1">🔁 Habit Tracker</h1>
+          <button onClick={() => setShowAdd(true)} className="nb-btn nb-btn-primary" style={{ padding: "8px 16px" }}>
+            <Plus size={18} /> Nowy nawyk
+          </button>
+        </div>
+      </header>
+
+      <main className="max-w-2xl mx-auto px-4 py-8">
+        {habits.length === 0 && !showAdd && (
+          <div className="nb-card p-10 text-center" style={{ backgroundColor: "#fff" }}>
+            <div className="text-5xl mb-4">🔁</div>
+            <h2 className="text-xl font-black mb-2">Brak nawyków</h2>
+            <p className="font-medium mb-6" style={{ color: "#555" }}>Dodaj nawyk i śledź go każdego dnia.</p>
+            <button onClick={() => setShowAdd(true)} className="nb-btn nb-btn-primary justify-center" style={{ padding: "12px 24px" }}>
+              <Plus size={18} /> Dodaj nawyk
+            </button>
+          </div>
+        )}
+
+        {/* Add habit form */}
+        {showAdd && (
+          <div className="nb-card p-5 mb-6" style={{ backgroundColor: "#fff" }}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-black text-lg">Nowy nawyk</h3>
+              <button onClick={() => setShowAdd(false)} className="nb-btn nb-btn-ghost" style={{ padding: "4px" }}><X size={16} /></button>
+            </div>
+            <form onSubmit={addHabit} className="flex flex-col gap-4">
+              <input
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="Nazwa nawyku, np. Wypij 2L wody"
+                className="nb-input"
+                autoFocus
+              />
+              <div>
+                <p className="text-xs font-bold mb-2" style={{ color: "#555" }}>Emoji</p>
+                <div className="flex flex-wrap gap-2">
+                  {EMOJI_OPTIONS.map((em) => (
+                    <button
+                      key={em} type="button"
+                      onClick={() => setNewEmoji(em)}
+                      className="rounded-lg text-xl"
+                      style={{
+                        width: "40px", height: "40px",
+                        border: newEmoji === em ? "3px solid #000" : "2px solid #ccc",
+                        boxShadow: newEmoji === em ? "2px 2px 0 #000" : "none",
+                        backgroundColor: newEmoji === em ? "#FFE500" : "#f9f8e8",
+                      }}
+                    >
+                      {em}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="text-xs font-bold mb-2" style={{ color: "#555" }}>Kolor</p>
+                <div className="flex flex-wrap gap-2">
+                  {COLOR_OPTIONS.map((c) => (
+                    <button
+                      key={c} type="button"
+                      onClick={() => setNewColor(c)}
+                      className="rounded-lg"
+                      style={{
+                        width: "32px", height: "32px", backgroundColor: c,
+                        border: newColor === c ? "3px solid #000" : "2px solid #ccc",
+                        boxShadow: newColor === c ? "2px 2px 0 #000" : "none",
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={!newName.trim() || adding}
+                className="nb-btn nb-btn-primary justify-center"
+                style={{ padding: "12px" }}
+              >
+                {adding ? <Loader2 size={18} className="animate-spin" /> : <><Plus size={18} /> Dodaj</>}
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* Habits list */}
+        <div className="flex flex-col gap-4">
+          {habits.map((habit) => {
+            const loggedToday = isLoggedToday(habit);
+            return (
+              <div key={habit.id} className="nb-card p-5" style={{ backgroundColor: "#fff" }}>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0"
+                      style={{ backgroundColor: habit.color, border: "3px solid #000", boxShadow: "3px 3px 0 #000" }}
+                    >
+                      {habit.emoji}
+                    </div>
+                    <div>
+                      <h3 className="font-black text-base">{habit.name}</h3>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="flex items-center gap-1 text-sm font-black" style={{ color: habit.streakDays > 0 ? "#FF6B6B" : "#aaa" }}>
+                          <Flame size={14} /> {habit.streakDays} dni
+                        </span>
+                        {habit.bestStreak > 1 && (
+                          <span className="text-xs font-bold" style={{ color: "#aaa" }}>
+                            rekord: {habit.bestStreak}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => toggleLog(habit.id)}
+                      disabled={togging === habit.id}
+                      className="nb-btn font-black"
+                      style={{
+                        padding: "10px 18px",
+                        backgroundColor: loggedToday ? "#B8FF57" : "#fff",
+                        border: `3px solid ${loggedToday ? "#000" : "#ccc"}`,
+                        boxShadow: loggedToday ? "3px 3px 0 #000" : "none",
+                        fontSize: "1rem",
+                      }}
+                    >
+                      {togging === habit.id ? <Loader2 size={16} className="animate-spin" /> : loggedToday ? "✓ Zrobione" : "Zrób dziś"}
+                    </button>
+                    <button
+                      onClick={() => archiveHabit(habit.id)}
+                      className="nb-btn nb-btn-ghost"
+                      style={{ padding: "8px", color: "#ccc" }}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Last 7 days mini-heatmap */}
+                <div className="flex gap-1.5">
+                  {last7.map((dayKey, i) => {
+                    const logged = habit.logs.some((l) => new Date(l.date).toISOString().split("T")[0] === dayKey);
+                    const dow = new Date(dayKey).getDay();
+                    const dayLabel = DAY_SHORT[(dow + 6) % 7];
+                    return (
+                      <div key={dayKey} className="flex flex-col items-center gap-1 flex-1">
+                        <div
+                          className="rounded-lg w-full"
+                          style={{
+                            height: "28px",
+                            backgroundColor: logged ? habit.color : "#f0f0f0",
+                            border: `2px solid ${logged ? "#000" : "#e0e0e0"}`,
+                            boxShadow: logged ? "2px 2px 0 #000" : "none",
+                          }}
+                        />
+                        <span className="text-xs font-bold" style={{ color: "#aaa" }}>{dayLabel}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </main>
+    </div>
+  );
+}
