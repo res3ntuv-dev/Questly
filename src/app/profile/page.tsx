@@ -145,7 +145,7 @@ export default function ProfilePage() {
     setTimeout(() => setContextSaved(false), 2000);
   }
 
-  if (loading || !data) {
+  if (loading || !data || !data.user) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#FFFEF0" }}>
         <Loader2 size={40} className="animate-spin" />

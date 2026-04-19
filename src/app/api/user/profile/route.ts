@@ -12,7 +12,7 @@ export async function GET() {
   const [user, stats, aiContext, taskCount, recentTasks] = await Promise.all([
     db.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true, image: true, createdAt: true, avatarBase64: true } }),
     db.userStats.findUnique({ where: { userId } }),
-    db.aIContext.findUnique({ where: { userId } }),
+    db.aiContext.findUnique({ where: { userId } }),
     db.task.count({ where: { userId, status: "DONE" } }),
     db.task.findMany({
       where: { userId, parentTaskId: null },
@@ -21,6 +21,10 @@ export async function GET() {
       select: { id: true, title: true, status: true, createdAt: true, updatedAt: true, priority: true },
     }),
   ]);
+
+  if (!user) {
+    return Response.json({ error: "User not found" }, { status: 404 });
+  }
 
   return Response.json({
     user,
