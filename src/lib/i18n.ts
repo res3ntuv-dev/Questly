@@ -84,6 +84,26 @@ export interface Translations {
   notFound: string;
   unauthorized: string;
   somethingWrong: string;
+
+  // Error messages
+  emailRequired: string;
+  passwordRequired: string;
+  emailInvalid: string;
+  passwordTooShort: string;
+  emailExists: string;
+  invalidCredentials: string;
+  titleRequired: string;
+  titleTooLong: string;
+  networkError: string;
+  databaseError: string;
+  rateLimitError: string;
+
+  // Accessibility
+  voiceInputStart: string;
+  voiceInputStop: string;
+  modalClose: string;
+  errorRetry: string;
+  errorHome: string;
 }
 
 const translations: Record<Language, Translations> = {

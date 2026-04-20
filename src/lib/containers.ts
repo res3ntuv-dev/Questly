@@ -47,7 +47,6 @@ class RedisContainer {
     if (!this.instance && process.env.REDIS_URL) {
       this.instance = new Redis(process.env.REDIS_URL, { 
         maxRetriesPerRequest: 3,
-        retryDelayOnFailover: 100,
         lazyConnect: true,
         reconnectOnError: (err) => {
           const targetError = "READONLY";

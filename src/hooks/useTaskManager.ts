@@ -63,7 +63,7 @@ export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
   const fetchTasks = useCallback(async () => {
     try {
       const data = await api.tasks.getAll();
-      setTasks(data);
+      setTasks(data as unknown as Task[]);
     } catch (error) {
       if (error instanceof APIError) {
         console.error("Failed to fetch tasks:", error.message);
