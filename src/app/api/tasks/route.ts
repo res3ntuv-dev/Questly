@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getUserPlan, getActiveTasks, FREE_TASK_LIMIT } from "@/lib/plan";
 import { createTaskSchema, validateRequest } from "@/lib/validations";
+import type { Priority } from "@/types/entities";
 
 export async function GET() {
   const session = await auth();
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const priorityMap: Record<string, string> = {
+  const priorityMap: Record<string, Priority> = {
     LOW: "LOW", NORMAL: "NORMAL", MEDIUM: "NORMAL", HIGH: "HIGH", URGENT: "URGENT",
   };
   const resolvedPriority = priorityMap[priority?.toUpperCase() ?? ""] ?? "NORMAL";
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest) {
       recurringRule: recurringRule ?? null,
       subtasks: steps?.length
         ? {
-            create: steps.map((s: { title: string; estimatedMinutes?: number }, i: number) => ({
+            create: steps.map((s: { title: string; estimatedMinutes?: number | null }, i: number) => ({
               userId,
               title: s.title,
               estimatedMinutes: s.estimatedMinutes || null,
