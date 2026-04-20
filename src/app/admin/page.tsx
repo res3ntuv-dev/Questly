@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { Loader2, Users, Zap, CheckCircle2, TrendingUp, Activity, Star, MessageSquare, Shield, Crown, Trash2 } from "lucide-react";
+import { Loader2, Users, Zap, CheckCircle2, TrendingUp, Activity, Star, MessageSquare, Shield, Crown, Trash2, Send } from "lucide-react";
 
 type Overview = {
   totalUsers: number;
@@ -135,6 +135,7 @@ export default function AdminPage() {
   const navItems = [
     { label: "Statystyki", href: "/admin", icon: TrendingUp, active: true },
     { label: "Opinie", href: "/admin/reviews", icon: MessageSquare, active: false, badge: reviewStats?.pending },
+    { label: "Feedback", href: "/admin/feedback", icon: Send, active: false },
     { label: "Pro Waitlist", href: "/admin/pro-waitlist", icon: Crown, active: false, badge: waitlistCount },
   ];
 

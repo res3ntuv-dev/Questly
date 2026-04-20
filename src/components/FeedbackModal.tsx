@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 import { X, MessageSquare, Send } from "lucide-react";
 
 interface FeedbackModalProps {
@@ -9,14 +10,15 @@ interface FeedbackModalProps {
 }
 
 export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
+  const { data: session } = useSession();
   const [feedback, setFeedback] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(session?.user?.email || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!feedback.trim()) return;
+    if (!feedback.trim() || !email.trim()) return;
 
     setIsSubmitting(true);
     try {
@@ -27,7 +29,8 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
         },
         body: JSON.stringify({
           feedback: feedback.trim(),
-          email: email.trim() || undefined,
+          email: email.trim(),
+          userId: session?.user?.id || null,
         }),
       });
 
@@ -37,7 +40,9 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
           onClose();
           setSubmitted(false);
           setFeedback("");
-          setEmail("");
+          if (!session?.user?.email) {
+            setEmail("");
+          }
         }, 2000);
       } else {
         throw new Error("Failed to send feedback");
@@ -101,7 +106,7 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
 
             <div>
               <label className="block text-sm font-bold mb-2">
-                Email (opcjonalnie)
+                Email *
               </label>
               <input
                 type="email"
@@ -109,6 +114,7 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full p-3 border-2 border-black rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400"
                 placeholder="twoj@email.com"
+                required
               />
             </div>
 
@@ -123,7 +129,7 @@ export function FeedbackModal({ open, onClose }: FeedbackModalProps) {
               </button>
               <button
                 type="submit"
-                disabled={!feedback.trim() || isSubmitting}
+                disabled={!feedback.trim() || !email.trim() || isSubmitting}
                 className="nb-btn nb-btn-primary flex-1 flex items-center justify-center gap-2"
               >
                 {isSubmitting ? (

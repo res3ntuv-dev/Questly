@@ -66,6 +66,7 @@ model User {
   shutdownLogs       ShutdownLog[]
   queuedTasks        QueuedTask[]
   aiUsageLogs        AIUsageLog[]
+  feedbacks          Feedback[]
 }
 
 model Account {
@@ -349,4 +350,18 @@ model ProWaitlist {
   createdAt DateTime @default(now())
 
   @@index([createdAt(sort: Desc)])
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String?
+  email     String
+  content   String
+  status    String   @default("new") // new, read, replied
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([email])
 }
