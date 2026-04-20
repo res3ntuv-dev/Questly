@@ -2,15 +2,20 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 export async function GET() {
-  const session = await auth();
-  if (!session?.user?.id) return Response.json({ onboardingDone: true });
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return Response.json({ onboardingDone: true });
 
-  const user = await db.user.findUnique({
-    where: { id: session.user.id },
-    select: { onboardingDone: true },
-  });
+    const user = await db.user.findUnique({
+      where: { id: session.user.id },
+      select: { onboardingDone: true },
+    });
 
-  return Response.json({ onboardingDone: user?.onboardingDone ?? false });
+    return Response.json({ onboardingDone: user?.onboardingDone ?? false });
+  } catch (err) {
+    console.error("[GET /api/user/onboarding] Error:", err);
+    return Response.json({ onboardingDone: true });
+  }
 }
 
 export async function POST() {
