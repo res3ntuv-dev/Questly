@@ -19,7 +19,7 @@ Nowy feedback od użytkownika Questly:
 Feedback: ${feedback.trim()}
 ${email ? `Email: ${email}` : "Email: Nie podano"}
 Data: ${new Date().toLocaleString("pl-PL")}
-IP: ${request.ip || "Nieznane"}
+IP: ${request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || "Nieznane"}
 User-Agent: ${request.headers.get("user-agent") || "Nieznane"}
     `.trim();
 
@@ -42,7 +42,7 @@ User-Agent: ${request.headers.get("user-agent") || "Nieznane"}
           <div style="color: #666; font-size: 14px;">
             <p><strong>Email:</strong> ${email || "Nie podano"}</p>
             <p><strong>Data:</strong> ${new Date().toLocaleString("pl-PL")}</p>
-            <p><strong>IP:</strong> ${request.ip || "Nieznane"}</p>
+            <p><strong>IP:</strong> ${request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || "Nieznane"}</p>
           </div>
         </div>
       `,
