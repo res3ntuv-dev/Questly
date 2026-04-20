@@ -2,14 +2,30 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 // Rate limiting using simple in-memory store
-// In production, use Redis or similar
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 
 const RATE_LIMITS: Record<string, { limit: number; windowMs: number }> = {
-  default: { limit: 100, windowMs: 60 * 1000 }, // 100 req/min
-  auth: { limit: 10, windowMs: 60 * 1000 }, // 10 req/min for auth
-  ai: { limit: 30, windowMs: 60 * 1000 }, // 30 req/min for AI
+  default: { limit: 100, windowMs: 60 * 1000 },
+  auth: { limit: 10, windowMs: 60 * 1000 },
+  ai: { limit: 30, windowMs: 60 * 1000 },
 };
+
+// Protected routes that require authentication
+const PROTECTED_ROUTES = [
+  "/app/",
+  "/profile/",
+  "/habits/",
+  "/history/",
+  "/calendar/",
+  "/stats/",
+  "/leaderboard/",
+  "/weekly-report/",
+  "/onboarding/",
+];
+
+function isProtectedRoute(pathname: string): boolean {
+  return PROTECTED_ROUTES.some(route => pathname.startsWith(route));
+}
 
 function getClientIP(req: NextRequest): string {
   return (
@@ -56,39 +72,59 @@ setInterval(() => {
       rateLimitMap.delete(key);
     }
   }
-}, 60 * 1000); // Every minute
+}, 60 * 1000);
 
 export function middleware(req: NextRequest) {
-  // Skip rate limiting for static files and health checks
+  const pathname = req.nextUrl.pathname;
+
+  // Skip for static files and health checks
   if (
-    req.nextUrl.pathname.startsWith("/_next/") ||
-    req.nextUrl.pathname.startsWith("/static/") ||
-    req.nextUrl.pathname.startsWith("/icons/") ||
-    req.nextUrl.pathname === "/api/health" ||
-    req.nextUrl.pathname === "/health"
+    pathname.startsWith("/_next/") ||
+    pathname.startsWith("/static/") ||
+    pathname.startsWith("/icons/") ||
+    pathname === "/api/health" ||
+    pathname === "/health" ||
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/register")
   ) {
     return NextResponse.next();
   }
 
-  const ip = getClientIP(req);
-  const config = getRateLimitConfig(req.nextUrl.pathname);
-  const key = `${req.nextUrl.pathname}:${ip}`;
+  // Check authentication for protected routes
+  if (isProtectedRoute(pathname)) {
+    const token =
+      req.cookies.get("authjs.session-token")?.value ??
+      req.cookies.get("__Secure-authjs.session-token")?.value;
 
-  const { allowed, retryAfter } = checkRateLimit(key, config.limit, config.windowMs);
+    if (!token) {
+      const loginUrl = new URL("/login", req.url);
+      loginUrl.searchParams.set("callbackUrl", pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+  }
 
-  if (!allowed) {
-    return new NextResponse(
-      JSON.stringify({ error: "Too many requests. Please try again later." }),
-      {
-        status: 429,
-        headers: {
-          "Content-Type": "application/json",
-          "Retry-After": retryAfter.toString(),
-          "X-RateLimit-Limit": config.limit.toString(),
-          "X-RateLimit-Window": (config.windowMs / 1000).toString(),
-        },
-      }
-    );
+  // Rate limiting for API routes only
+  if (pathname.startsWith("/api/")) {
+    const ip = getClientIP(req);
+    const config = getRateLimitConfig(pathname);
+    const key = `${pathname}:${ip}`;
+
+    const { allowed, retryAfter } = checkRateLimit(key, config.limit, config.windowMs);
+
+    if (!allowed) {
+      return new NextResponse(
+        JSON.stringify({ error: "Too many requests. Please try again later." }),
+        {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json",
+            "Retry-After": retryAfter.toString(),
+            "X-RateLimit-Limit": config.limit.toString(),
+            "X-RateLimit-Window": (config.windowMs / 1000).toString(),
+          },
+        }
+      );
+    }
   }
 
   // Add security headers
@@ -104,6 +140,13 @@ export const config = {
     "/app/:path*",
     "/admin/:path*",
     "/profile/:path*",
-    "/((?!_next|static|icons|health).*)",
+    "/habits/:path*",
+    "/history/:path*",
+    "/calendar/:path*",
+    "/stats/:path*",
+    "/leaderboard/:path*",
+    "/weekly-report/:path*",
+    "/onboarding/:path*",
+    "/((?!_next|static|icons|health|login|register).*)",
   ],
 };
