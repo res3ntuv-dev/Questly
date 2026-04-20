@@ -355,10 +355,7 @@ export default function AppPage() {
       {showOnboarding && (
         <OnboardingWizard
           userName={session?.user?.name?.split(" ")[0] || "Przyjacielu"}
-          onComplete={() => {
-            setShowOnboarding(false);
-            fetch("/api/user/onboarding", { method: "POST" });
-          }}
+          onComplete={() => setShowOnboarding(false)}
         />
       )}
 

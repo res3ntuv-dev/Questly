@@ -55,9 +55,16 @@ export function OnboardingWizard({ userName, onComplete }: Props) {
     setStep((s) => s + 1);
   }
 
-  function finish() {
+  async function finish() {
     setExiting(true);
-    fetch("/api/user/onboarding", { method: "POST" });
+    try {
+      const res = await fetch("/api/user/onboarding", { method: "POST" });
+      if (!res.ok) throw new Error("Failed to save onboarding state");
+    } catch (err) {
+      console.error("Onboarding save failed:", err);
+      setExiting(false);
+      return;
+    }
     setTimeout(() => onComplete(taskInput.trim() || undefined), 400);
   }
 
