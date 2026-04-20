@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Plus, Zap, Flame, Menu, Timer, CheckCircle2, LogOut, Trophy, TrendingUp, CalendarDays, Users, Send, Trash2, Star, Sparkles } from "lucide-react";
+import { Plus, Zap, Flame, Menu, Timer, CheckCircle2, LogOut, Trophy, TrendingUp, CalendarDays, Users, Send, Trash2, Star, Sparkles, MessageSquare } from "lucide-react";
 import { signOut } from "next-auth/react";
 import type { Session } from "next-auth";
 import type { UserStatsState } from "@/hooks/useUserStats";
@@ -24,6 +24,7 @@ interface HeaderProps {
   onAIChat: () => void;
   onReview: () => void;
   onShortcuts: () => void;
+  onFeedback: () => void;
   timerActions: {
     setPreset: (min: number) => void;
     toggle: () => void;
@@ -58,6 +59,7 @@ export function Header({
   onAIChat,
   onReview,
   onShortcuts,
+  onFeedback,
   timerActions,
 }: HeaderProps) {
   return (
@@ -171,6 +173,7 @@ export function Header({
             onAIChat={onAIChat}
             onReview={onReview}
             onShortcuts={onShortcuts}
+            onFeedback={onFeedback}
           />
         </div>
       </div>
@@ -223,12 +226,14 @@ function HeaderMenu({
   onAIChat,
   onReview,
   onShortcuts,
+  onFeedback,
 }: {
   onDailyPlan: () => void;
   onBodyDouble: () => void;
   onAIChat: () => void;
   onReview: () => void;
   onShortcuts: () => void;
+  onFeedback: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -352,6 +357,7 @@ function HeaderMenu({
           <div role="separator" style={{ borderTop: "1px solid #eee", margin: "4px 0" }} />
 
           <MenuItem role="menuitem" icon={<Star size={16} aria-hidden="true" />} label="Opinia" onClick={() => handleItemClick(onReview)} />
+          <MenuItem role="menuitem" icon={<MessageSquare size={16} aria-hidden="true" />} label="Feedback" onClick={() => handleItemClick(onFeedback)} />
           <MenuItem role="menuitem" icon={<span aria-hidden="true" style={{ fontSize: "14px", fontWeight: 900 }}>?</span>} label="Skróty (?)" onClick={() => handleItemClick(onShortcuts)} />
           <MenuItem role="menuitem" icon={<LogOut size={16} aria-hidden="true" />} label="Wyloguj" danger onClick={() => signOut({ callbackUrl: "/" })} />
         </div>

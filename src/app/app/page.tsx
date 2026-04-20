@@ -32,6 +32,7 @@ const CrisisMode = dynamic(() => import("@/components/CrisisMode").then(m => ({ 
 const ShutdownRitual = dynamic(() => import("@/components/ShutdownRitual").then(m => ({ default: m.ShutdownRitual })), { ssr: false });
 const UltraFocus = dynamic(() => import("@/components/UltraFocus").then(m => ({ default: m.UltraFocus })), { ssr: false });
 const OnboardingWizard = dynamic(() => import("@/components/OnboardingWizard").then(m => ({ default: m.OnboardingWizard })), { ssr: false });
+const FeedbackModal = dynamic(() => import("@/components/FeedbackModal").then(m => ({ default: m.FeedbackModal })), { ssr: false });
 
 import type { Task, Step } from "@/types/entities";
 
@@ -62,6 +63,7 @@ export default function AppPage() {
   const [showBodyDouble, setShowBodyDouble] = useState(false);
   const [showAIChat, setShowAIChat] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
 
   // Redirect to submit-review when review button clicked
   const handleReview = useCallback(() => {
@@ -261,6 +263,7 @@ export default function AppPage() {
         onAIChat={() => setShowAIChat(true)}
         onReview={handleReview}
         onShortcuts={() => setShowShortcuts(true)}
+        onFeedback={() => setShowFeedback(true)}
         timerActions={{
           setPreset: timerActions.setPreset,
           toggle: timerActions.toggle,
@@ -437,6 +440,11 @@ export default function AppPage() {
           </div>
         </div>
       )}
+
+      <FeedbackModal
+        open={showFeedback}
+        onClose={() => setShowFeedback(false)}
+      />
     </div>
   );
 }
