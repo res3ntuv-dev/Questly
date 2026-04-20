@@ -6,7 +6,7 @@ import { QuickAdd } from "@/components/QuickAdd";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <SessionProvider refetchOnWindowFocus={true} refetchInterval={5 * 60}>
+    <SessionProvider refetchOnWindowFocus={false} refetchWhenOffline={false}>
       <ThemeProvider />
       {children}
       <QuickAdd />

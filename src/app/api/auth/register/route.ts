@@ -4,6 +4,15 @@ import { db } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
 import { registerSchema, validateRequest } from "@/lib/validations";
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 export async function POST(req: NextRequest) {
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
@@ -40,7 +49,7 @@ export async function POST(req: NextRequest) {
   });
 
   if (process.env.RESEND_API_KEY) {
-    const firstName = (name as string | undefined)?.split(" ")[0] ?? "Hej";
+    const firstName = escapeHtml((name as string | undefined)?.split(" ")[0] ?? "Hej");
     const appUrl = process.env.NEXTAUTH_URL ?? "https://questly.app";
     
     // 10 second timeout for external API

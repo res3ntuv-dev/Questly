@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import Groq from "groq-sdk";
+import { substepSchema, validateRequest } from "@/lib/validations";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
@@ -12,7 +13,13 @@ export async function POST(req: NextRequest) {
   }
 
   const userId = session.user.id as string;
-  const { stepId } = await req.json();
+
+  const validation = await validateRequest(req, substepSchema);
+  if (validation.error) {
+    return Response.json({ error: validation.error.message }, { status: validation.error.status });
+  }
+
+  const { stepId } = validation.data!;
 
   const step = await db.task.findFirst({
     where: { id: stepId, userId },
@@ -65,40 +72,45 @@ Odpowiedz TYLKO w formacie JSON: [{"title": "...", "estimatedMinutes": 5}, ...]`
   });
 
   const stepOrder = step.order ?? 0;
-
-  // Przesuń order wszystkich kroków >= stepOrder o liczbę nowych pod-kroków
   const shift = substeps.length;
-  await db.task.updateMany({
-    where: {
-      parentTaskId: step.parentTaskId,
-      order: { gte: stepOrder },
-      id: { not: stepId },
-    },
-    data: { order: { increment: shift } },
-  });
 
-  // Wstaw pod-kroki z order zaczynającym od stepOrder
-  const created = await Promise.all(
-    substeps.map((s, i) =>
-      db.task.create({
-        data: {
-          userId,
-          parentTaskId: step.parentTaskId,
-          title: s.title,
-          estimatedMinutes: s.estimatedMinutes ?? 8,
-          order: stepOrder + i,
-          status: "PENDING",
-          xpValue: 8,
-        },
-      })
-    )
-  );
+  // Critical: Atomic substep creation - shift orders, create substeps, skip original
+  const created = await db.$transaction(async (tx) => {
+    // Przesuń order wszystkich kroków >= stepOrder o liczbę nowych pod-kroków
+    await tx.task.updateMany({
+      where: {
+        parentTaskId: step.parentTaskId,
+        order: { gte: stepOrder },
+        id: { not: stepId },
+      },
+      data: { order: { increment: shift } },
+    });
 
-  // Oznacz oryginalny krok jako SKIPPED
-  await db.task.update({
-    where: { id: stepId },
-    data: { status: "SKIPPED", order: stepOrder + shift + 100 },
-  });
+    // Wstaw pod-kroki z order zaczynającym od stepOrder
+    const createdTasks = await Promise.all(
+      substeps.map((s, i) =>
+        tx.task.create({
+          data: {
+            userId,
+            parentTaskId: step.parentTaskId,
+            title: s.title,
+            estimatedMinutes: s.estimatedMinutes ?? 8,
+            order: stepOrder + i,
+            status: "PENDING",
+            xpValue: 8,
+          },
+        })
+      )
+    );
+
+    // Oznacz oryginalny krok jako SKIPPED
+    await tx.task.update({
+      where: { id: stepId },
+      data: { status: "SKIPPED", order: stepOrder + shift + 100 },
+    });
+
+    return createdTasks;
+  }, { maxWait: 5000, timeout: 10000 });
 
   return Response.json({ substeps: created });
 }

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import Groq from "groq-sdk";
 import { rateLimit } from "@/lib/rate-limit";
+import { demoDecomposeSchema, validateRequest } from "@/lib/validations";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
@@ -18,10 +19,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { title } = await req.json();
-  if (!title?.trim() || title.length > 200) {
-    return Response.json({ error: "Podaj tytuł zadania (max 200 znaków)." }, { status: 400 });
+  const validation = await validateRequest(req, demoDecomposeSchema);
+  if (validation.error) {
+    return Response.json({ error: validation.error.message }, { status: validation.error.status });
   }
+
+  const { title } = validation.data!;
 
   try {
     const completion = await groq.chat.completions.create({

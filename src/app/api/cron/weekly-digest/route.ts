@@ -1,5 +1,14 @@
 import { db } from "@/lib/db";
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 async function sendWeeklyDigest(
   email: string,
   name: string | null,
@@ -18,7 +27,7 @@ async function sendWeeklyDigest(
     return;
   }
 
-  const firstName = name?.split(" ")[0] ?? "Hej";
+  const firstName = escapeHtml(name?.split(" ")[0] ?? "Hej");
   const appUrl = process.env.NEXTAUTH_URL ?? "https://questly.app";
 
   const motivationMsg =
@@ -72,7 +81,7 @@ async function sendWeeklyDigest(
             </div>
           </div>
 
-          ${data.topTag ? `<p style="margin-bottom:8px;font-size:0.9rem;color:#555">🏷️ Najczęstsza kategoria: <strong>#${data.topTag}</strong></p>` : ""}
+          ${data.topTag ? `<p style="margin-bottom:8px;font-size:0.9rem;color:#555">🏷️ Najczęstsza kategoria: <strong>#${escapeHtml(data.topTag)}</strong></p>` : ""}
           ${data.bestDay ? `<p style="margin-bottom:24px;font-size:0.9rem;color:#555">🌟 Najlepszy dzień: <strong>${data.bestDay}</strong></p>` : ""}
 
           <p style="margin-bottom:16px;font-size:0.9rem;color:#555">Jesteś na <strong>Poziomie ${data.level}</strong>. Tak trzymaj!</p>
@@ -111,69 +120,81 @@ export async function GET(req: Request) {
   weekAgo.setDate(weekAgo.getDate() - 7);
   weekAgo.setHours(0, 0, 0, 0);
 
-  const allStats = await db.userStats.findMany({
-    include: {
-      user: {
-        select: {
-          email: true,
-          name: true,
-          tasks: {
-            where: {
-              updatedAt: { gte: weekAgo },
-              status: "DONE",
-              parentTaskId: null,
-            },
-            include: { subtasks: { where: { status: "DONE" } } },
-            select: {
-              id: true,
-              tags: true,
-              xpValue: true,
-              updatedAt: true,
-              subtasks: { select: { updatedAt: true } },
-            },
+  // Critical: Batch processing to prevent memory exhaustion with large user base
+  const BATCH_SIZE = 100;
+  let sent = 0;
+  let skip = 0;
+
+  while (true) {
+    // Fetch users in batches - filter for users with non-empty email and stats
+    const batch = await db.user.findMany({
+      where: { email: { gt: "" } },
+      include: {
+        stats: true,
+        tasks: {
+          where: {
+            updatedAt: { gte: weekAgo },
+            status: "DONE",
+            parentTaskId: null,
+          },
+          select: {
+            id: true,
+            tags: true,
+            xpValue: true,
+            updatedAt: true,
+            _count: { select: { subtasks: { where: { status: "DONE" } } } },
           },
         },
       },
-    },
-  });
-
-  let sent = 0;
-  for (const stats of allStats) {
-    const user = stats.user;
-    if (!user?.email) continue;
-
-    const tasks = user.tasks;
-    const tasksCompleted = tasks.length;
-    const stepsCompleted = tasks.reduce((sum: number, t: typeof tasks[number]) => sum + t.subtasks.length, 0);
-    const xpGained = tasks.reduce((sum: number, t: typeof tasks[number]) => sum + (t.xpValue ?? 0), 0);
-
-    const tagCounts: Record<string, number> = {};
-    for (const t of tasks) {
-      for (const tag of t.tags) {
-        tagCounts[tag] = (tagCounts[tag] ?? 0) + 1;
-      }
-    }
-    const topTag = Object.keys(tagCounts).sort((a, b) => tagCounts[b] - tagCounts[a])[0] ?? null;
-
-    const dayCounts: Record<string, number> = {};
-    const dayNames = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
-    for (const t of tasks) {
-      const day = dayNames[new Date(t.updatedAt).getDay()];
-      dayCounts[day] = (dayCounts[day] ?? 0) + 1;
-    }
-    const bestDay = Object.keys(dayCounts).sort((a, b) => dayCounts[b] - dayCounts[a])[0] ?? null;
-
-    await sendWeeklyDigest(user.email, user.name, {
-      tasksCompleted,
-      stepsCompleted,
-      xpGained,
-      streakDays: stats.streakDays,
-      level: stats.level,
-      topTag,
-      bestDay,
+      take: BATCH_SIZE,
+      skip,
     });
-    sent++;
+
+    if (batch.length === 0) break;
+
+    // Process batch with rate limiting between emails
+    for (const user of batch) {
+      if (!user.email) continue;
+
+      const tasks = user.tasks;
+      const tasksCompleted = tasks.length;
+      // Use _count to avoid loading all subtasks into memory
+      const stepsCompleted = tasks.reduce((sum: number, t: typeof tasks[number]) => sum + (t._count?.subtasks ?? 0), 0);
+      const xpGained = tasks.reduce((sum: number, t: typeof tasks[number]) => sum + (t.xpValue ?? 0), 0);
+
+      const tagCounts: Record<string, number> = {};
+      for (const t of tasks) {
+        for (const tag of t.tags) {
+          tagCounts[tag] = (tagCounts[tag] ?? 0) + 1;
+        }
+      }
+      const topTag = Object.keys(tagCounts).sort((a, b) => tagCounts[b] - tagCounts[a])[0] ?? null;
+
+      const dayCounts: Record<string, number> = {};
+      const dayNames = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
+      for (const t of tasks) {
+        const day = dayNames[new Date(t.updatedAt).getDay()];
+        dayCounts[day] = (dayCounts[day] ?? 0) + 1;
+      }
+      const bestDay = Object.keys(dayCounts).sort((a, b) => dayCounts[b] - dayCounts[a])[0] ?? null;
+
+      await sendWeeklyDigest(user.email, user.name, {
+        tasksCompleted,
+        stepsCompleted,
+        xpGained,
+        streakDays: user.stats?.streakDays ?? 0,
+        level: user.stats?.level ?? 1,
+        topTag,
+        bestDay,
+      });
+      sent++;
+
+      // Rate limiting: small delay between emails to avoid overwhelming the email service
+      await new Promise((r) => setTimeout(r, 100));
+    }
+
+    skip += BATCH_SIZE;
   }
 
-  return Response.json({ ok: true, sent });
+  return Response.json({ ok: true, sent, batches: Math.ceil(skip / BATCH_SIZE) });
 }

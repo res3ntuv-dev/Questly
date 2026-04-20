@@ -3,6 +3,15 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 async function sendThankYouEmail(email: string, name: string) {
   if (!process.env.RESEND_API_KEY) {
     console.log(`[DEV] Thank-you email to ${email}`);
@@ -28,7 +37,7 @@ async function sendThankYouEmail(email: string, name: string) {
           <div style="text-align:center;margin-bottom:24px">
             <div style="display:inline-block;width:64px;height:64px;background:#FFE500;border:3px solid #000;border-radius:12px;font-size:32px;line-height:64px;box-shadow:3px 3px 0 #000">Q</div>
           </div>
-          <h2 style="font-weight:900;margin-bottom:8px">Dzięki, ${name}! 🌟</h2>
+          <h2 style="font-weight:900;margin-bottom:8px">Dzięki, ${escapeHtml(name)}! 🌟</h2>
           <p style="color:#555;margin-bottom:16px">
             Twoja opinia trafiła do nas i czeka na zatwierdzenie. Jeśli zdecydujemy się ją opublikować na landing page, pojawi się tam niebawem.
           </p>

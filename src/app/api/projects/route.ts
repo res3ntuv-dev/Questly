@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { projectCreateSchema, validateRequest } from "@/lib/validations";
 
 export async function GET() {
   const session = await auth();
@@ -23,10 +24,12 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { name, color } = await req.json();
-  if (!name?.trim()) {
-    return Response.json({ error: "Nazwa projektu jest wymagana." }, { status: 400 });
+  const validation = await validateRequest(req, projectCreateSchema);
+  if (validation.error) {
+    return Response.json({ error: validation.error.message }, { status: validation.error.status });
   }
+
+  const { name, color } = validation.data!;
 
   const project = await db.project.create({
     data: {

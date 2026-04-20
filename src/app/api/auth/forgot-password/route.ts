@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
+import { forgotPasswordSchema, validateRequest } from "@/lib/validations";
 
 async function sendResetEmail(email: string, token: string) {
   const resetUrl = `${process.env.NEXTAUTH_URL}/reset-password/${token}`;
@@ -54,8 +55,12 @@ export async function POST(req: NextRequest) {
     return Response.json({ ok: true });
   }
 
-  const { email } = await req.json();
-  if (!email) return Response.json({ error: "Brak emaila" }, { status: 400 });
+  const validation = await validateRequest(req, forgotPasswordSchema);
+  if (validation.error) {
+    return Response.json({ ok: true });
+  }
+
+  const { email } = validation.data!;
 
   const user = await db.user.findUnique({ where: { email } });
 

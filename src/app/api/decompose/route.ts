@@ -3,7 +3,7 @@ import Groq from "groq-sdk";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getUserPlan, getAIUsageToday, incrementAIUsage, FREE_AI_DAILY_LIMIT } from "@/lib/plan";
-import { sanitizeForAI } from "@/lib/validations";
+import { decomposeSchema, validateRequest, sanitizeForAI } from "@/lib/validations";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
@@ -13,12 +13,12 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { title, mood, dueDate } = await req.json();
-
-  if (!title?.trim()) {
-    return Response.json({ error: "Tytuł zadania jest wymagany." }, { status: 400 });
+  const validation = await validateRequest(req, decomposeSchema);
+  if (validation.error) {
+    return Response.json({ error: validation.error.message }, { status: validation.error.status });
   }
 
+  const { title, mood, dueDate } = validation.data!;
   const sanitizedTitle = sanitizeForAI(title.trim());
 
   const plan = await getUserPlan(session.user.id as string);
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     bad: "Użytkownik czuje się źle / ma mało energii — kroki po 10-15 minut, bardzo konkretne i małe.",
   };
 
-  const moodInstruction = moodMap[mood] || moodMap.ok;
+  const moodInstruction = (mood ? moodMap[mood] : undefined) || moodMap.ok;
 
   let deadlineInstruction = "";
   if (dueDate) {

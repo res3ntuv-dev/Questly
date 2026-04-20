@@ -1,0 +1,205 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { api, APIError } from "@/lib/api/client";
+import type { Task } from "@/types/entities";
+
+interface TaskManagerState {
+  tasks: Task[];
+  loading: boolean;
+  limitError: string | null;
+}
+
+interface DecomposeResult {
+  steps: { title: string; estimatedMinutes: number }[];
+  tag: string | null;
+}
+
+interface TaskManagerActions {
+  fetchTasks: () => Promise<void>;
+  decomposeTask: (title: string, mood: "great" | "ok" | "bad", dueDate?: string) => Promise<DecomposeResult | null>;
+  createTask: (data: CreateTaskData) => Promise<boolean>;
+  completeStep: (taskId: string, stepId: string, stepSeconds: number) => Promise<CompleteStepResult | null>;
+  skipStep: (stepId: string) => Promise<void>;
+  reorderSteps: (taskId: string, orderedIds: string[]) => Promise<void>;
+  substepStep: (stepId: string) => Promise<void>;
+  clearLimitError: () => void;
+}
+
+interface CreateTaskData {
+  title: string;
+  steps?: { title: string; estimatedMinutes?: number }[];
+  priority?: string;
+  dueDate?: string;
+  tag?: string;
+  recurringRule?: string;
+  projectId?: string;
+}
+
+interface CompleteStepResult {
+  xpGained: number;
+  bonuses: string[];
+  levelUp?: boolean;
+  newLevel?: number;
+  isTaskComplete: boolean;
+}
+
+// Extended response from PATCH /api/tasks/[id] - includes completion metadata
+interface TaskUpdateResponse extends Task {
+  xpGained?: number;
+  bonuses?: string[];
+  levelUp?: boolean;
+  newLevel?: number;
+  isTaskComplete?: boolean;
+}
+
+export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [limitError, setLimitError] = useState<string | null>(null);
+
+  const clearLimitError = useCallback(() => setLimitError(null), []);
+
+  const fetchTasks = useCallback(async () => {
+    try {
+      const data = await api.tasks.getAll();
+      setTasks(data);
+    } catch (error) {
+      if (error instanceof APIError) {
+        console.error("Failed to fetch tasks:", error.message);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const decomposeTask = useCallback(async (
+    title: string,
+    mood: "great" | "ok" | "bad",
+    dueDate?: string
+  ): Promise<DecomposeResult | null> => {
+    try {
+      const data = await api.ai.decompose({ title, mood, dueDate });
+      return {
+        steps: data.steps ?? [],
+        tag: data.tag ?? null,
+      };
+    } catch (error) {
+      if (error instanceof APIError && error.code === "AI_LIMIT") {
+        setLimitError(error.message);
+      }
+      return null;
+    }
+  }, []);
+
+  const createTask = useCallback(async (taskData: CreateTaskData): Promise<boolean> => {
+    clearLimitError();
+
+    try {
+      await api.tasks.create({
+        title: taskData.title,
+        steps: taskData.steps,
+        priority: taskData.priority,
+        dueDate: taskData.dueDate,
+        tag: taskData.tag,
+        recurringRule: taskData.recurringRule,
+        projectId: taskData.projectId,
+      });
+      await fetchTasks();
+      return true;
+    } catch (error) {
+      if (error instanceof APIError && error.code === "FREE_LIMIT") {
+        setLimitError(error.message);
+      }
+      return false;
+    }
+  }, [fetchTasks, clearLimitError]);
+
+  const completeStep = useCallback(async (
+    taskId: string,
+    stepId: string,
+    stepSeconds: number
+  ): Promise<CompleteStepResult | null> => {
+    try {
+      // Single API call - server handles completion logic and returns all data
+      const result = await api.tasks.update(stepId, { status: "DONE" });
+
+      // Optimistic UI update - merge server response with local state
+      setTasks((prev) => prev.map((t) => {
+        if (t.id === taskId) {
+          return {
+            ...t,
+            subtasks: t.subtasks.map((s: Task['subtasks'][number]) =>
+              s.id === stepId ? { ...s, status: "DONE" as const } : s
+            ),
+            status: result.isTaskComplete ? "DONE" as const : t.status,
+          };
+        }
+        return t;
+      }));
+
+      return {
+        xpGained: result.xpGained ?? 10,
+        bonuses: result.bonuses ?? [],
+        levelUp: result.levelUp,
+        newLevel: result.newLevel,
+        isTaskComplete: result.isTaskComplete ?? false,
+      };
+    } catch (error) {
+      console.error("Failed to complete step:", error);
+      // Revert optimistic update on error
+      await fetchTasks();
+      return null;
+    }
+  }, [fetchTasks]);
+
+  const skipStep = useCallback(async (stepId: string) => {
+    try {
+      await api.tasks.update(stepId, { status: "SKIPPED" });
+      await fetchTasks();
+    } catch (error) {
+      console.error("Failed to skip step:", error);
+    }
+  }, [fetchTasks]);
+
+  const reorderSteps = useCallback(async (taskId: string, orderedIds: string[]) => {
+    try {
+      await api.tasks.reorder(orderedIds);
+      await fetchTasks();
+    } catch (error) {
+      console.error("Failed to reorder steps:", error);
+    }
+  }, [fetchTasks]);
+
+  const substepStep = useCallback(async (stepId: string) => {
+    try {
+      await fetch(`/api/substep`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stepId }),
+      });
+      await fetchTasks();
+    } catch (error) {
+      console.error("Failed to substep:", error);
+    }
+  }, [fetchTasks]);
+
+  const state: TaskManagerState = {
+    tasks,
+    loading,
+    limitError,
+  };
+
+  const actions: TaskManagerActions = {
+    fetchTasks,
+    decomposeTask,
+    createTask,
+    completeStep,
+    skipStep,
+    reorderSteps,
+    substepStep,
+    clearLimitError,
+  };
+
+  return [state, actions];
+}

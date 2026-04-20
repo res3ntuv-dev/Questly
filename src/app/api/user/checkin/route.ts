@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { checkinSchema, validateRequest } from "@/lib/validations";
 
 export async function GET() {
   const session = await auth();
@@ -25,15 +26,21 @@ export async function POST(req: NextRequest) {
   }
 
   const userId = session.user.id as string;
-  const { mood, notes, plannedTasks } = await req.json();
+
+  const validation = await validateRequest(req, checkinSchema);
+  if (validation.error) {
+    return Response.json({ error: validation.error.message }, { status: validation.error.status });
+  }
+
+  const { mood, notes, plannedTasks } = validation.data!;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   const checkin = await db.dailyCheckin.upsert({
     where: { userId_date: { userId, date: today } },
-    create: { userId, date: today, mood, notes, plannedTasks: plannedTasks ?? [] },
-    update: { mood, notes, plannedTasks: plannedTasks ?? [] },
+    create: { userId, date: today, mood: mood ?? undefined, notes: notes ?? undefined, plannedTasks: plannedTasks ?? [] },
+    update: { mood: mood ?? undefined, notes: notes ?? undefined, plannedTasks: plannedTasks ?? [] },
   });
 
   return Response.json(checkin);

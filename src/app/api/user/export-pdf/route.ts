@@ -1,6 +1,15 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 const PRIORITY_LABEL: Record<string, string> = {
   URGENT: "🚨 Pilne",
   HIGH: "↑ Wysoki",
@@ -44,7 +53,7 @@ export async function GET() {
     const pLabel = PRIORITY_LABEL[t.priority] ?? t.priority;
     return `
       <tr>
-        <td style="padding:10px 12px;border-bottom:1px solid #eee;font-weight:700">${t.title}</td>
+        <td style="padding:10px 12px;border-bottom:1px solid #eee;font-weight:700">${escapeHtml(t.title)}</td>
         <td style="padding:10px 12px;border-bottom:1px solid #eee;text-align:center">
           <span style="background:${pColor};padding:2px 8px;border-radius:4px;font-size:0.75rem;font-weight:800;border:1.5px solid #000">${pLabel}</span>
         </td>
@@ -92,7 +101,7 @@ export async function GET() {
     <div class="logo">Q</div>
     <div class="header-text">
       <h1>Historia zadań — Questly</h1>
-      <p>${user?.name ?? user?.email ?? "Użytkownik"} · Wygenerowano: ${now}</p>
+      <p>${escapeHtml(user?.name ?? user?.email ?? "Użytkownik")} · Wygenerowano: ${now}</p>
     </div>
   </div>
 

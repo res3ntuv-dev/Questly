@@ -4,7 +4,12 @@ import { z } from "zod";
 export const registerSchema = z.object({
   name: z.string().min(1, "Imię jest wymagane").max(100, "Imię zbyt długie").optional(),
   email: z.string().email("Nieprawidłowy format email"),
-  password: z.string().min(8, "Hasło musi mieć co najmniej 8 znaków").max(100, "Hasło zbyt długie"),
+  password: z.string()
+    .min(8, "Hasło musi mieć co najmniej 8 znaków")
+    .max(100, "Hasło zbyt długie")
+    .regex(/[a-z]/, "Hasło musi zawierać małą literę")
+    .regex(/[A-Z]/, "Hasło musi zawierać wielką literę")
+    .regex(/[0-9]/, "Hasło musi zawierać cyfrę"),
 });
 
 export const loginSchema = z.object({
@@ -80,6 +85,102 @@ export const crisisSchema = z.object({
   blocking: z.string().max(500, "Opis blokady zbyt długi").optional(),
   timeAvailable: z.string().max(100, "Czas zbyt długi").optional(),
   mustDo: z.string().min(1, "Opis zadania jest wymagany").max(500, "Opis zadania zbyt długi"),
+});
+
+// Decompose schema
+export const decomposeSchema = z.object({
+  title: z.string().min(1, "Tytuł jest wymagany").max(500, "Tytuł zbyt długi"),
+  mood: z.enum(["great", "ok", "bad"]).optional(),
+  dueDate: z.string().datetime("Nieprawidłowa data").optional().nullable(),
+});
+
+// Demo decompose schema
+export const demoDecomposeSchema = z.object({
+  title: z.string().min(1, "Tytuł jest wymagany").max(200, "Tytuł zbyt długi"),
+});
+
+// Suggest priority schema
+export const suggestPrioritySchema = z.object({
+  title: z.string().min(1, "Tytuł jest wymagany").max(500, "Tytuł zbyt długi"),
+});
+
+// Substep schema
+export const substepSchema = z.object({
+  stepId: z.string().min(1, "ID kroku jest wymagane"),
+});
+
+// Checkin schema
+export const checkinSchema = z.object({
+  mood: z.number().min(1).max(5).optional().nullable(),
+  notes: z.string().max(2000, "Notatki zbyt długie").optional().nullable(),
+  plannedTasks: z.array(z.string().max(200)).max(20).optional(),
+});
+
+// Push subscription schema
+export const pushSubscriptionSchema = z.object({
+  endpoint: z.string().url("Nieprawidłowy endpoint").max(2000),
+  keys: z.object({
+    p256dh: z.string().min(1).max(500),
+    auth: z.string().min(1).max(500),
+  }),
+});
+
+// Push unsubscribe schema
+export const pushUnsubscribeSchema = z.object({
+  endpoint: z.string().url("Nieprawidłowy endpoint").max(2000).optional(),
+});
+
+// Buddy nudge schema
+export const buddyNudgeSchema = z.object({
+  targetEmail: z.string().email("Nieprawidłowy email"),
+  message: z.string().max(100, "Wiadomość zbyt długa").optional(),
+});
+
+// Task notes schema
+export const taskNotesSchema = z.object({
+  notes: z.string().max(5000, "Notatka zbyt długa").nullable().optional(),
+});
+
+// Task reorder schema
+export const taskReorderSchema = z.object({
+  orderedIds: z.array(z.string().min(1)).max(500, "Zbyt wiele elementów"),
+});
+
+// Task reschedule schema
+export const taskRescheduleSchema = z.object({
+  taskId: z.string().min(1, "ID zadania jest wymagane"),
+});
+
+// Forgot password schema
+export const forgotPasswordSchema = z.object({
+  email: z.string().email("Nieprawidłowy email"),
+});
+
+// Reset password schema
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1, "Token jest wymagany"),
+  password: z.string()
+    .min(8, "Hasło musi mieć min. 8 znaków")
+    .max(100, "Hasło zbyt długie")
+    .regex(/[a-z]/, "Hasło musi zawierać małą literę")
+    .regex(/[A-Z]/, "Hasło musi zawierać wielką literę")
+    .regex(/[0-9]/, "Hasło musi zawierać cyfrę"),
+});
+
+// Admin review schemas
+export const adminReviewPatchSchema = z.object({
+  id: z.string().min(1, "ID jest wymagane"),
+  approved: z.boolean(),
+});
+
+export const adminReviewDeleteSchema = z.object({
+  id: z.string().min(1, "ID jest wymagane"),
+});
+
+// Project creation (used in /api/projects POST)
+export const projectCreateSchema = z.object({
+  name: z.string().min(1, "Nazwa jest wymagana").max(100, "Nazwa zbyt długa"),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Nieprawidłowy format koloru").optional(),
 });
 
 // Prompt injection protection for AI endpoints

@@ -82,21 +82,35 @@ export function FocusMode({
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [running, handleTimerDone]);
 
+  // Step timer - only counts when user is actively working
   useEffect(() => {
-    stepTimerRef.current = setInterval(() => setStepSeconds((s) => s + 1), 1000);
+    if (running) {
+      stepTimerRef.current = setInterval(() => setStepSeconds((s) => s + 1), 1000);
+    } else {
+      if (stepTimerRef.current) clearInterval(stepTimerRef.current);
+    }
     return () => { if (stepTimerRef.current) clearInterval(stepTimerRef.current); };
-  }, []);
+  }, [running]);
+
+  // Refs for stable keyboard handlers
+  const handlersRef = useRef({ onClose, onSkip, onDone });
+  useEffect(() => { handlersRef.current = { onClose, onSkip, onDone }; }, [onClose, onSkip, onDone]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      const { onClose, onSkip, onDone } = handlersRef.current;
       if (e.key === "Escape" || e.key === "f" || e.key === "F") onClose();
-      if (e.key === "d" || e.key === "D") handleDone();
+      if (e.key === "d" || e.key === "D") {
+        setDoneAnim(true);
+        if (stepTimerRef.current) clearInterval(stepTimerRef.current);
+        setTimeout(() => onDone(), 400);
+      }
       if (e.key === "s" || e.key === "S") onSkip();
       if (e.key === " ") { e.preventDefault(); setRunning((r) => !r); }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, onSkip]);
+  }, []); // Stable - no re-registration on prop changes
 
   function selectPreset(min: number) {
     setTimerMinutes(min);
@@ -120,6 +134,10 @@ export function FocusMode({
     if (brownNoiseRef.current) {
       try { brownNoiseRef.current.stop(); } catch {}
       brownNoiseRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      try { audioCtxRef.current.close(); } catch {}
+      audioCtxRef.current = null;
     }
   }
 

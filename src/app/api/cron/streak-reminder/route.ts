@@ -1,12 +1,21 @@
 import { db } from "@/lib/db";
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 async function sendReminderEmail(email: string, name: string | null, streakDays: number) {
   if (!process.env.RESEND_API_KEY) {
     console.log(`[DEV] Streak reminder for ${email} (streak: ${streakDays})`);
     return;
   }
 
-  const firstName = name?.split(" ")[0] ?? "Hej";
+  const firstName = escapeHtml(name?.split(" ")[0] ?? "Hej");
   
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10000);

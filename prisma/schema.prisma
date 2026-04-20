@@ -142,6 +142,7 @@ model Task {
   @@index([userId, createdAt])
   @@index([parentTaskId])
   @@index([userId, parentTaskId])
+  @@index([userId, status, deletedAt, dueDate(sort: Asc)]) // Dashboard main query
 }
 
 model UserStats {
@@ -157,6 +158,8 @@ model UserStats {
   updatedAt            DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([totalXP(sort: Desc)])
 }
 
 model DailyCheckin {
@@ -193,6 +196,8 @@ model PushSubscription {
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model ShareToken {
@@ -218,6 +223,8 @@ model Review {
   createdAt DateTime @default(now())
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([approved, createdAt(sort: Desc)])
 }
 
 model PasswordResetToken {
@@ -228,6 +235,7 @@ model PasswordResetToken {
   createdAt DateTime @default(now())
 
   @@index([email])
+  @@index([token])
 }
 
 model Habit {
@@ -245,6 +253,8 @@ model Habit {
 
   user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   logs HabitLog[]
+
+  @@index([userId, archived])
 }
 
 model HabitLog {
@@ -268,6 +278,8 @@ model Subscription {
   updatedAt DateTime           @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([externalId])
 }
 
 model EnergyLog {

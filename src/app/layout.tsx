@@ -60,6 +60,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pl" className={spaceGrotesk.variable}>
+      <head>
+        {/* Preconnect to external resources for faster loading */}
+        <link rel="preconnect" href="https://cdn.pixabay.com" />
+        <link rel="dns-prefetch" href="https://cdn.pixabay.com" />
+      </head>
       <body className="min-h-screen flex flex-col pb-20 md:pb-0">
         <ErrorBoundary>
           <Providers>{children}</Providers>

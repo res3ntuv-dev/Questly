@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import webpush from "web-push";
+import { buddyNudgeSchema, validateRequest } from "@/lib/validations";
 
 export async function POST(req: NextRequest) {
   if (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
@@ -14,17 +15,22 @@ export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { targetEmail, message } = await req.json();
-  if (!targetEmail) return Response.json({ error: "Podaj email buddy'ego" }, { status: 400 });
+  const validation = await validateRequest(req, buddyNudgeSchema);
+  if (validation.error) {
+    return Response.json({ error: validation.error.message }, { status: validation.error.status });
+  }
+
+  const { targetEmail, message } = validation.data!;
 
   const target = await db.user.findUnique({
     where: { email: targetEmail },
     include: { pushSubscriptions: true },
   });
 
-  if (!target) return Response.json({ error: "Nie znaleziono użytkownika" }, { status: 404 });
-  if (target.id === session.user.id) return Response.json({ error: "Nie możesz nudge'ować siebie" }, { status: 400 });
-  if (!target.pushSubscriptions.length) return Response.json({ error: "Ten użytkownik nie ma włączonych powiadomień" }, { status: 422 });
+  // Use generic message to prevent email enumeration
+  if (!target || target.id === session.user.id || !target.pushSubscriptions.length) {
+    return Response.json({ ok: true, sent: 0 });
+  }
 
   const senderName = session.user.name ?? session.user.email ?? "Ktoś";
   const nudgeMessage = message?.slice(0, 100) || `${senderName} wysyła Ci motywację 💪`;

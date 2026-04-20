@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import Groq from "groq-sdk";
+import { taskRescheduleSchema, validateRequest } from "@/lib/validations";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
@@ -9,8 +10,12 @@ export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { taskId } = await req.json();
-  if (!taskId) return Response.json({ error: "taskId wymagany" }, { status: 400 });
+  const validation = await validateRequest(req, taskRescheduleSchema);
+  if (validation.error) {
+    return Response.json({ error: validation.error.message }, { status: validation.error.status });
+  }
+
+  const { taskId } = validation.data!;
 
   const task = await db.task.findFirst({
     where: { id: taskId, userId: session.user.id },

@@ -46,7 +46,22 @@ function getRateLimitConfig(pathname: string): { limit: number; windowMs: number
   return RATE_LIMITS.default;
 }
 
+let lastCleanup = 0;
+
+function cleanupStaleEntries() {
+  const now = Date.now();
+  if (now - lastCleanup < 60_000) return;
+  lastCleanup = now;
+  for (const [key, record] of rateLimitMap.entries()) {
+    if (now > record.resetTime) {
+      rateLimitMap.delete(key);
+    }
+  }
+}
+
 function checkRateLimit(key: string, limit: number, windowMs: number): { allowed: boolean; retryAfter: number } {
+  cleanupStaleEntries();
+
   const now = Date.now();
   const record = rateLimitMap.get(key);
 
@@ -63,16 +78,6 @@ function checkRateLimit(key: string, limit: number, windowMs: number): { allowed
   record.count++;
   return { allowed: true, retryAfter: 0 };
 }
-
-// Clean up old entries periodically
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, record] of rateLimitMap.entries()) {
-    if (now > record.resetTime) {
-      rateLimitMap.delete(key);
-    }
-  }
-}, 60 * 1000);
 
 export function middleware(req: NextRequest) {
   const pathname = req.nextUrl.pathname;

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import Groq from "groq-sdk";
+import { suggestPrioritySchema, validateRequest } from "@/lib/validations";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
@@ -11,10 +12,12 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { title } = await req.json();
-  if (!title?.trim()) {
+  const validation = await validateRequest(req, suggestPrioritySchema);
+  if (validation.error) {
     return Response.json({ priority: "NORMAL", reason: "" });
   }
+
+  const { title } = validation.data!;
 
   const userId = session.user.id as string;
   const aiContext = await db.aIContext.findUnique({ where: { userId } });
