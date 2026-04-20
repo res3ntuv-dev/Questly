@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import type { Priority } from "@/types/entities";
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -20,7 +21,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       data: {
         userId,
         title: queued.title,
-        priority: queued.priority,
+        priority: queued.priority as Priority,
         status: "PENDING",
         dueDate: queued.scheduledFor,
       },
@@ -29,7 +30,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // Create steps if any stored
     if (queued.steps && Array.isArray(queued.steps)) {
       await db.task.createMany({
-        data: queued.steps.map((s: { title: string; estimatedMinutes?: number }, i: number) => ({
+        data: (queued.steps as { title: string; estimatedMinutes?: number }[]).map((s, i: number) => ({
           userId,
           parentTaskId: task.id,
           title: s.title,
