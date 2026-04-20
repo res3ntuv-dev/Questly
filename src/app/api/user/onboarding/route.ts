@@ -14,13 +14,18 @@ export async function GET() {
 }
 
 export async function POST() {
-  const session = await auth();
-  if (!session?.user?.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-  await db.user.update({
-    where: { id: session.user.id },
-    data: { onboardingDone: true },
-  });
+    await db.user.update({
+      where: { id: session.user.id },
+      data: { onboardingDone: true },
+    });
 
-  return Response.json({ ok: true });
+    return Response.json({ ok: true });
+  } catch (err) {
+    console.error("[POST /api/user/onboarding] Error:", err);
+    return Response.json({ error: "Database error" }, { status: 500 });
+  }
 }

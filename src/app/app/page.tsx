@@ -49,8 +49,8 @@ export default function AppPage() {
   // UI State (modals, visibility)
   const [showOnboarding, setShowOnboarding] = useState(false);
   const hasCheckedOnboardingRef = useRef(false);
-  const onboardingDismissedRef = useRef(typeof window !== 'undefined' && sessionStorage.getItem('onboarding_dismissed') === '1');
-  const checkinDismissedRef = useRef(typeof window !== 'undefined' && sessionStorage.getItem('checkin_dismissed') === '1');
+  const onboardingDismissedRef = useRef(false);
+  const checkinDismissedRef = useRef(false);
   const [showAddTask, setShowAddTask] = useState(false);
   const [showTimer, setShowTimer] = useState(false);
   const [showCheckin, setShowCheckin] = useState(false);
@@ -76,6 +76,12 @@ export default function AppPage() {
   const currentStep = activeTask?.subtasks.find((s: Step) => s.status === "PENDING");
   const completedSteps = activeTask?.subtasks.filter((s: Step) => s.status === "DONE").length ?? 0;
   const totalSteps = activeTask?.subtasks.length ?? 0;
+
+  // Read sessionStorage on client side only
+  useEffect(() => {
+    onboardingDismissedRef.current = sessionStorage.getItem('onboarding_dismissed') === '1';
+    checkinDismissedRef.current = sessionStorage.getItem('checkin_dismissed') === '1';
+  }, []);
 
   // Initialize data on auth
   useEffect(() => {
