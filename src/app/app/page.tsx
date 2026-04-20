@@ -49,8 +49,8 @@ export default function AppPage() {
   // UI State (modals, visibility)
   const [showOnboarding, setShowOnboarding] = useState(false);
   const hasCheckedOnboardingRef = useRef(false);
-  const onboardingDismissedRef = useRef(false);
-  const checkinDismissedRef = useRef(false);
+  const onboardingDismissedRef = useRef(typeof window !== 'undefined' && sessionStorage.getItem('onboarding_dismissed') === '1');
+  const checkinDismissedRef = useRef(typeof window !== 'undefined' && sessionStorage.getItem('checkin_dismissed') === '1');
   const [showAddTask, setShowAddTask] = useState(false);
   const [showTimer, setShowTimer] = useState(false);
   const [showCheckin, setShowCheckin] = useState(false);
@@ -334,10 +334,12 @@ export default function AppPage() {
         <DailyCheckin
           onClose={() => {
             checkinDismissedRef.current = true;
+            sessionStorage.setItem('checkin_dismissed', '1');
             setShowCheckin(false);
           }}
           onComplete={() => {
             checkinDismissedRef.current = true;
+            sessionStorage.setItem('checkin_dismissed', '1');
             setShowCheckin(false);
             statsActions.fetchStats();
           }}
@@ -367,6 +369,7 @@ export default function AppPage() {
           userName={session?.user?.name?.split(" ")[0] || "Przyjacielu"}
           onComplete={() => {
             onboardingDismissedRef.current = true;
+            sessionStorage.setItem('onboarding_dismissed', '1');
             setShowOnboarding(false);
           }}
         />
