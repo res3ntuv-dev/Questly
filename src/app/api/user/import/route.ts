@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import type { Priority, TaskStatus } from "@/types/entities";
 
 type ImportStep = { title: string; estimatedMinutes?: number | null; status?: string; order?: number };
 type ImportTask = { title: string; status?: string; priority?: string; dueDate?: string | null; tags?: string[]; notes?: string | null; recurringRule?: string | null; subtasks?: ImportStep[] };
@@ -36,8 +37,8 @@ export async function POST(req: NextRequest) {
   for (const t of tasks) {
     if (!t?.title?.trim()) continue;
 
-    const status = VALID_STATUSES.includes(t.status ?? "") ? t.status! : "PENDING";
-    const priority = VALID_PRIORITIES.includes(t.priority ?? "") ? t.priority! : "NORMAL";
+    const status = (VALID_STATUSES.includes(t.status ?? "") ? t.status! : "PENDING") as TaskStatus;
+    const priority = (VALID_PRIORITIES.includes(t.priority ?? "") ? t.priority! : "NORMAL") as Priority;
 
     await db.task.create({
       data: {
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
                 userId,
                 title: s.title?.trim() ?? "Krok",
                 estimatedMinutes: s.estimatedMinutes ?? null,
-                status: VALID_STATUSES.includes(s.status ?? "") ? s.status! : "PENDING",
+                status: (VALID_STATUSES.includes(s.status ?? "") ? s.status! : "PENDING") as TaskStatus,
                 order: s.order ?? i,
               })),
             }

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import type { Priority, TaskStatus } from "@/types/entities";
 
 export async function GET(req: NextRequest) {
   const session = await auth();
@@ -19,8 +20,8 @@ export async function GET(req: NextRequest) {
   const where = {
     userId,
     parentTaskId: null,
-    status: "DONE",
-    ...(priority ? { priority } : {}),
+    status: "DONE" as TaskStatus,
+    ...(priority ? { priority: priority as Priority } : {}),
   };
 
   const [tasks, total] = await Promise.all([
