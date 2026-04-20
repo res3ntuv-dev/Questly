@@ -1,5 +1,14 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import crypto from "crypto";
+
+function generateToken(): string {
+  // Use crypto.randomUUID if available, otherwise fallback to randomBytes
+  if (typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return crypto.randomBytes(16).toString("hex");
+}
 
 export async function GET() {
   const session = await auth();
@@ -22,8 +31,8 @@ export async function POST() {
 
   const shareToken = await db.shareToken.upsert({
     where: { userId },
-    create: { userId },
-    update: { token: crypto.randomUUID() },
+    create: { userId, token: generateToken() },
+    update: { token: generateToken() },
   });
 
   return Response.json({ token: shareToken.token });

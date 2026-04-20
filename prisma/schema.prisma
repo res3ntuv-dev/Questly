@@ -140,6 +140,8 @@ model Task {
   @@index([userId, dueDate])
   @@index([userId, priority])
   @@index([userId, createdAt])
+  @@index([parentTaskId])
+  @@index([userId, parentTaskId])
 }
 
 model UserStats {

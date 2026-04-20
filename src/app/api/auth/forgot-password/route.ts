@@ -10,7 +10,11 @@ async function sendResetEmail(email: string, token: string) {
     return;
   }
 
-  await fetch("https://api.resend.com/emails", {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+
+  try {
+    await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -31,7 +35,13 @@ async function sendResetEmail(email: string, token: string) {
         </div>
       `,
     }),
-  });
+      signal: controller.signal,
+    });
+  } catch {
+    // Silently fail - email is not critical
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export async function POST(req: NextRequest) {

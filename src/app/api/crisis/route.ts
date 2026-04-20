@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
+import { crisisSchema, validateRequest } from "@/lib/validations";
 import Groq from "groq-sdk";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
@@ -15,25 +16,43 @@ function ruleBasedPlan(blocking: string, mustDo: string): { title: string; estim
   ];
 }
 
+function sanitizeInput(input: string): string {
+  // Remove potential XSS vectors
+  return input
+    .replace(/[<>]/g, "")
+    .slice(0, 500);
+}
+
+function safeJSONParse<T>(json: string, fallback: T): T {
+  try {
+    return JSON.parse(json) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { blocking, timeAvailable, mustDo } = await req.json();
-
-  if (!mustDo?.trim()) {
-    return Response.json({ error: "Podaj co musi być zrobione." }, { status: 400 });
+  const validation = await validateRequest(req, crisisSchema);
+  if (validation.error) {
+    return Response.json({ error: validation.error.message }, { status: validation.error.status });
   }
+
+  const { blocking, timeAvailable, mustDo } = validation.data!;
+  const sanitizedBlocking = sanitizeInput(blocking || "");
+  const sanitizedMustDo = sanitizeInput(mustDo);
 
   try {
     const prompt = `Jesteś coachem dla osoby z ADHD w trybie kryzysowym.
 
 Sytuacja:
-- Co blokuje: "${blocking || "nie wiem"}"
+- Co blokuje: "${sanitizedBlocking || "nie wiem"}"
 - Dostępny czas: ${timeAvailable || "2 godziny"}
-- Co MUSI być zrobione: "${mustDo}"
+- Co MUSI być zrobione: "${sanitizedMustDo}"
 
 Wygeneruj konkretny plan awaryjny. Zasady:
 - Pierwsze zadanie to ZAWSZE coś bardzo małego (2-5 min) żeby przełamać blokadę
@@ -51,12 +70,14 @@ Wygeneruj konkretny plan awaryjny. Zasady:
 
     const raw = completion.choices[0]?.message?.content || "[]";
     const jsonMatch = raw.match(/\[[\s\S]*\]/);
-    const steps = jsonMatch ? JSON.parse(jsonMatch[0]) : ruleBasedPlan(blocking, mustDo);
+    const steps = jsonMatch 
+      ? safeJSONParse(jsonMatch[0], ruleBasedPlan(sanitizedBlocking, sanitizedMustDo))
+      : ruleBasedPlan(sanitizedBlocking, sanitizedMustDo);
 
     return Response.json({ steps, aiGenerated: true });
   } catch {
     return Response.json({
-      steps: ruleBasedPlan(blocking, mustDo),
+      steps: ruleBasedPlan(sanitizedBlocking, sanitizedMustDo),
       aiGenerated: false,
     });
   }

@@ -3,6 +3,7 @@ import Groq from "groq-sdk";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getUserPlan, getAIUsageToday, incrementAIUsage, FREE_AI_DAILY_LIMIT } from "@/lib/plan";
+import { sanitizeForAI } from "@/lib/validations";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
@@ -17,6 +18,8 @@ export async function POST(req: NextRequest) {
   if (!title?.trim()) {
     return Response.json({ error: "Tytuł zadania jest wymagany." }, { status: 400 });
   }
+
+  const sanitizedTitle = sanitizeForAI(title.trim());
 
   const plan = await getUserPlan(session.user.id as string);
   if (plan === "FREE") {
@@ -57,7 +60,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const TAGS = ["praca", "nauka", "zdrowie", "dom", "finanse", "projekt", "kreatywność", "inne"];
+  const VALID_TAGS = ["praca", "nauka", "zdrowie", "dom", "finanse", "projekt", "kreatywność", "inne"];
 
   const systemPrompt = `Jesteś asystentem pomagającym osobom z ADHD rozbijać zadania na małe, wykonalne kroki.
 ${moodInstruction}${deadlineInstruction}
@@ -65,11 +68,11 @@ Zasady:
 - Każdy krok to jedna konkretna czynność z jasnym końcem
 - Kroki mają tytuł (max 8 słów) i szacowany czas w minutach
 - Wygeneruj od 3 do 6 kroków
-- Sklasyfikuj zadanie do jednej kategorii: ${TAGS.join(", ")}
+- Sklasyfikuj zadanie do jednej kategorii: ${VALID_TAGS.join(", ")}
 - Odpowiedz TYLKO w formacie JSON: {"tag": "...", "steps": [{"title": "...", "estimatedMinutes": 15}, ...]}
 - Nie dodawaj żadnego tekstu poza JSON${context ? `\n\nKontekst użytkownika:\n${context}` : ""}`;
 
-  const userPrompt = `Zadanie: "${title}"`;
+  const userPrompt = `Zadanie: "${sanitizedTitle}"`;
 
   try {
     const completion = await groq.chat.completions.create({
@@ -90,7 +93,7 @@ Zasady:
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);
       steps = parsed.steps ?? [];
-      tag = TAGS.includes(parsed.tag) ? parsed.tag : "inne";
+      tag = VALID_TAGS.includes(parsed.tag) ? parsed.tag : "inne";
     }
 
     await incrementAIUsage(session.user.id as string);

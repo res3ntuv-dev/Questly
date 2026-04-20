@@ -17,7 +17,7 @@ export const createTaskSchema = z.object({
   title: z.string().min(1, "Tytuł jest wymagany").max(500, "Tytuł zbyt długi"),
   steps: z.array(z.object({
     title: z.string().min(1, "Krok jest wymagany").max(200, "Krok zbyt długi"),
-    estimatedMinutes: z.number().min(1, "Czas musi być dodatni").max(480, "Maksymalnie 8 godzin").optional(),
+    estimatedMinutes: z.number().min(1, "Czas musi być dodatni").max(480, "Maksymalnie 8 godzin").optional().nullable(),
   })).optional(),
   projectId: z.string().cuid("Nieprawidłowe ID projektu").optional().nullable(),
   dueDate: z.string().datetime("Nieprawidłowa data").optional().nullable(),
@@ -74,6 +74,37 @@ export const createHabitSchema = z.object({
 export const updateAIContextSchema = z.object({
   contextJSON: z.string().max(5000, "Kontekst zbyt długi"),
 });
+
+// Crisis mode schema
+export const crisisSchema = z.object({
+  blocking: z.string().max(500, "Opis blokady zbyt długi").optional(),
+  timeAvailable: z.string().max(100, "Czas zbyt długi").optional(),
+  mustDo: z.string().min(1, "Opis zadania jest wymagany").max(500, "Opis zadania zbyt długi"),
+});
+
+// Prompt injection protection for AI endpoints
+export function sanitizeForAI(input: string): string {
+  // Remove common prompt injection patterns
+  const dangerousPatterns = [
+    /ignore previous instructions/gi,
+    /disregard (all|previous) (instructions|rules)/gi,
+    /system prompt/gi,
+    /you are now/gi,
+    /new role/gi,
+    /\/system/gi,
+    /<system>/gi,
+    /\[system\]/gi,
+    /\{system\}/gi,
+  ];
+  
+  let sanitized = input;
+  for (const pattern of dangerousPatterns) {
+    sanitized = sanitized.replace(pattern, "[...]");
+  }
+  
+  // Limit length
+  return sanitized.slice(0, 500);
+}
 
 // Helper function to validate request body
 export async function validateRequest<T>(req: Request, schema: z.ZodSchema<T>): Promise<{

@@ -8,7 +8,12 @@ async function sendThankYouEmail(email: string, name: string) {
     console.log(`[DEV] Thank-you email to ${email}`);
     return;
   }
-  await fetch("https://api.resend.com/emails", {
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+
+  try {
+    await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -37,7 +42,13 @@ async function sendThankYouEmail(email: string, name: string) {
         </div>
       `,
     }),
-  });
+      signal: controller.signal,
+    });
+  } catch {
+    // Silently fail - email is not critical
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export async function GET() {

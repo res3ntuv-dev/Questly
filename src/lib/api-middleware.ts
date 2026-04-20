@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
 import { auth } from "@/lib/auth";
+import { getClientIP } from "@/lib/utils";
 
 // Rate limiting configuration for different endpoint types
 const RATE_LIMIT_CONFIGS = {
@@ -72,15 +73,6 @@ export async function withAuthAndRateLimit(
     userId: session.user.id as string,
     session 
   };
-}
-
-function getClientIP(req: NextRequest): string {
-  return (
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    req.headers.get("x-real-ip") ??
-    req.headers.get("x-client-ip") ??
-    "unknown"
-  );
 }
 
 // Helper to determine endpoint type from URL

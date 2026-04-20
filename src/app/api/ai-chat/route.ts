@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import Groq from "groq-sdk";
 import { rateLimit } from "@/lib/rate-limit";
-import { aiChatSchema, validateRequest } from "@/lib/validations";
+import { aiChatSchema, validateRequest, sanitizeForAI } from "@/lib/validations";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
@@ -28,6 +28,12 @@ export async function POST(req: NextRequest) {
   }
 
   const { messages } = validation.data!;
+  
+  // Sanitize all user messages to prevent prompt injection
+  const sanitizedMessages = messages.map(m => ({
+    ...m,
+    content: sanitizeForAI(m.content)
+  }));
 
   const [tasks, stats, aiCtx] = await Promise.all([
     db.task.findMany({
@@ -63,7 +69,7 @@ ${aiCtx?.contextJSON ? `- Dodatkowy kontekst: ${aiCtx.contextJSON}` : ""}`;
       model: "llama-3.1-8b-instant",
       messages: [
         { role: "system", content: systemPrompt },
-        ...messages.slice(-10),
+        ...sanitizedMessages.slice(-10),
       ],
       temperature: 0.6,
       max_tokens: 400,

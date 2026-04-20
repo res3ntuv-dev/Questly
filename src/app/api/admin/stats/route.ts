@@ -6,6 +6,16 @@ function isAdmin(email: string | null | undefined) {
   return adminEmail && email === adminEmail;
 }
 
+function maskEmail(email: string): string {
+  const [localPart, domain] = email.split("@");
+  if (!domain) return email;
+  
+  const maskedLocal = localPart.length > 2 
+    ? localPart[0] + "***" + localPart[localPart.length - 1]
+    : "***";
+  return `${maskedLocal}@${domain}`;
+}
+
 export async function GET() {
   const session = await auth();
   if (!isAdmin(session?.user?.email)) {
@@ -75,7 +85,7 @@ export async function GET() {
     users: users.map((u: typeof users[number]) => ({
       id: u.id,
       name: u.name ?? "—",
-      email: u.email,
+      email: maskEmail(u.email),
       createdAt: u.createdAt,
       totalXP: u.stats?.totalXP ?? 0,
       streakDays: u.stats?.streakDays ?? 0,

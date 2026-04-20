@@ -61,8 +61,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const { ok } = await rateLimit(`login:${ip}`, 10, 15 * 60 * 1000);
         if (!ok) return null;
 
+        const email = (credentials.email as string).toLowerCase().trim();
         const user = await db.user.findUnique({
-          where: { email: credentials.email as string },
+          where: { email },
         });
 
         if (!user || !user.password) return null;

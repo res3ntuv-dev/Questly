@@ -23,7 +23,8 @@ class DatabaseContainer {
       
       this.instance = new PrismaClient({ 
         adapter,
-        log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
+        // Only log errors to prevent potential data leaks in logs
+        log: ["error"],
       });
     }
     

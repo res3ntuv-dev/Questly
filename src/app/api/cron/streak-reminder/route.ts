@@ -7,8 +7,12 @@ async function sendReminderEmail(email: string, name: string | null, streakDays:
   }
 
   const firstName = name?.split(" ")[0] ?? "Hej";
+  
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
 
-  await fetch("https://api.resend.com/emails", {
+  try {
+    await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -40,7 +44,13 @@ async function sendReminderEmail(email: string, name: string | null, streakDays:
         </div>
       `,
     }),
-  });
+      signal: controller.signal,
+    });
+  } catch {
+    // Silently fail - email is not critical for cron
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export async function GET(req: Request) {

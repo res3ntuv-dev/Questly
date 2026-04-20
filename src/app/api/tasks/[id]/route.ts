@@ -3,7 +3,13 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getLevel } from "@/lib/levels";
 
-function getNextDueDate(rule: string, from: Date): Date {
+const VALID_RECURRING_RULES = ["daily", "weekly", "workdays"];
+
+function getNextDueDate(rule: string, from: Date): Date | null {
+  if (!VALID_RECURRING_RULES.includes(rule)) {
+    return null;
+  }
+  
   const next = new Date(from);
   if (rule === "daily") {
     next.setDate(next.getDate() + 1);
@@ -93,28 +99,32 @@ export async function PATCH(
     newLevel = getLevel(updatedStats.totalXP);
     if (newLevel > oldLevel) levelUp = true;
 
-    // Recurring: klonuj zadanie z nową datą
+    // Recurring: klonuj zadanie z nową datą (w transakcji dla atomowości)
     if (task.recurringRule && !task.parentTaskId) {
       const nextDue = getNextDueDate(task.recurringRule, now);
-      await db.task.create({
-        data: {
-          userId,
-          title: task.title,
-          priority: task.priority,
-          tags: task.tags,
-          recurringRule: task.recurringRule,
-          dueDate: nextDue,
-          xpValue: task.xpValue,
-          subtasks: task.subtasks.length ? {
-            create: task.subtasks.map((s: { title: string; estimatedMinutes: number | null }, i: number) => ({
+      if (nextDue) {
+        await db.$transaction(async (tx) => {
+          await tx.task.create({
+            data: {
               userId,
-              title: s.title,
-              estimatedMinutes: s.estimatedMinutes,
-              order: i,
-            })),
-          } : undefined,
-        },
-      });
+              title: task.title,
+              priority: task.priority,
+              tags: task.tags,
+              recurringRule: task.recurringRule,
+              dueDate: nextDue,
+              xpValue: task.xpValue,
+              subtasks: task.subtasks.length ? {
+                create: task.subtasks.map((s: { title: string; estimatedMinutes: number | null }, i: number) => ({
+                  userId,
+                  title: s.title,
+                  estimatedMinutes: s.estimatedMinutes,
+                  order: i,
+                })),
+              } : undefined,
+            },
+          });
+        });
+      }
     }
   }
 
