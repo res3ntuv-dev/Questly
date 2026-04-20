@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
 
     return Response.json(entry);
   } catch (error) {
-    logger.apiError("/api/distraction", error, authResult.userId);
+    logger.apiError("/api/distraction", error);
     return Response.json({ error: "Database error" }, { status: 500 });
   }
 }
@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
 
     return Response.json({ entries, stats });
   } catch (error) {
-    logger.apiError("/api/distraction", error, authResult.userId);
+    logger.apiError("/api/distraction", error);
     return Response.json({ entries: [], stats: [] }, { status: 200 });
   }
 }
