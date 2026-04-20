@@ -50,6 +50,7 @@ export default function AppPage() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const hasCheckedOnboardingRef = useRef(false);
   const onboardingDismissedRef = useRef(false);
+  const checkinDismissedRef = useRef(false);
   const [showAddTask, setShowAddTask] = useState(false);
   const [showTimer, setShowTimer] = useState(false);
   const [showCheckin, setShowCheckin] = useState(false);
@@ -97,10 +98,10 @@ export default function AppPage() {
         setTimeout(() => setShowAddTask(true), 500);
       } else if (action === "crisis") {
         setTimeout(() => setShowCrisis(true), 500);
-      } else {
+      } else if (!checkinDismissedRef.current) {
         fetch("/api/user/checkin")
           .then((r) => r.json())
-          .then((d) => { if (!d.done) setTimeout(() => setShowCheckin(true), 800); });
+          .then((d) => { if (!d.done && !checkinDismissedRef.current) setTimeout(() => setShowCheckin(true), 800); });
       }
     }
   }, [status, router, taskActions, statsActions]);
@@ -331,8 +332,12 @@ export default function AppPage() {
 
       {showCheckin && (
         <DailyCheckin
-          onClose={() => setShowCheckin(false)}
+          onClose={() => {
+            checkinDismissedRef.current = true;
+            setShowCheckin(false);
+          }}
           onComplete={() => {
+            checkinDismissedRef.current = true;
             setShowCheckin(false);
             statsActions.fetchStats();
           }}
