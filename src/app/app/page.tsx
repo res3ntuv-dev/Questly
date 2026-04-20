@@ -49,6 +49,7 @@ export default function AppPage() {
   // UI State (modals, visibility)
   const [showOnboarding, setShowOnboarding] = useState(false);
   const hasCheckedOnboardingRef = useRef(false);
+  const onboardingDismissedRef = useRef(false);
   const [showAddTask, setShowAddTask] = useState(false);
   const [showTimer, setShowTimer] = useState(false);
   const [showCheckin, setShowCheckin] = useState(false);
@@ -83,11 +84,11 @@ export default function AppPage() {
       statsActions.fetchStats();
       statsActions.fetchFreezeStatus();
 
-      if (!hasCheckedOnboardingRef.current) {
+      if (!hasCheckedOnboardingRef.current && !onboardingDismissedRef.current) {
         hasCheckedOnboardingRef.current = true;
         fetch("/api/user/onboarding")
           .then((r) => r.json())
-          .then((d) => { if (!d.onboardingDone) setShowOnboarding(true); })
+          .then((d) => { if (!d.onboardingDone && !onboardingDismissedRef.current) setShowOnboarding(true); })
           .catch(console.error);
       }
 
@@ -359,7 +360,10 @@ export default function AppPage() {
       {showOnboarding && (
         <OnboardingWizard
           userName={session?.user?.name?.split(" ")[0] || "Przyjacielu"}
-          onComplete={() => setShowOnboarding(false)}
+          onComplete={() => {
+            onboardingDismissedRef.current = true;
+            setShowOnboarding(false);
+          }}
         />
       )}
 

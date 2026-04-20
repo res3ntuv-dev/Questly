@@ -63,12 +63,12 @@ export function OnboardingWizard({ userName, onComplete }: Props) {
     try {
       const res = await fetch("/api/user/onboarding", { method: "POST" });
       if (!res.ok) throw new Error("Failed to save onboarding state");
-      setTimeout(() => onComplete(taskInput.trim() || undefined), 400);
     } catch (err) {
       console.error("Onboarding save failed:", err);
-      setExiting(false);
-      setIsSubmitting(false);
+      // Still close modal even if API fails - don't block the user
     }
+    // Always close modal and call onComplete
+    setTimeout(() => onComplete(taskInput.trim() || undefined), 400);
   }
 
   return (
@@ -174,7 +174,7 @@ export function OnboardingWizard({ userName, onComplete }: Props) {
                 </button>
               )}
               <button
-                onClick={next}
+                onClick={isLast ? finish : next}
                 disabled={isSubmitting || (isLast && !taskInput.trim() && false)}
                 className="flex items-center gap-2 font-black px-5 py-2 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{
