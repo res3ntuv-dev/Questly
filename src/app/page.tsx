@@ -836,7 +836,6 @@ export default function Home() {
           </div>
           <div style={{ borderTop: "2px solid #e0e0e0", color: "#888" }} className="mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm font-medium">
             <p>© 2026 Questly. Zbudowane z 🧠 przez kogoś kto też ma ADHD.</p>
-            <p>Stack: Next.js · Prisma · Groq AI · Railway</p>
           </div>
         </div>
       </footer>
