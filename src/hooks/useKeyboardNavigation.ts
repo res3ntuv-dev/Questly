@@ -42,8 +42,8 @@ export function useKeyboardNavigation(
 }
 
 export function useFocusManagement(
-  triggerRef: React.RefObject<HTMLElement>,
-  contentRef: React.RefObject<HTMLElement>
+  triggerRef: React.RefObject<HTMLElement | null>,
+  contentRef: React.RefObject<HTMLElement | null>
 ) {
   const trapFocus = useCallback(() => {
     if (!contentRef.current) return;
