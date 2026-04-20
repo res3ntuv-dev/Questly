@@ -42,6 +42,7 @@ export default function AdminPage() {
   const [sort, setSort] = useState<"createdAt" | "totalXP" | "tasksCompleted">("createdAt");
   const [deleting, setDeleting] = useState<string | null>(null);
   const [upgrading, setUpgrading] = useState<string | null>(null);
+  const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
 
   async function deleteUser(id: string, name: string) {
     if (!confirm(`Na pewno usunąć użytkownika ${name}?\n\nTa operacja jest nieodwracalna!`)) return;
@@ -77,6 +78,13 @@ export default function AdminPage() {
       setUpgrading(null);
     }
   }
+
+  useEffect(() => {
+    fetch("/api/pro-waitlist")
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (d?.count !== undefined) setWaitlistCount(d.count); })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (status === "loading") return;
@@ -123,15 +131,6 @@ export default function AdminPage() {
       </div>
     </div>
   );
-
-  const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    fetch("/api/pro-waitlist")
-      .then(r => r.ok ? r.json() : null)
-      .then(d => { if (d?.count !== undefined) setWaitlistCount(d.count); })
-      .catch(() => {});
-  }, []);
 
   const navItems = [
     { label: "Statystyki", href: "/admin", icon: TrendingUp, active: true },
