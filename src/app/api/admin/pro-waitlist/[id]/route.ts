@@ -20,8 +20,11 @@ export async function DELETE(
   try {
     await db.proWaitlist.delete({ where: { id } });
     return Response.json({ ok: true });
-  } catch (error) {
-    console.error("Delete waitlist entry error:", error);
+  } catch (e: any) {
+    if (e?.code === 'P2021') {
+      return Response.json({ error: "Table does not exist" }, { status: 503 });
+    }
+    console.error("Delete waitlist entry error:", e);
     return Response.json({ error: "Failed to delete" }, { status: 500 });
   }
 }

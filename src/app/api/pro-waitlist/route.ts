@@ -27,10 +27,22 @@ export async function POST(req: NextRequest) {
     const { email } = result.data;
     const normalizedEmail = email.toLowerCase().trim();
 
-    // Check if email already exists
-    const existing = await db.proWaitlist.findUnique({
-      where: { email: normalizedEmail },
-    });
+    // Check if email already exists (handle missing table gracefully)
+    let existing = null;
+    try {
+      existing = await db.proWaitlist.findUnique({
+        where: { email: normalizedEmail },
+      });
+    } catch (e: any) {
+      if (e?.code === 'P2021') {
+        // Table doesn't exist - return friendly error
+        return Response.json(
+          { error: "Waitlist jest tymczasowo niedostępny. Spróbuj później." },
+          { status: 503 }
+        );
+      }
+      throw e;
+    }
 
     if (existing) {
       return Response.json(
@@ -39,10 +51,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Create new entry
-    await db.proWaitlist.create({
-      data: { email: normalizedEmail },
-    });
+    // Create new entry (handle missing table gracefully)
+    try {
+      await db.proWaitlist.create({
+        data: { email: normalizedEmail },
+      });
+    } catch (e: any) {
+      if (e?.code === 'P2021') {
+        return Response.json(
+          { error: "Waitlist jest tymczasowo niedostępny. Spróbuj później." },
+          { status: 503 }
+        );
+      }
+      throw e;
+    }
 
     return Response.json(
       { message: "Zapisano! Powiadomimy Cię gdy PRO będzie dostępne." },
@@ -65,8 +87,15 @@ export async function GET(req: NextRequest) {
 
     // Public endpoint - just return count
     if (!isAdminUser) {
-      const count = await db.proWaitlist.count();
-      return Response.json({ count });
+      try {
+        const count = await db.proWaitlist.count();
+        return Response.json({ count });
+      } catch (e: any) {
+        if (e?.code === 'P2021') {
+          return Response.json({ count: 0 }); // Return 0 if table doesn't exist
+        }
+        throw e;
+      }
     }
 
     // Admin endpoint - return full list with pagination
@@ -75,14 +104,26 @@ export async function GET(req: NextRequest) {
     const limit = parseInt(searchParams.get("limit") || "50");
     const skip = (page - 1) * limit;
 
-    const [entries, total] = await Promise.all([
-      db.proWaitlist.findMany({
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
-      }),
-      db.proWaitlist.count(),
-    ]);
+    let entries: any[] = [];
+    let total = 0;
+    try {
+      [entries, total] = await Promise.all([
+        db.proWaitlist.findMany({
+          orderBy: { createdAt: "desc" },
+          skip,
+          take: limit,
+        }),
+        db.proWaitlist.count(),
+      ]);
+    } catch (e: any) {
+      if (e?.code === 'P2021') {
+        // Table doesn't exist - return empty results
+        entries = [];
+        total = 0;
+      } else {
+        throw e;
+      }
+    }
 
     return Response.json({
       entries,
