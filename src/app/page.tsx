@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Brain, Zap, Trophy, Timer, AlertCircle, CheckCircle2, ArrowRight, Sparkles, ChevronDown } from "lucide-react";
+import { Brain, Zap, Trophy, Timer, AlertCircle, CheckCircle2, ArrowRight, Sparkles, ChevronDown, Mail } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 
@@ -84,6 +84,114 @@ function useScrollReveal() {
     return () => obs.disconnect();
   }, []);
   return { ref, visible };
+}
+
+// PRO Waitlist Component
+function ProWaitlistCard() {
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
+  const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetch("/api/pro-waitlist")
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (d?.count !== undefined) setWaitlistCount(d.count); })
+      .catch(() => {});
+  }, []);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!email.trim() || loading) return;
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/pro-waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setSubmitted(true);
+        if (data.alreadySubscribed) {
+          setError("Już jesteś na liście!");
+        }
+      } else {
+        setError(data.error || "Wystąpił błąd");
+      }
+    } catch {
+      setError("Błąd połączenia");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="nb-card p-8 relative" style={{ backgroundColor: "#FFE500" }}>
+      <div className="nb-badge mb-3" style={{ backgroundColor: "#000", color: "#FFE500" }}>⭐ Polecane</div>
+      <h3 className="text-2xl font-black mb-1">Pro</h3>
+      <p className="text-5xl font-black mb-1">19 zł</p>
+      <p className="font-medium mb-4" style={{ color: "#333" }}>miesięcznie</p>
+
+      {/* Coming Soon Badge */}
+      <div className="mb-4 px-3 py-2 rounded-lg font-bold text-sm text-center" style={{ backgroundColor: "#FF6B6B", color: "#fff", border: "2px solid #000" }}>
+        🔜 Coming Soon
+      </div>
+
+      <ul className="space-y-3 mb-6">
+        {["Nieograniczone zadania", "Pełny kontekst AI (pamięć)", "Tryb Kryzysowy bez limitu", "Analiza wzorców produktywności", "Wsparcie priorytetowe", "Wszystko z Free"].map((item) => (
+          <li key={item} className="flex items-center gap-2 font-bold text-sm">
+            <CheckCircle2 size={16} strokeWidth={2.5} style={{ flexShrink: 0 }} />
+            {item}
+          </li>
+        ))}
+      </ul>
+
+      {/* Email Signup Form */}
+      {submitted ? (
+        <div className="p-4 rounded-xl text-center" style={{ backgroundColor: "#B8FF57", border: "2px solid #000" }}>
+          <p className="font-black text-lg mb-1">✅ Zapisano!</p>
+          <p className="font-medium text-sm">Powiadomimy Cię gdy PRO będzie dostępne.</p>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Twój email..."
+            required
+            className="nb-input w-full"
+            disabled={loading}
+          />
+          {error && (
+            <p className="text-xs font-bold" style={{ color: "#FF6B6B" }}>{error}</p>
+          )}
+          <button
+            type="submit"
+            disabled={!email.trim() || loading}
+            className="nb-btn nb-btn-dark w-full justify-center"
+          >
+            {loading ? "Zapisywanie..." : (
+              <>
+                <Mail size={16} className="mr-2" />
+                Zapisz się na premierę
+              </>
+            )}
+          </button>
+        </form>
+      )}
+
+      {/* Waitlist count */}
+      {waitlistCount !== null && waitlistCount > 0 && (
+        <p className="text-center text-xs font-bold mt-3" style={{ color: "#555" }}>
+          {waitlistCount} {waitlistCount === 1 ? "osoba" : waitlistCount < 5 ? "osoby" : "osób"} przed Tobą
+        </p>
+      )}
+    </div>
+  );
 }
 
 const DEMO_STEPS = [
@@ -544,23 +652,7 @@ export default function Home() {
                 Zacznij za darmo
               </Link>
             </div>
-            <div className="nb-card p-8 relative" style={{ backgroundColor: "#FFE500" }}>
-              <div className="nb-badge mb-3" style={{ backgroundColor: "#000", color: "#FFE500" }}>⭐ Polecane</div>
-              <h3 className="text-2xl font-black mb-1">Pro</h3>
-              <p className="text-5xl font-black mb-1">19 zł</p>
-              <p className="font-medium mb-6" style={{ color: "#333" }}>miesięcznie</p>
-              <ul className="space-y-3 mb-8">
-                {["Nieograniczone zadania", "Pełny kontekst AI (pamięć)", "Tryb Kryzysowy bez limitu", "Analiza wzorców produktywności", "Wsparcie priorytetowe", "Wszystko z Free"].map((item) => (
-                  <li key={item} className="flex items-center gap-2 font-bold text-sm">
-                    <CheckCircle2 size={16} strokeWidth={2.5} style={{ flexShrink: 0 }} />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <Link href="/register" className="nb-btn nb-btn-dark w-full justify-center">
-                Zacznij Pro <ArrowRight size={18} />
-              </Link>
-            </div>
+            <ProWaitlistCard />
           </div>
         </div>
       </section>

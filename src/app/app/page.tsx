@@ -62,7 +62,11 @@ export default function AppPage() {
   const [showBodyDouble, setShowBodyDouble] = useState(false);
   const [showAIChat, setShowAIChat] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const [showReviewModal, setShowReviewModal] = useState(false);
+
+  // Redirect to submit-review when review button clicked
+  const handleReview = useCallback(() => {
+    router.push("/submit-review");
+  }, [router]);
 
   // Achievement/XP feedback state
   const [xpPop, setXpPop] = useState<number | null>(null);
@@ -255,7 +259,7 @@ export default function AppPage() {
         onDailyPlan={() => setShowDailyPlan(true)}
         onBodyDouble={() => setShowBodyDouble(true)}
         onAIChat={() => setShowAIChat(true)}
-        onReview={() => setShowReviewModal(true)}
+        onReview={handleReview}
         onShortcuts={() => setShowShortcuts(true)}
         timerActions={{
           setPreset: timerActions.setPreset,

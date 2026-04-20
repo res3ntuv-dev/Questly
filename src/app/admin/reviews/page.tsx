@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Trash2, X, TrendingUp, MessageSquare, Shield, Star, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Check, Trash2, X, TrendingUp, MessageSquare, Shield, Star, AlertCircle, CheckCircle2, Crown } from "lucide-react";
 
 type Review = {
   id: string;
@@ -47,9 +47,19 @@ export default function AdminReviewsPage() {
     setReviews((prev) => prev.filter((r) => r.id !== id));
   }
 
+  const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetch("/api/pro-waitlist")
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (d?.count !== undefined) setWaitlistCount(d.count); })
+      .catch(() => {});
+  }, []);
+
   const navItems = [
     { label: "Statystyki", href: "/admin", icon: TrendingUp, active: false },
     { label: "Opinie", href: "/admin/reviews", icon: MessageSquare, active: true, badge: reviews.filter(r => !r.approved).length },
+    { label: "Pro Waitlist", href: "/admin/pro-waitlist", icon: Crown, active: false, badge: waitlistCount },
   ];
 
   const pending = reviews.filter((r) => !r.approved);

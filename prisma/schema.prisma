@@ -342,3 +342,11 @@ model QueuedTask {
 
   @@index([userId, scheduledFor])
 }
+
+model ProWaitlist {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+}

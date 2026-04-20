@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { Loader2, Users, Zap, CheckCircle2, TrendingUp, Activity, Star, MessageSquare, Shield } from "lucide-react";
+import { Loader2, Users, Zap, CheckCircle2, TrendingUp, Activity, Star, MessageSquare, Shield, Crown, Trash2 } from "lucide-react";
 
 type Overview = {
   totalUsers: number;
@@ -40,6 +40,43 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<"createdAt" | "totalXP" | "tasksCompleted">("createdAt");
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [upgrading, setUpgrading] = useState<string | null>(null);
+
+  async function deleteUser(id: string, name: string) {
+    if (!confirm(`Na pewno usunąć użytkownika ${name}?\n\nTa operacja jest nieodwracalna!`)) return;
+    setDeleting(id);
+    try {
+      const res = await fetch(`/api/admin/users/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        setUsers(prev => prev.filter(u => u.id !== id));
+        setOverview(prev => prev ? { ...prev, totalUsers: prev.totalUsers - 1 } : null);
+      } else {
+        alert("Błąd usuwania użytkownika");
+      }
+    } catch {
+      alert("Błąd połączenia");
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  async function upgradeToPro(id: string) {
+    if (!confirm("Nadać użytkownikowi plan PRO?")) return;
+    setUpgrading(id);
+    try {
+      const res = await fetch(`/api/admin/users/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "PRO", status: "ACTIVE" }),
+      });
+      if (!res.ok) alert("Błąd aktualizacji");
+    } catch {
+      alert("Błąd połączenia");
+    } finally {
+      setUpgrading(null);
+    }
+  }
 
   useEffect(() => {
     if (status === "loading") return;
@@ -87,9 +124,19 @@ export default function AdminPage() {
     </div>
   );
 
+  const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetch("/api/pro-waitlist")
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (d?.count !== undefined) setWaitlistCount(d.count); })
+      .catch(() => {});
+  }, []);
+
   const navItems = [
     { label: "Statystyki", href: "/admin", icon: TrendingUp, active: true },
     { label: "Opinie", href: "/admin/reviews", icon: MessageSquare, active: false, badge: reviewStats?.pending },
+    { label: "Pro Waitlist", href: "/admin/pro-waitlist", icon: Crown, active: false, badge: waitlistCount },
   ];
 
   const filtered = users
@@ -230,7 +277,7 @@ export default function AdminPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ borderBottom: "2px solid #000" }}>
-                  {["Użytkownik", "Email", "XP", "Streak", "Zadania", "Ostatnia aktywność", "Dołączył"].map((h) => (
+                  {["Użytkownik", "Email", "XP", "Streak", "Zadania", "Ostatnia aktywność", "Dołączył", "Akcje"].map((h) => (
                     <th key={h} className="text-left py-2 pr-4 font-black text-xs" style={{ color: "#555" }}>{h}</th>
                   ))}
                 </tr>
@@ -252,8 +299,30 @@ export default function AdminPage() {
                         ? new Date(u.lastActive).toLocaleDateString("pl-PL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
                         : "—"}
                     </td>
-                    <td className="py-3 font-medium text-xs" style={{ color: "#888" }}>
+                    <td className="py-3 pr-4 font-medium text-xs" style={{ color: "#888" }}>
                       {new Date(u.createdAt).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric" })}
+                    </td>
+                    <td className="py-3">
+                      <div className="flex gap-1">
+                        <button
+                          onClick={() => upgradeToPro(u.id)}
+                          disabled={upgrading === u.id}
+                          className="nb-btn"
+                          style={{ padding: "4px 8px", fontSize: "0.7rem", backgroundColor: "#FFE500" }}
+                          title="Ustaw PRO"
+                        >
+                          {upgrading === u.id ? <Loader2 size={12} className="animate-spin" /> : <Crown size={12} />}
+                        </button>
+                        <button
+                          onClick={() => deleteUser(u.id, u.name)}
+                          disabled={deleting === u.id}
+                          className="nb-btn nb-btn-ghost"
+                          style={{ padding: "4px", color: "#FF6B6B" }}
+                          title="Usuń użytkownika"
+                        >
+                          {deleting === u.id ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
