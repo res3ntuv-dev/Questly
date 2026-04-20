@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
       emoji: emoji ?? "✅",
       color: color ?? "#FFE500",
     },
-    include: { logs: [] },
+    include: { logs: true },
   });
 
   return Response.json(habit, { status: 201 });
