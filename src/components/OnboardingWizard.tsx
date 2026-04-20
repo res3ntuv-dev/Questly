@@ -43,6 +43,7 @@ export function OnboardingWizard({ userName, onComplete }: Props) {
   const [step, setStep] = useState(0);
   const [taskInput, setTaskInput] = useState("");
   const [exiting, setExiting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const current = STEPS[step];
   const isLast = step === STEPS.length - 1;
@@ -56,16 +57,18 @@ export function OnboardingWizard({ userName, onComplete }: Props) {
   }
 
   async function finish() {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     setExiting(true);
     try {
       const res = await fetch("/api/user/onboarding", { method: "POST" });
       if (!res.ok) throw new Error("Failed to save onboarding state");
+      setTimeout(() => onComplete(taskInput.trim() || undefined), 400);
     } catch (err) {
       console.error("Onboarding save failed:", err);
       setExiting(false);
-      return;
+      setIsSubmitting(false);
     }
-    setTimeout(() => onComplete(taskInput.trim() || undefined), 400);
   }
 
   return (
@@ -163,7 +166,8 @@ export function OnboardingWizard({ userName, onComplete }: Props) {
               {isLast && (
                 <button
                   onClick={finish}
-                  className="font-black text-sm px-4 py-2 rounded-lg"
+                  disabled={isSubmitting}
+                  className="font-black text-sm px-4 py-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{ border: "2px solid #ccc", color: "#888", background: "none" }}
                 >
                   Pomiń
@@ -171,13 +175,13 @@ export function OnboardingWizard({ userName, onComplete }: Props) {
               )}
               <button
                 onClick={next}
-                disabled={isLast && !taskInput.trim() && false}
-                className="flex items-center gap-2 font-black px-5 py-2 rounded-xl"
+                disabled={isSubmitting || (isLast && !taskInput.trim() && false)}
+                className="flex items-center gap-2 font-black px-5 py-2 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{
                   backgroundColor: "#000",
                   color: "#FFE500",
                   border: "2px solid #000",
-                  boxShadow: "3px 3px 0 #555",
+                  boxShadow: isSubmitting ? "none" : "3px 3px 0 #555",
                 }}
               >
                 {isLast ? "Zaczynamy!" : "Dalej"}
