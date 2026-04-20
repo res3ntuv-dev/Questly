@@ -9,6 +9,23 @@ export async function GET() {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    // Ensure user exists in database (handles OAuth users that may not be synced)
+    const existingUser = await db.user.findUnique({
+      where: { id: session.user.id },
+      select: { id: true },
+    });
+
+    if (!existingUser) {
+      // Create user if they don't exist (e.g., OAuth session but no DB record)
+      await db.user.create({
+        data: {
+          id: session.user.id,
+          email: session.user.email || `${session.user.id}@placeholder.com`,
+          name: session.user.name || "Użytkownik",
+        },
+      });
+    }
+
     const stats = await db.userStats.upsert({
       where: { userId: session.user.id },
       create: { userId: session.user.id },
