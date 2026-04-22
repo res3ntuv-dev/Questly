@@ -23,7 +23,7 @@ export function KofiBanner({ variant = "inline", message }: KofiBannerProps) {
         <div className="flex flex-col gap-2">
           {/* $5 Premium - Unlimited */}
           <a
-            href={`${KOFI_URL}/membership?ref=questly-premium`}
+            href={`${KOFI_URL}/tiers?ref=questly-premium`}
             target="_blank"
             rel="noopener noreferrer"
             className="nb-btn nb-btn-primary flex items-center justify-center gap-2"
@@ -34,7 +34,7 @@ export function KofiBanner({ variant = "inline", message }: KofiBannerProps) {
           </a>
           {/* $2 Basic - Increased limits */}
           <a
-            href={`${KOFI_URL}/membership?ref=questly-basic`}
+            href={`${KOFI_URL}/tiers?ref=questly-basic`}
             target="_blank"
             rel="noopener noreferrer"
             className="nb-btn nb-btn-ghost flex items-center justify-center gap-2"

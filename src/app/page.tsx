@@ -594,7 +594,7 @@ export default function Home() {
                 ))}
               </ul>
               <a
-                href={`${process.env.NEXT_PUBLIC_KOFI_URL ?? "https://ko-fi.com"}/membership?ref=questly-basic-landing`}
+                href={`${process.env.NEXT_PUBLIC_KOFI_URL ?? "https://ko-fi.com"}/tiers?ref=questly-basic-landing`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="nb-btn nb-btn-dark w-full justify-center"
@@ -618,7 +618,7 @@ export default function Home() {
                 ))}
               </ul>
               <a
-                href={`${process.env.NEXT_PUBLIC_KOFI_URL ?? "https://ko-fi.com"}/membership?ref=questly-premium-landing`}
+                href={`${process.env.NEXT_PUBLIC_KOFI_URL ?? "https://ko-fi.com"}/tiers?ref=questly-premium-landing`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="nb-btn nb-btn-dark w-full justify-center"
