@@ -95,7 +95,9 @@ export async function middleware(req: NextRequest) {
 
   // Add security headers
   const response = NextResponse.next();
-  response.headers.set("X-Request-ID", crypto.randomUUID());
+  // Edge-compatible request ID (crypto.randomUUID not available in Edge Runtime)
+  const requestId = `${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 11)}`;
+  response.headers.set("X-Request-ID", requestId);
 
   return response;
 }

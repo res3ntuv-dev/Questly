@@ -1,5 +1,3 @@
-import { redis } from "@/lib/redis";
-
 // In-memory fallback when Redis is unavailable
 const fallbackMap = new Map<string, { count: number; resetTime: number }>();
 
@@ -32,11 +30,19 @@ function fallbackRateLimit(
   return { ok: true, retryAfterMs: 0 };
 }
 
+// Dynamic import of Redis to avoid bundling Node.js modules in Edge Runtime
+async function getRedis() {
+  if (typeof process === "undefined") return null;
+  const { redis } = await import("@/lib/redis");
+  return redis;
+}
+
 export async function rateLimit(
   key: string,
   limit: number,
   windowMs: number
 ): Promise<{ ok: boolean; retryAfterMs: number }> {
+  const redis = await getRedis();
   if (!redis) return fallbackRateLimit(key, limit, windowMs);
 
   try {
