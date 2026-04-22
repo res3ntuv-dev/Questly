@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Brain, Zap, Trophy, Timer, AlertCircle, CheckCircle2, ArrowRight, Sparkles, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
+import { useLanguage } from "@/lib/language-context";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 const TESTIMONIAL_COLORS = ["#FFE500", "#B8FF57", "#00D4FF", "#FF6B6B", "#FFE500", "#B8FF57"];
 
@@ -16,61 +18,16 @@ type Review = {
   stars: number;
 };
 
-const FALLBACK_REVIEWS: Review[] = [
-  {
-    id: "demo-1",
-    name: "Kasia",
-    age: "22",
-    tag: "studentka ADHD",
-    text: "W końcu mogę zacząć zadania bez paraliżu. Questly rozbija wszystko na tak małe kroki, że nie czuję lęku.",
-    stars: 5,
-  },
-  {
-    id: "demo-2",
-    name: "Michał",
-    age: "28",
-    tag: "programista",
-    text: "Tryb Kryzysowy uratował mi życie wiele razy. Gdy wszystko się wali, w 30 sekund mam plan działania.",
-    stars: 5,
-  },
-  {
-    id: "demo-3",
-    name: "Ania",
-    age: "19",
-    tag: "liceum",
-    text: "Gamifikacja naprawdę działa! Streak motywuje mnie bardziej niż cokolwiek innego. Nie chcę przerwać passy.",
-    stars: 5,
-  },
+const FALLBACK_REVIEWS_PL: Review[] = [
+  { id: "demo-1", name: "Kasia", age: "22", tag: "studentka ADHD", text: "W końcu mogę zacząć zadania bez paraliżu. Questly rozbija wszystko na tak małe kroki, że nie czuję lęku.", stars: 5 },
+  { id: "demo-2", name: "Michał", age: "28", tag: "programista", text: "Tryb Kryzysowy uratował mi życie wiele razy. Gdy wszystko się wali, w 30 sekund mam plan działania.", stars: 5 },
+  { id: "demo-3", name: "Ania", age: "19", tag: "liceum", text: "Gamifikacja naprawdę działa! Streak motywuje mnie bardziej niż cokolwiek innego. Nie chcę przerwać passy.", stars: 5 },
 ];
 
-const steps = [
-  { n: "1", title: "Wpisujesz zadanie", desc: "Dowolne — esej, projekt, e-mail. Nie musisz wiedzieć jak to zrobić.", color: "#FFE500" },
-  { n: "2", title: "AI rozbija na kroki", desc: "W 3 sekundy dostajesz 3-6 małych kroków po 10-25 minut każdy.", color: "#00D4FF" },
-  { n: "3", title: "Robisz JEDEN krok", desc: "Widzisz tylko jeden. Reszta znika. Klikasz Zrobione i dostajesz XP.", color: "#B8FF57" },
-  { n: "4", title: "Budujesz streak", desc: "Każdy dzień z zadaniem to +1 do passy. Poziomy, odznaki, confetti.", color: "#FF6B6B" },
-];
-
-const faqs = [
-  {
-    q: "Czy muszę mieć zdiagnozowane ADHD?",
-    a: "Nie. Questly działa dla każdego kto ma problem z prokrastynacją, paraliżem decyzyjnym lub zaczynaniem zadań. ADHD czy nie — jeśli długie listy nie działają, to jesteś w domu.",
-  },
-  {
-    q: "Czym różni się od Todoist / Notion?",
-    a: "Todoist pokazuje Ci 50 zadań naraz. Questly pokazuje jedno. Nie budujesz systemu — po prostu robisz następny krok. AI dekompozycja + gamifikacja to funkcje zaprojektowane specjalnie pod ADHD mózg.",
-  },
-  {
-    q: "Ile kosztuje?",
-    a: "Free forever: 5 zadań, 3x AI dziennie. Membership $2/mies: 25 zadań, 20x AI dziennie. Membership $5/mies: nielimitowane zadania i AI. Możesz też zrobić jednorazową wpłatę by wesprzeć projekt.",
-  },
-  {
-    q: "Czy działa na telefonie?",
-    a: "Tak — pełne PWA. Dodaj do ekranu głównego i działa jak natywna aplikacja, offline też.",
-  },
-  {
-    q: "Co to jest Tryb Kryzysowy?",
-    a: "Gdy wszystko się wali i nie wiesz od czego zacząć — klikasz 🚨, odpowiadasz na 3 pytania (co blokuje, ile czasu masz, co musi być zrobione) i w 5 sekund dostajesz konkretny plan awaryjny.",
-  },
+const FALLBACK_REVIEWS_EN: Review[] = [
+  { id: "demo-1", name: "Kate", age: "22", tag: "ADHD student", text: "I can finally start tasks without paralysis. Questly breaks everything into such small steps that I don't feel anxiety.", stars: 5 },
+  { id: "demo-2", name: "Michael", age: "28", tag: "developer", text: "Crisis Mode saved my life many times. When everything falls apart, I have an action plan in 30 seconds.", stars: 5 },
+  { id: "demo-3", name: "Anna", age: "19", tag: "high school", text: "Gamification really works! Streak motivates me more than anything else. I don't want to break the chain.", stars: 5 },
 ];
 
 function useScrollReveal() {
@@ -95,7 +52,10 @@ const DEMO_STEPS = [
 
 export default function Home() {
   const { status } = useSession();
+  const { t, lang } = useLanguage();
+  const getText = (key: string): string => t(key) as string;
 
+  const FALLBACK_REVIEWS = lang === "pl" ? FALLBACK_REVIEWS_PL : FALLBACK_REVIEWS_EN;
   const [reviews, setReviews] = useState<Review[]>(FALLBACK_REVIEWS);
   const [reviewsLoaded, setReviewsLoaded] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -139,6 +99,95 @@ export default function Home() {
 
   const current = DEMO_STEPS[demoStep];
 
+  // Fallback arrays for static rendering when translations aren't ready
+  const stepsFallback = lang === "pl" ? [
+    { n: "1", title: "Wpisujesz zadanie", desc: "Dowolne — esej, projekt, e-mail. Nie musisz wiedzieć jak to zrobić.", color: "#FFE500" },
+    { n: "2", title: "AI rozbija na kroki", desc: "W 3 sekundy dostajesz 3-6 małych kroków po 10-25 minut każdy.", color: "#00D4FF" },
+    { n: "3", title: "Robisz JEDEN krok", desc: "Widzisz tylko jeden. Reszta znika. Klikasz Zrobione i dostajesz XP.", color: "#B8FF57" },
+    { n: "4", title: "Budujesz streak", desc: "Każdy dzień z zadaniem to +1 do passy. Poziomy, odznaki, confetti.", color: "#FF6B6B" },
+  ] : [
+    { n: "1", title: "You enter a task", desc: "Any — essay, project, email. You don't need to know how to do it.", color: "#FFE500" },
+    { n: "2", title: "AI breaks it down", desc: "In 3 seconds you get 3-6 small steps, 10-25 minutes each.", color: "#00D4FF" },
+    { n: "3", title: "Do ONE step", desc: "You see only one. The rest disappears. Click Done and get XP.", color: "#B8FF57" },
+    { n: "4", title: "Build your streak", desc: "Each day with a task is +1 to your streak. Levels, badges, confetti.", color: "#FF6B6B" },
+  ];
+
+  const comparisonWithoutFallback = lang === "pl" ? [
+    "Otwierasz Todoist → widzisz 47 zadań → zamykasz",
+    "Spędzasz 2h organizując zamiast robić",
+    "\"Zrobię jutro\" od 3 tygodni",
+    "Sesja + projekt + email + telefon naraz",
+    "Zero nagrody za małe kroki → brak motywacji",
+  ] : [
+    "Open Todoist → see 47 tasks → close it",
+    "Spend 2h organizing instead of doing",
+    "\"I'll do it tomorrow\" for 3 weeks",
+    "Session + project + email + phone at once",
+    "Zero reward for small steps → no motivation",
+  ];
+
+  const comparisonWithFallback = lang === "pl" ? [
+    "Widzisz JEDEN krok. Robisz go. Koniec.",
+    "AI rozbija zadanie w 3 sekundy",
+    "Tryb Kryzysowy gdy freeze — plan gotowy",
+    "Pomodoro timer z XP za fokus",
+    "Streak, poziomy, confetti — dopamina działa",
+  ] : [
+    "You see ONE step. Do it. Done.",
+    "AI breaks down tasks in 3 seconds",
+    "Crisis Mode when frozen — plan ready",
+    "Pomodoro timer with XP for focus",
+    "Streak, levels, confetti — dopamine works",
+  ];
+
+  const pricingFreeFallback = lang === "pl" ?
+    ["5 aktywnych zadań", "AI dekompozycja (3× dziennie)", "XP, streaki, poziomy", "Pomodoro timer", "Daily check-in"] :
+    ["5 active tasks", "AI decomposition (3× daily)", "XP, streaks, levels", "Pomodoro timer", "Daily check-in"];
+
+  const pricingBasicFallback = lang === "pl" ?
+    ["25 aktywnych zadań", "AI dekompozycja (20× dziennie)", "Wszystko z Free", "Anuluj kiedy chcesz"] :
+    ["25 active tasks", "AI decomposition (20× daily)", "Everything from Free", "Cancel anytime"];
+
+  const pricingPremiumFallback = lang === "pl" ?
+    ["Nielimitowane zadania", "Nielimitowane AI", "Wszystko z Free", "Anuluj kiedy chcesz"] :
+    ["Unlimited tasks", "Unlimited AI", "Everything from Free", "Cancel anytime"];
+
+  const demoExamplesFallback = lang === "pl" ?
+    ["Napisać raport do szefa", "Posprzątać mieszkanie", "Nauczyć się do egzaminu", "Zrobić zakupy"] :
+    ["Write report for boss", "Clean apartment", "Study for exam", "Do shopping"];
+
+  const featuresFallback = lang === "pl" ? [
+    { icon: "Brain", title: "Jeden Krok", desc: "Zero listy. Widzisz TYLKO jedno zadanie naraz.", color: "#FFE500" },
+    { icon: "Sparkles", title: "AI Dekompozycja", desc: "Groq AI rozbija zadanie na 3-6 kroków w 3 sekundy.", color: "#00D4FF" },
+    { icon: "Trophy", title: "XP i Poziomy", desc: "Zewnętrzna dopamina gdy brakuje wewnętrznej.", color: "#B8FF57" },
+    { icon: "Timer", title: "Pomodoro Timer", desc: "10/15/25/50 min z animacją kółka i dźwiękiem.", color: "#FF6B6B" },
+    { icon: "AlertCircle", title: "Tryb Kryzysowy", desc: "3 pytania → plan awaryjny na 2h od AI.", color: "#FFE500" },
+    { icon: "Zap", title: "Pamięć AI", desc: "AI pamięta Twoje projekty. Nie tłumaczysz od nowa.", color: "#00D4FF" },
+  ] : [
+    { icon: "Brain", title: "One Step", desc: "Zero lists. You see ONLY one task at a time.", color: "#FFE500" },
+    { icon: "Sparkles", title: "AI Decomposition", desc: "Groq AI breaks tasks into 3-6 steps in 3 seconds.", color: "#00D4FF" },
+    { icon: "Trophy", title: "XP & Levels", desc: "External dopamine when internal is missing.", color: "#B8FF57" },
+    { icon: "Timer", title: "Pomodoro Timer", desc: "10/15/25/50 min with circle animation and sound.", color: "#FF6B6B" },
+    { icon: "AlertCircle", title: "Crisis Mode", desc: "3 questions → AI emergency plan for 2h.", color: "#FFE500" },
+    { icon: "Zap", title: "AI Memory", desc: "AI remembers your projects. No need to explain again.", color: "#00D4FF" },
+  ];
+
+  const faqsFallback = (t("faq.items") as unknown as Array<{ q: string; a: string }>) || [];
+
+  const steps = (t("howItWorks.steps") as unknown as Array<{ n: string; title: string; desc: string; color: string }>) || stepsFallback;
+  const faqs = faqsFallback.length > 0 ? faqsFallback : [];
+  const features = (t("features.items") as unknown as Array<{ icon: string; title: string; desc: string; color: string }>) || featuresFallback;
+  const comparisonWithout = (t("comparison.without.items") as unknown as string[]) || comparisonWithoutFallback;
+  const comparisonWith = (t("comparison.with.items") as unknown as string[]) || comparisonWithFallback;
+  const pricingFreeFeatures = (t("pricing.free.features") as unknown as string[]) || pricingFreeFallback;
+  const pricingBasicFeatures = (t("pricing.basic.features") as unknown as string[]) || pricingBasicFallback;
+  const pricingPremiumFeatures = (t("pricing.premium.features") as unknown as string[]) || pricingPremiumFallback;
+  const demoExamples = (t("interactiveDemo.examples") as unknown as string[]) || demoExamplesFallback;
+
+  const iconMap: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number }>> = {
+    Brain, Zap, Trophy, Timer, AlertCircle, Sparkles
+  };
+
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>
       {/* NAV */}
@@ -154,19 +203,20 @@ export default function Home() {
             <span className="font-black text-xl">Questly</span>
           </div>
           <div className="flex items-center gap-3">
-            <Link href="#faq" className="hidden sm:block font-bold text-sm" style={{ color: "#555" }}>FAQ</Link>
-            <Link href="#cennik" className="hidden sm:block font-bold text-sm" style={{ color: "#555" }}>Cennik</Link>
+            <Link href="#faq" className="hidden sm:block font-bold text-sm" style={{ color: "#555" }}>{getText("nav.faq")}</Link>
+            <Link href="#cennik" className="hidden sm:block font-bold text-sm" style={{ color: "#555" }}>{getText("nav.pricing")}</Link>
+            <LanguageSwitcher variant="nav" />
             {status === "authenticated" ? (
               <Link href="/app" className="nb-btn nb-btn-primary" style={{ padding: "8px 20px", fontSize: "0.9rem" }}>
-                Do aplikacji
+                {getText("nav.toApp")}
               </Link>
             ) : (
               <>
                 <Link href="/login" className="nb-btn nb-btn-ghost" style={{ padding: "8px 20px", fontSize: "0.9rem" }}>
-                  Zaloguj
+                  {getText("nav.login")}
                 </Link>
                 <Link href="/register" className="nb-btn nb-btn-primary" style={{ padding: "8px 20px", fontSize: "0.9rem" }}>
-                  Zacznij za darmo
+                  {getText("nav.startFree")}
                 </Link>
               </>
             )}
@@ -186,38 +236,37 @@ export default function Home() {
             }}
           >
             <div className="nb-badge mb-6 inline-flex" style={{ backgroundColor: "#B8FF57" }}>
-              🧠 Zaprojektowane dla ADHD
+              {getText("hero.badge")}
             </div>
             <h1 className="text-5xl lg:text-6xl font-black leading-tight mb-6" style={{ letterSpacing: "-0.03em" }}>
-              Jeden krok.
+              {getText("hero.title1")}
               <br />
               <span
                 className="px-2"
                 style={{ backgroundColor: "#FFE500", border: "3px solid #000", display: "inline-block", transform: "rotate(-1.5deg)" }}
               >
-                Teraz.
+                {getText("hero.title2")}
               </span>
             </h1>
             <p className="text-xl font-medium mb-8" style={{ color: "#333", lineHeight: "1.7" }}>
-              Nie kolejna todo-lista. Narzędzie które rozumie jak działa ADHD
-              i walczy z tym <strong>razem z Tobą</strong>.
+              {getText("hero.subtitle").replace("**", "").replace("**", "")}
             </p>
             <div className="flex flex-wrap gap-4 mb-4">
               <Link href="/register" className="nb-btn nb-btn-primary text-lg" style={{ padding: "14px 32px" }}>
-                Zacznij za darmo <ArrowRight size={20} />
+                {getText("hero.ctaPrimary")} <ArrowRight size={20} />
               </Link>
               <Link href="#jak-dziala" className="nb-btn nb-btn-ghost text-lg" style={{ padding: "14px 32px" }}>
-                Jak to działa?
+                {getText("hero.ctaSecondary")}
               </Link>
             </div>
-            <p className="text-sm font-medium" style={{ color: "#555" }}>Bez karty kredytowej. Free forever.</p>
+            <p className="text-sm font-medium" style={{ color: "#555" }}>{getText("hero.noCreditCard")}</p>
 
             {/* Floating stats */}
             <div className="flex flex-wrap gap-3 mt-8">
               {[
-                { label: "+XP za każdy krok", bg: "#FFE500" },
-                { label: "AI w 3 sekundy", bg: "#B8FF57" },
-                { label: "Streak nie zginie", bg: "#00D4FF" },
+                { label: getText("hero.badgeXp"), bg: "#FFE500" },
+                { label: getText("hero.badgeAi"), bg: "#B8FF57" },
+                { label: getText("hero.badgeStreak"), bg: "#00D4FF" },
               ].map((s) => (
                 <div key={s.label} className="nb-badge" style={{ backgroundColor: s.bg, fontSize: "0.8rem" }}>
                   {s.label}
@@ -258,10 +307,10 @@ export default function Home() {
               >
                 <div className="flex items-center justify-between mb-3">
                   <span className="nb-badge" style={{ backgroundColor: "#00D4FF", fontSize: "0.75rem" }}>
-                    Krok {current.step} z {current.total}
+                    {getText("demoMockup.step")} {current.step} {lang === "pl" ? "z" : "of"} {current.total}
                   </span>
                   <span className="nb-badge" style={{ backgroundColor: "#B8FF57", fontSize: "0.75rem" }}>
-                    +{current.xp} XP
+                    +{current.xp} {getText("demoMockup.xp")}
                   </span>
                 </div>
 
@@ -290,10 +339,10 @@ export default function Home() {
                       transition: "transform 0.15s",
                     }}
                   >
-                    <CheckCircle2 size={16} /> Zrobione!
+                    <CheckCircle2 size={16} /> {getText("demoMockup.done")}
                   </button>
                   <button className="nb-btn nb-btn-ghost" style={{ padding: "10px", fontSize: "0.82rem" }}>
-                    Za trudne 🔨
+                    {getText("demoMockup.tooHard")}
                   </button>
                 </div>
               </div>
@@ -308,7 +357,7 @@ export default function Home() {
                     animation: "fadeIn 0.15s ease",
                   }}
                 >
-                  ✅ +{current.xp} XP!
+                  {getText("demoMockup.xpEarned").replace("{xp}", current.xp.toString())}
                 </div>
               )}
             </div>
@@ -336,17 +385,17 @@ export default function Home() {
       {/* SOCIAL PROOF BAR */}
       <div style={{ borderTop: "3px solid #000", borderBottom: "3px solid #000", backgroundColor: "#000" }} className="py-3">
         <div className="max-w-6xl mx-auto px-6 flex flex-wrap items-center justify-center gap-6 text-sm font-bold" style={{ color: "#FFE500" }}>
-          <span>🧠 Zaprojektowane dla ADHD</span>
+          <span>{getText("socialBar.designedForAdhd")}</span>
           <span style={{ color: "#555" }}>|</span>
-          <span>⚡ AI dekompozycja w 3 sekundy</span>
+          <span>{getText("socialBar.aiDecomposition")}</span>
           <span style={{ color: "#555" }}>|</span>
-          <span>🆓 Free forever plan</span>
+          <span>{getText("socialBar.freeForever")}</span>
           <span style={{ color: "#555" }}>|</span>
-          <span>📱 PWA — działa na telefonie</span>
+          <span>{getText("socialBar.pwa")}</span>
           {activeToday && activeToday > 2 && (
             <>
               <span style={{ color: "#555" }}>|</span>
-              <span>🟢 {activeToday} aktywnych dziś</span>
+              <span>{getText("socialBar.activeToday").replace("{count}", activeToday.toString())}</span>
             </>
           )}
         </div>
@@ -359,8 +408,8 @@ export default function Home() {
           className={`reveal ${stepsReveal.visible ? "visible" : ""}`}
         >
           <div className="text-center mb-12">
-            <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#00D4FF" }}>Jak to działa?</div>
-            <h2 className="text-4xl font-black">4 kroki do ogarnięcia chaosu</h2>
+            <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#00D4FF" }}>{getText("howItWorks.badge")}</div>
+            <h2 className="text-4xl font-black">{getText("howItWorks.title")}</h2>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {steps.map((s, i) => (
@@ -394,14 +443,8 @@ export default function Home() {
           <div className="grid md:grid-cols-2 gap-0 md:gap-8">
             {/* Problem */}
             <div className="nb-card p-8 mb-6 md:mb-0" style={{ backgroundColor: "#FF6B6B" }}>
-              <h3 className="text-2xl font-black mb-6">❌ Bez Questly</h3>
-              {[
-                "Otwierasz Todoist → widzisz 47 zadań → zamykasz",
-                "Spędzasz 2h organizując zamiast robić",
-                "\"Zrobię jutro\" od 3 tygodni",
-                "Sesja + projekt + email + telefon naraz",
-                "Zero nagrody za małe kroki → brak motywacji",
-              ].map((item) => (
+              <h3 className="text-2xl font-black mb-6">{getText("comparison.without.title")}</h3>
+              {comparisonWithout.map((item) => (
                 <div key={item} className="flex items-start gap-2 mb-3">
                   <span className="font-black mt-0.5 flex-shrink-0">×</span>
                   <p className="font-medium text-sm">{item}</p>
@@ -410,14 +453,8 @@ export default function Home() {
             </div>
             {/* Solution */}
             <div className="nb-card p-8" style={{ backgroundColor: "#B8FF57" }}>
-              <h3 className="text-2xl font-black mb-6">✅ Z Questly</h3>
-              {[
-                "Widzisz JEDEN krok. Robisz go. Koniec.",
-                "AI rozbija zadanie w 3 sekundy",
-                "Tryb Kryzysowy gdy freeze — plan gotowy",
-                "Pomodoro timer z XP za fokus",
-                "Streak, poziomy, confetti — dopamina działa",
-              ].map((item) => (
+              <h3 className="text-2xl font-black mb-6">{getText("comparison.with.title")}</h3>
+              {comparisonWith.map((item) => (
                 <div key={item} className="flex items-start gap-2 mb-3">
                   <CheckCircle2 size={16} strokeWidth={2.5} className="mt-0.5 flex-shrink-0" />
                   <p className="font-semibold text-sm">{item}</p>
@@ -432,17 +469,17 @@ export default function Home() {
       <section className="py-20 max-w-6xl mx-auto px-6">
         <div className="text-center mb-12">
           <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#FFE500" }}>
-            {reviewsLoaded && reviews.length > 0 ? "Co mówią użytkownicy" : "Przykładowe opinie"}
+            {reviewsLoaded && reviews.length > 0 ? getText("testimonials.badgeReal") : getText("testimonials.badgeDemo")}
           </div>
           <h2 className="text-4xl font-black">
-            {reviewsLoaded && reviews.length > 0 ? "Prawdziwe opinie" : "Jak to działa w praktyce"}
+            {reviewsLoaded && reviews.length > 0 ? getText("testimonials.titleReal") : getText("testimonials.titleDemo")}
           </h2>
           <p className="font-medium mt-2" style={{ color: "#555" }}>
-            {reviewsLoaded && reviews.length > 0 ? "Od osób które też miały ADHD i chaos" : "Opinie od naszych testujących"}
+            {reviewsLoaded && reviews.length > 0 ? getText("testimonials.subtitleReal") : getText("testimonials.subtitleDemo")}
           </p>
           {(!reviewsLoaded || reviews.length === 0) && (
             <p className="text-xs font-medium mt-2" style={{ color: "#888" }}>
-              (Zatwierdzone opinie użytkowników zastąpią te przykłady)
+              {getText("testimonials.note")}
             </p>
           )}
         </div>
@@ -478,44 +515,40 @@ export default function Home() {
       <section style={{ borderTop: "3px solid #000", backgroundColor: "#FFFEF0" }} className="py-20">
         <div className="max-w-6xl mx-auto px-6">
           <div className="text-center mb-12">
-            <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#B8FF57" }}>Funkcje</div>
-            <h2 className="text-4xl font-black">Wszystko czego potrzebuje ADHD mózg</h2>
+            <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#B8FF57" }}>{getText("features.badge")}</div>
+            <h2 className="text-4xl font-black">{getText("features.title")}</h2>
           </div>
           <div
             ref={featReveal.ref as React.RefObject<HTMLDivElement>}
             className={`reveal grid sm:grid-cols-2 lg:grid-cols-3 gap-4 ${featReveal.visible ? "visible" : ""}`}
           >
-            {[
-              { icon: Brain, title: "Jeden Krok", desc: "Zero listy. Widzisz TYLKO jedno zadanie naraz.", color: "#FFE500" },
-              { icon: Sparkles, title: "AI Dekompozycja", desc: "Groq AI rozbija zadanie na 3-6 kroków w 3 sekundy.", color: "#00D4FF" },
-              { icon: Trophy, title: "XP i Poziomy", desc: "Zewnętrzna dopamina gdy brakuje wewnętrznej.", color: "#B8FF57" },
-              { icon: Timer, title: "Pomodoro Timer", desc: "10/15/25/50 min z animacją kółka i dźwiękiem.", color: "#FF6B6B" },
-              { icon: AlertCircle, title: "Tryb Kryzysowy", desc: "3 pytania → plan awaryjny na 2h od AI.", color: "#FFE500" },
-              { icon: Zap, title: "Pamięć AI", desc: "AI pamięta Twoje projekty. Nie tłumaczysz od nowa.", color: "#00D4FF" },
-            ].map((f, i) => (
-              <div
-                key={f.title}
-                className="nb-card p-5 flex items-start gap-4"
-                style={{
-                  transitionDelay: `${i * 60}ms`,
-                  transition: "transform 0.2s ease, box-shadow 0.2s ease",
-                  cursor: "default",
-                }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.transform = "translate(-2px,-2px)"; (e.currentTarget as HTMLElement).style.boxShadow = "6px 6px 0px #000"; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = ""; (e.currentTarget as HTMLElement).style.boxShadow = ""; }}
-              >
+            {features.map((f, i) => {
+              const Icon = iconMap[f.icon];
+              return (
                 <div
-                  className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
-                  style={{ backgroundColor: f.color, border: "2px solid #000", boxShadow: "2px 2px 0px #000" }}
+                  key={f.title}
+                  className="nb-card p-5 flex items-start gap-4"
+                  style={{
+                    transitionDelay: `${i * 60}ms`,
+                    transition: "transform 0.2s ease, box-shadow 0.2s ease",
+                    cursor: "default",
+                  }}
+                  onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.transform = "translate(-2px,-2px)"; (e.currentTarget as HTMLElement).style.boxShadow = "6px 6px 0px #000"; }}
+                  onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = ""; (e.currentTarget as HTMLElement).style.boxShadow = ""; }}
                 >
-                  <f.icon size={20} strokeWidth={2.5} />
+                  <div
+                    className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
+                    style={{ backgroundColor: f.color, border: "2px solid #000", boxShadow: "2px 2px 0px #000" }}
+                  >
+                    {Icon && <Icon size={20} strokeWidth={2.5} />}
+                  </div>
+                  <div>
+                    <h3 className="font-black mb-1">{f.title}</h3>
+                    <p className="text-sm font-medium" style={{ color: "#555" }}>{f.desc}</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-black mb-1">{f.title}</h3>
-                  <p className="text-sm font-medium" style={{ color: "#555" }}>{f.desc}</p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -524,17 +557,17 @@ export default function Home() {
       <section id="cennik" style={{ borderTop: "3px solid #000", backgroundColor: "#FFFEF0" }} className="py-20">
         <div className="max-w-6xl mx-auto px-6">
           <div className="text-center mb-12">
-            <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#FF6B6B" }}>Cennik</div>
-            <h2 className="text-4xl font-black">Zacznij za darmo. Upgrade kiedy chcesz.</h2>
+            <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#FF6B6B" }}>{getText("pricing.badge")}</div>
+            <h2 className="text-4xl font-black">{getText("pricing.title")}</h2>
           </div>
           <div className="grid md:grid-cols-3 gap-6">
             {/* Free Tier */}
             <div className="nb-card p-8">
-              <h3 className="text-2xl font-black mb-1">Free</h3>
-              <p className="text-5xl font-black mb-1">0 zł</p>
-              <p className="font-medium mb-6" style={{ color: "#555" }}>na zawsze</p>
+              <h3 className="text-2xl font-black mb-1">{getText("pricing.free.name")}</h3>
+              <p className="text-5xl font-black mb-1">{getText("pricing.free.price")}</p>
+              <p className="font-medium mb-6" style={{ color: "#555" }}>{getText("pricing.free.period")}</p>
               <ul className="space-y-3 mb-8">
-                {["5 aktywnych zadań", "AI dekompozycja (3× dziennie)", "XP, streaki, poziomy", "Pomodoro timer", "Daily check-in"].map((item) => (
+                {pricingFreeFeatures.map((item) => (
                   <li key={item} className="flex items-center gap-2 font-medium text-sm">
                     <CheckCircle2 size={16} strokeWidth={2.5} style={{ color: "#B8FF57", flexShrink: 0 }} />
                     {item}
@@ -542,18 +575,18 @@ export default function Home() {
                 ))}
               </ul>
               <Link href="/register" className="nb-btn nb-btn-ghost w-full justify-center">
-                Zacznij za darmo
+                {getText("pricing.free.cta")}
               </Link>
             </div>
 
             {/* Basic Membership $2 */}
             <div className="nb-card p-8 relative" style={{ backgroundColor: "#00D4FF" }}>
-              <div className="nb-badge mb-3" style={{ backgroundColor: "#000", color: "#00D4FF" }}>⭐ Popularne</div>
-              <h3 className="text-2xl font-black mb-1">Membership</h3>
-              <p className="text-5xl font-black mb-1">$2</p>
-              <p className="font-medium mb-4" style={{ color: "#333" }}>miesięcznie</p>
+              <div className="nb-badge mb-3" style={{ backgroundColor: "#000", color: "#00D4FF" }}>{getText("pricing.basic.badge")}</div>
+              <h3 className="text-2xl font-black mb-1">{getText("pricing.basic.name")}</h3>
+              <p className="text-5xl font-black mb-1">{getText("pricing.basic.price")}</p>
+              <p className="font-medium mb-4" style={{ color: "#333" }}>{getText("pricing.basic.period")}</p>
               <ul className="space-y-3 mb-6">
-                {["25 aktywnych zadań", "AI dekompozycja (20× dziennie)", "Wszystko z Free", "Anuluj kiedy chcesz"].map((item) => (
+                {pricingBasicFeatures.map((item) => (
                   <li key={item} className="flex items-center gap-2 font-bold text-sm">
                     <CheckCircle2 size={16} strokeWidth={2.5} style={{ flexShrink: 0 }} />
                     {item}
@@ -566,18 +599,18 @@ export default function Home() {
                 rel="noopener noreferrer"
                 className="nb-btn nb-btn-dark w-full justify-center"
               >
-                Wybierz Basic
+                {getText("pricing.basic.cta")}
               </a>
             </div>
 
             {/* Premium Membership $5 */}
             <div className="nb-card p-8 relative" style={{ backgroundColor: "#FFE500" }}>
-              <div className="nb-badge mb-3" style={{ backgroundColor: "#FF5E5B", color: "#fff" }}>🔥 Unlimited</div>
-              <h3 className="text-2xl font-black mb-1">Membership</h3>
-              <p className="text-5xl font-black mb-1">$5</p>
-              <p className="font-medium mb-4" style={{ color: "#333" }}>miesięcznie</p>
+              <div className="nb-badge mb-3" style={{ backgroundColor: "#FF5E5B", color: "#fff" }}>{getText("pricing.premium.badge")}</div>
+              <h3 className="text-2xl font-black mb-1">{getText("pricing.premium.name")}</h3>
+              <p className="text-5xl font-black mb-1">{getText("pricing.premium.price")}</p>
+              <p className="font-medium mb-4" style={{ color: "#333" }}>{getText("pricing.premium.period")}</p>
               <ul className="space-y-3 mb-6">
-                {["Nielimitowane zadania", "Nielimitowane AI", "Wszystko z Free", "Anuluj kiedy chcesz"].map((item) => (
+                {pricingPremiumFeatures.map((item) => (
                   <li key={item} className="flex items-center gap-2 font-bold text-sm">
                     <CheckCircle2 size={16} strokeWidth={2.5} style={{ flexShrink: 0 }} />
                     {item}
@@ -590,7 +623,7 @@ export default function Home() {
                 rel="noopener noreferrer"
                 className="nb-btn nb-btn-dark w-full justify-center"
               >
-                Wybierz Unlimited
+                {getText("pricing.premium.cta")}
               </a>
             </div>
           </div>
@@ -598,7 +631,7 @@ export default function Home() {
           {/* One-time donation note */}
           <div className="mt-8 text-center">
             <p className="font-medium text-sm" style={{ color: "#555" }}>
-              Chcesz tylko wesprzeć projekt?{" "}
+              {getText("pricing.donation.text")}{" "}
               <a
                 href={`${process.env.NEXT_PUBLIC_KOFI_URL ?? "https://ko-fi.com"}?ref=questly-onetime-landing`}
                 target="_blank"
@@ -606,7 +639,7 @@ export default function Home() {
                 className="font-bold underline"
                 style={{ color: "#FF5E5B" }}
               >
-                Zrób jednorazową wpłatę
+                {getText("pricing.donation.link")}
               </a>
             </p>
           </div>
@@ -617,16 +650,16 @@ export default function Home() {
       <section id="demo" style={{ borderTop: "3px solid #000", backgroundColor: "#FFFEF0" }} className="py-20">
         <div className="max-w-2xl mx-auto px-6">
           <div className="text-center mb-10">
-            <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#B8FF57" }}>Wypróbuj teraz — bez konta</div>
-            <h2 className="text-4xl font-black mb-3">Wpisz zadanie, AI je rozbije</h2>
-            <p className="font-medium" style={{ color: "#555" }}>Przekonaj się jak działa dekompozycja ADHD w 3 sekundy.</p>
+            <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#B8FF57" }}>{getText("interactiveDemo.badge")}</div>
+            <h2 className="text-4xl font-black mb-3">{getText("interactiveDemo.title")}</h2>
+            <p className="font-medium" style={{ color: "#555" }}>{getText("interactiveDemo.subtitle")}</p>
           </div>
 
           <div className="nb-card p-6" style={{ backgroundColor: "#fff" }}>
             <div className="flex gap-3 mb-4">
               <input
                 className="nb-input flex-1"
-                placeholder="np. Napisać CV na jutro..."
+                placeholder={getText("interactiveDemo.placeholder")}
                 value={demoInput}
                 onChange={(e) => setDemoInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -645,7 +678,7 @@ export default function Home() {
                         if (d.error) setDemoError(d.error);
                         else setDemoResult(d.steps);
                       })
-                      .catch(() => { setDemoLoading(false); setDemoError("Błąd połączenia."); });
+                      .catch(() => { setDemoLoading(false); setDemoError(getText("interactiveDemo.error")); });
                   }
                 }}
                 maxLength={200}
@@ -670,10 +703,10 @@ export default function Home() {
                       if (d.error) setDemoError(d.error);
                       else setDemoResult(d.steps);
                     })
-                    .catch(() => { setDemoLoading(false); setDemoError("Błąd połączenia."); });
+                    .catch(() => { setDemoLoading(false); setDemoError(getText("interactiveDemo.error")); });
                 }}
               >
-                {demoLoading ? "⏳" : "✨ Rozbij"}
+                {demoLoading ? getText("interactiveDemo.buttonLoading") : getText("interactiveDemo.button")}
               </button>
             </div>
 
@@ -685,7 +718,7 @@ export default function Home() {
 
             {demoResult && (
               <div>
-                <p className="text-xs font-black mb-3" style={{ color: "#555", letterSpacing: "0.08em" }}>AI ROZBIŁ NA {demoResult.length} KROKÓW:</p>
+                <p className="text-xs font-black mb-3" style={{ color: "#555", letterSpacing: "0.08em" }}>{getText("interactiveDemo.resultTitle").replace("{count}", demoResult.length.toString())}</p>
                 <div className="space-y-2 mb-5">
                   {demoResult.map((step, i) => (
                     <div key={i} className="flex items-center gap-3 p-3 rounded-xl" style={{ backgroundColor: "#f8f8f0", border: "2px solid #000" }}>
@@ -698,9 +731,9 @@ export default function Home() {
                   ))}
                 </div>
                 <div className="text-center p-4 rounded-xl" style={{ backgroundColor: "#B8FF57", border: "2px solid #000" }}>
-                  <p className="font-black mb-2">Chcesz zapisać i śledzić postępy?</p>
+                  <p className="font-black mb-2">{getText("interactiveDemo.ctaTitle")}</p>
                   <a href="/register" className="nb-btn nb-btn-dark inline-flex" style={{ padding: "10px 24px" }}>
-                    Załóż darmowe konto →
+                    {getText("interactiveDemo.ctaButton")}
                   </a>
                 </div>
               </div>
@@ -708,7 +741,7 @@ export default function Home() {
 
             {!demoResult && !demoLoading && !demoError && (
               <div className="flex flex-wrap gap-2">
-                {["Napisać raport do szefa", "Posprzątać mieszkanie", "Nauczyć się do egzaminu", "Zrobić zakupy"].map((ex) => (
+                {demoExamples.map((ex) => (
                   <button
                     key={ex}
                     onClick={() => setDemoInput(ex)}
@@ -727,8 +760,8 @@ export default function Home() {
       {/* FAQ */}
       <section id="faq" style={{ borderTop: "3px solid #000" }} className="py-20 max-w-3xl mx-auto px-6">
         <div className="text-center mb-12">
-          <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#00D4FF" }}>FAQ</div>
-          <h2 className="text-4xl font-black">Pytania i odpowiedzi</h2>
+          <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#00D4FF" }}>{getText("faq.badge")}</div>
+          <h2 className="text-4xl font-black">{getText("faq.title")}</h2>
         </div>
         <div className="space-y-4">
           {faqs.map((faq, i) => (
@@ -753,18 +786,18 @@ export default function Home() {
       <section style={{ borderTop: "3px solid #000", backgroundColor: "#000" }} className="py-24">
         <div className="max-w-3xl mx-auto px-6 text-center">
           <h2 className="text-4xl lg:text-5xl font-black mb-4" style={{ color: "#FFE500" }}>
-            Jeden krok.<br />Zacznij teraz.
+            {getText("ctaFinal.title")}
           </h2>
           <p className="text-lg font-medium mb-8" style={{ color: "#aaa" }}>
-            Bez karty kredytowej. Bez zobowiązań. Bez 50 zadań na liście.
+            {getText("ctaFinal.subtitle")}
           </p>
           <Link href="/register" className="nb-btn nb-btn-primary text-xl" style={{ padding: "18px 48px" }}>
-            Zacznij za darmo <ArrowRight size={22} />
+            {getText("ctaFinal.button")} <ArrowRight size={22} />
           </Link>
           <p className="mt-4 text-sm font-medium" style={{ color: "#666" }}>
             {userCount && userCount > 5
-              ? <>Dołącz do <strong style={{ color: "#FFE500" }}>{userCount.toLocaleString("pl-PL")}+</strong> osób które ogarnęły ADHD chaos 🧠</>
-              : <>Dołącz do osób które ogarnęły ADHD chaos 🧠</>}
+              ? <>{getText("ctaFinal.socialProof").replace("{count}", userCount.toLocaleString(lang === "pl" ? "pl-PL" : "en-US"))}</>
+              : <>{getText("ctaFinal.socialProofShort")}</>}
           </p>
         </div>
       </section>
@@ -783,15 +816,15 @@ export default function Home() {
               <span className="font-black text-lg">Questly</span>
             </div>
             <div className="flex items-center gap-6 text-sm font-bold" style={{ color: "#555" }}>
-              <Link href="/login">Zaloguj</Link>
-              <Link href="/register">Rejestracja</Link>
-              <Link href="#faq">FAQ</Link>
-              <Link href="#cennik">Cennik</Link>
-              <Link href="/co-nowego">Co nowego</Link>
+              <Link href="/login">{getText("footer.login")}</Link>
+              <Link href="/register">{getText("footer.register")}</Link>
+              <Link href="#faq">{getText("footer.faq")}</Link>
+              <Link href="#cennik">{getText("footer.pricing")}</Link>
+              <Link href="/co-nowego">{getText("footer.changelog")}</Link>
             </div>
           </div>
           <div style={{ borderTop: "2px solid #e0e0e0", color: "#888" }} className="mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm font-medium">
-            <p>© 2026 Questly. Zbudowane z 🧠 przez kogoś kto też ma ADHD.</p>
+            <p>{getText("footer.copyright")}</p>
           </div>
         </div>
       </footer>

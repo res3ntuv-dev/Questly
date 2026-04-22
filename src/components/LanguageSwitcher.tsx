@@ -1,69 +1,71 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Globe } from "lucide-react";
+import { useLanguage } from "@/lib/language-context";
 
-const LANGUAGES = [
-  { id: "pl", name: "Polski", flag: "🇵🇱" },
-  { id: "en", name: "English", flag: "🇬🇧" },
-];
+export function LanguageSwitcher({ variant = "card" }: { variant?: "card" | "nav" | "compact" }) {
+  const { lang, setLang, t } = useLanguage();
 
-export function LanguageSwitcher() {
-  const [currentLang, setCurrentLang] = useState("pl");
-  const [mounted, setMounted] = useState(false);
+  const toggleLang = () => {
+    const newLang = lang === "pl" ? "en" : "pl";
+    setLang(newLang);
+  };
 
-  useEffect(() => {
-    setMounted(true);
-    const saved = localStorage.getItem("lang") || "pl";
-    setCurrentLang(saved);
-    document.documentElement.lang = saved;
-  }, []);
+  // Helper to safely get string translation
+  const getText = (key: string): string => t(key) as string;
 
-  function handleChange(lang: string) {
-    localStorage.setItem("lang", lang);
-    setCurrentLang(lang);
-    document.documentElement.lang = lang;
-    window.location.reload();
+  // Compact toggle for nav bar
+  if (variant === "nav" || variant === "compact") {
+    return (
+      <button
+        onClick={toggleLang}
+        className="font-black text-sm flex items-center gap-1 hover:opacity-70 transition-opacity"
+        style={{ color: variant === "nav" ? "#555" : "inherit" }}
+        title={getText("language.title")}
+      >
+        <span className="text-base">{lang === "pl" ? "🇵🇱" : "🇬🇧"}</span>
+        <span className="uppercase">{lang}</span>
+      </button>
+    );
   }
 
-  if (!mounted) return null;
-
-  const current = LANGUAGES.find((l) => l.id === currentLang) || LANGUAGES[0];
-
+  // Card variant for profile/settings page
   return (
     <div className="nb-card p-6 mb-6" style={{ backgroundColor: "#fff" }}>
-      <div className="flex items-center gap-2 mb-4">
-        <div
-          className="w-8 h-8 rounded-lg flex items-center justify-center"
-          style={{ backgroundColor: "#00D4FF", border: "2px solid #000", boxShadow: "2px 2px 0px #000" }}
-        >
-          <Globe size={16} strokeWidth={2.5} />
-        </div>
-        <h3 className="text-lg font-black">Język / Language</h3>
-      </div>
+      <h3 className="text-lg font-black mb-4">{getText("language.title")}</h3>
 
       <div className="flex gap-2">
-        {LANGUAGES.map((lang) => (
-          <button
-            key={lang.id}
-            onClick={() => handleChange(lang.id)}
-            className="flex-1 nb-btn"
-            style={{
-              padding: "12px 8px",
-              backgroundColor: currentLang === lang.id ? "#FFE500" : "#f0f0f0",
-              border: currentLang === lang.id ? "3px solid #000" : "2px solid #ccc",
-              boxShadow: currentLang === lang.id ? "3px 3px 0px #000" : "none",
-              transform: currentLang === lang.id ? "translate(-1px,-1px)" : "none",
-            }}
-          >
-            <span className="text-xl">{lang.flag}</span>
-            <span className="font-black block mt-1" style={{ fontSize: "0.85rem" }}>{lang.name}</span>
-          </button>
-        ))}
+        <button
+          onClick={() => setLang("pl")}
+          className="flex-1 nb-btn"
+          style={{
+            padding: "12px 8px",
+            backgroundColor: lang === "pl" ? "#FFE500" : "#f0f0f0",
+            border: lang === "pl" ? "3px solid #000" : "2px solid #ccc",
+            boxShadow: lang === "pl" ? "3px 3px 0px #000" : "none",
+            transform: lang === "pl" ? "translate(-1px,-1px)" : "none",
+          }}
+        >
+          <span className="text-xl">{getText("language.flagPl")}</span>
+          <span className="font-black block mt-1" style={{ fontSize: "0.85rem" }}>{getText("language.pl")}</span>
+        </button>
+        <button
+          onClick={() => setLang("en")}
+          className="flex-1 nb-btn"
+          style={{
+            padding: "12px 8px",
+            backgroundColor: lang === "en" ? "#FFE500" : "#f0f0f0",
+            border: lang === "en" ? "3px solid #000" : "2px solid #ccc",
+            boxShadow: lang === "en" ? "3px 3px 0px #000" : "none",
+            transform: lang === "en" ? "translate(-1px,-1px)" : "none",
+          }}
+        >
+          <span className="text-xl">{getText("language.flagEn")}</span>
+          <span className="font-black block mt-1" style={{ fontSize: "0.85rem" }}>{getText("language.en")}</span>
+        </button>
       </div>
 
       <p className="text-xs font-medium mt-3" style={{ color: "#666" }}>
-        Zmiana języka przeładuje stronę. Some content may remain in original language.
+        {getText("language.note")}
       </p>
     </div>
   );

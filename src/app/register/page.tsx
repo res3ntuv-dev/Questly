@@ -5,9 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Eye, EyeOff, ArrowRight, Loader2, CheckCircle2 } from "lucide-react";
+import { useLanguage } from "@/lib/language-context";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { t, lang } = useLanguage();
+  const getText = (key: string): string => t(key) as string;
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -21,7 +24,7 @@ export default function RegisterPage() {
     setError("");
 
     if (password.length < 8) {
-      setError("Hasło musi mieć co najmniej 8 znaków.");
+      setError(lang === "pl" ? "Hasło musi mieć co najmniej 8 znaków." : "Password must be at least 8 characters.");
       return;
     }
 
@@ -45,7 +48,7 @@ export default function RegisterPage() {
 
   const passwordStrength = password.length === 0 ? 0 : password.length < 8 ? 1 : password.length < 12 ? 2 : 3;
   const strengthColors = ["#f0f0f0", "#FF6B6B", "#FFE500", "#B8FF57"];
-  const strengthLabels = ["", "Za krótkie", "Średnie", "Silne"];
+  const strengthLabels = lang === "pl" ? ["", "Za krótkie", "Średnie", "Silne"] : ["", "Too short", "Medium", "Strong"];
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12" style={{ backgroundColor: "#FFFEF0" }}>
@@ -63,8 +66,8 @@ export default function RegisterPage() {
 
         {/* Card */}
         <div className="nb-card p-8" style={{ backgroundColor: "#fff" }}>
-          <h1 className="text-3xl font-black mb-2">Zacznij za darmo</h1>
-          <p className="font-medium mb-8" style={{ color: "#555" }}>Jeden krok na raz. Twój mózg ci podziękuje.</p>
+          <h1 className="text-3xl font-black mb-2">{getText("register.title")}</h1>
+          <p className="font-medium mb-8" style={{ color: "#555" }}>{getText("register.subtitle")}</p>
 
           {error && (
             <div
@@ -83,47 +86,47 @@ export default function RegisterPage() {
             style={{ backgroundColor: "#fff", border: "2px solid #000", padding: "12px", fontWeight: 700, gap: "10px" }}
           >
             <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-            Zarejestruj przez Google
+            {getText("register.google")}
           </button>
 
           <div className="flex items-center gap-3 mb-4">
             <div style={{ flex: 1, height: "2px", backgroundColor: "#e0e0e0" }} />
-            <span className="text-xs font-bold" style={{ color: "#aaa" }}>lub emailem</span>
+            <span className="text-xs font-bold" style={{ color: "#aaa" }}>{getText("register.orEmail")}</span>
             <div style={{ flex: 1, height: "2px", backgroundColor: "#e0e0e0" }} />
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block font-bold mb-2 text-sm">Imię (opcjonalne)</label>
+              <label className="block font-bold mb-2 text-sm">{getText("register.name")}</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Jan"
+                placeholder={getText("register.namePlaceholder")}
                 className="nb-input"
               />
             </div>
 
             <div>
-              <label className="block font-bold mb-2 text-sm">Email</label>
+              <label className="block font-bold mb-2 text-sm">{getText("register.email")}</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="ty@przyklad.pl"
+                placeholder={getText("register.emailPlaceholder")}
                 required
                 className="nb-input"
               />
             </div>
 
             <div>
-              <label className="block font-bold mb-2 text-sm">Hasło</label>
+              <label className="block font-bold mb-2 text-sm">{getText("register.password")}</label>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="min. 8 znaków"
+                  placeholder={getText("register.passwordPlaceholder")}
                   required
                   className="nb-input"
                   style={{ paddingRight: "48px" }}
@@ -168,14 +171,18 @@ export default function RegisterPage() {
               {loading ? (
                 <Loader2 size={20} className="animate-spin" />
               ) : (
-                <>Załóż konto <ArrowRight size={20} /></>
+                <>{getText("register.submit")} <ArrowRight size={20} /></>
               )}
             </button>
           </form>
 
           {/* Perks */}
           <div className="mt-6 pt-6" style={{ borderTop: "2px solid #eee" }}>
-            {["Bez karty kredytowej", "Free forever plan", "Anuluj kiedy chcesz"].map((perk) => (
+            {[
+              lang === "pl" ? "Bez karty kredytowej" : "No credit card required",
+              "Free forever plan",
+              lang === "pl" ? "Anuluj kiedy chcesz" : "Cancel anytime"
+            ].map((perk) => (
               <div key={perk} className="flex items-center gap-2 mb-2">
                 <CheckCircle2 size={16} strokeWidth={2.5} style={{ color: "#B8FF57", flexShrink: 0 }} />
                 <span className="text-sm font-medium" style={{ color: "#555" }}>{perk}</span>
@@ -185,9 +192,9 @@ export default function RegisterPage() {
         </div>
 
         <p className="text-center font-medium mt-6" style={{ color: "#555" }}>
-          Masz już konto?{" "}
+          {getText("register.hasAccount")}{" "}
           <Link href="/login" className="font-black underline" style={{ color: "#000" }}>
-            Zaloguj się
+            {getText("register.login")}
           </Link>
         </p>
       </div>
