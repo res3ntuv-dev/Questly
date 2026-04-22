@@ -4,13 +4,19 @@ import { redis } from "@/lib/redis";
 export const FREE_TASK_LIMIT = 5;
 export const FREE_AI_DAILY_LIMIT = 3;
 
-export const SUPPORTER_TASK_LIMIT = 15;
-export const SUPPORTER_AI_DAILY_LIMIT = 10;
+// $2 membership - increased limits
+export const SUPPORTER_BASIC_TASK_LIMIT = 25;
+export const SUPPORTER_BASIC_AI_DAILY_LIMIT = 20;
 
-export const SUPPORTER_MEMBERSHIP_TASK_LIMIT = 999;
-export const SUPPORTER_MEMBERSHIP_AI_DAILY_LIMIT = 999;
+// $5 membership - unlimited
+export const SUPPORTER_PREMIUM_TASK_LIMIT = Infinity;
+export const SUPPORTER_PREMIUM_AI_DAILY_LIMIT = Infinity;
 
-export type UserPlan = "FREE" | "PRO" | "FAMILY" | "SUPPORTER_ONE_TIME" | "SUPPORTER_MEMBERSHIP";
+// One-time donation - small boost as thank you
+export const SUPPORTER_ONE_TIME_TASK_LIMIT = 15;
+export const SUPPORTER_ONE_TIME_AI_DAILY_LIMIT = 10;
+
+export type UserPlan = "FREE" | "PRO" | "FAMILY" | "SUPPORTER_ONE_TIME" | "SUPPORTER_BASIC" | "SUPPORTER_PREMIUM";
 
 export async function getUserPlan(userId: string): Promise<UserPlan> {
   const sub = await db.subscription.findUnique({ where: { userId } });
@@ -24,22 +30,28 @@ export async function getUserPlan(userId: string): Promise<UserPlan> {
       });
       return "FREE";
     }
-    return sub.kofiType === "membership" ? "SUPPORTER_MEMBERSHIP" : "SUPPORTER_ONE_TIME";
+    // One-time donation
+    if (sub.kofiType !== "membership") return "SUPPORTER_ONE_TIME";
+    // Membership tiers
+    if (sub.kofiTier === "premium") return "SUPPORTER_PREMIUM";
+    return "SUPPORTER_BASIC"; // default to basic tier
   }
 
   return sub.plan as "FREE" | "PRO" | "FAMILY";
 }
 
 export function getTaskLimit(plan: UserPlan): number {
-  if (plan === "SUPPORTER_MEMBERSHIP") return SUPPORTER_MEMBERSHIP_TASK_LIMIT;
-  if (plan === "SUPPORTER_ONE_TIME") return SUPPORTER_TASK_LIMIT;
+  if (plan === "SUPPORTER_PREMIUM") return SUPPORTER_PREMIUM_TASK_LIMIT;
+  if (plan === "SUPPORTER_BASIC") return SUPPORTER_BASIC_TASK_LIMIT;
+  if (plan === "SUPPORTER_ONE_TIME") return SUPPORTER_ONE_TIME_TASK_LIMIT;
   if (plan === "PRO" || plan === "FAMILY") return 999;
   return FREE_TASK_LIMIT;
 }
 
 export function getAILimit(plan: UserPlan): number {
-  if (plan === "SUPPORTER_MEMBERSHIP") return SUPPORTER_MEMBERSHIP_AI_DAILY_LIMIT;
-  if (plan === "SUPPORTER_ONE_TIME") return SUPPORTER_AI_DAILY_LIMIT;
+  if (plan === "SUPPORTER_PREMIUM") return SUPPORTER_PREMIUM_AI_DAILY_LIMIT;
+  if (plan === "SUPPORTER_BASIC") return SUPPORTER_BASIC_AI_DAILY_LIMIT;
+  if (plan === "SUPPORTER_ONE_TIME") return SUPPORTER_ONE_TIME_AI_DAILY_LIMIT;
   if (plan === "PRO" || plan === "FAMILY") return 999;
   return FREE_AI_DAILY_LIMIT;
 }

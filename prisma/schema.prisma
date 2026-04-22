@@ -279,6 +279,7 @@ model Subscription {
   expiresAt  DateTime?
   kofiEmail  String?
   kofiType   String?            // "one_time" | "membership"
+  kofiTier   String?            // "basic" ($2) | "premium" ($5)
   createdAt  DateTime           @default(now())
   updatedAt  DateTime           @updatedAt
 

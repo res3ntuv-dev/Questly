@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Brain, Zap, Trophy, Timer, AlertCircle, CheckCircle2, ArrowRight, Sparkles, ChevronDown, Mail } from "lucide-react";
+import { Brain, Zap, Trophy, Timer, AlertCircle, CheckCircle2, ArrowRight, Sparkles, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 
@@ -61,7 +61,7 @@ const faqs = [
   },
   {
     q: "Ile kosztuje?",
-    a: "Free forever plan z pełną funkcjonalnością (5 aktywnych zadań, 3x AI dziennie). Plan Pro (19 zł/mies) odblokuje nieograniczone zadania, pełną pamięć AI i analizę wzorców.",
+    a: "Free forever: 5 zadań, 3x AI dziennie. Membership $2/mies: 25 zadań, 20x AI dziennie. Membership $5/mies: nielimitowane zadania i AI. Możesz też zrobić jednorazową wpłatę by wesprzeć projekt.",
   },
   {
     q: "Czy działa na telefonie?",
@@ -84,114 +84,6 @@ function useScrollReveal() {
     return () => obs.disconnect();
   }, []);
   return { ref, visible };
-}
-
-// PRO Waitlist Component
-function ProWaitlistCard() {
-  const [email, setEmail] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState("");
-  const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    fetch("/api/pro-waitlist")
-      .then(r => r.ok ? r.json() : null)
-      .then(d => { if (d?.count !== undefined) setWaitlistCount(d.count); })
-      .catch(() => {});
-  }, []);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!email.trim() || loading) return;
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch("/api/pro-waitlist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim() }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setSubmitted(true);
-        if (data.alreadySubscribed) {
-          setError("Już jesteś na liście!");
-        }
-      } else {
-        setError(data.error || "Wystąpił błąd");
-      }
-    } catch {
-      setError("Błąd połączenia");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return (
-    <div className="nb-card p-8 relative" style={{ backgroundColor: "#FFE500" }}>
-      <div className="nb-badge mb-3" style={{ backgroundColor: "#000", color: "#FFE500" }}>⭐ Polecane</div>
-      <h3 className="text-2xl font-black mb-1">Pro</h3>
-      <p className="text-5xl font-black mb-1">19 zł</p>
-      <p className="font-medium mb-4" style={{ color: "#333" }}>miesięcznie</p>
-
-      {/* Coming Soon Badge */}
-      <div className="mb-4 px-3 py-2 rounded-lg font-bold text-sm text-center" style={{ backgroundColor: "#FF6B6B", color: "#fff", border: "2px solid #000" }}>
-        🔜 Coming Soon
-      </div>
-
-      <ul className="space-y-3 mb-6">
-        {["Nieograniczone zadania", "Pełny kontekst AI (pamięć)", "Tryb Kryzysowy bez limitu", "Analiza wzorców produktywności", "Wsparcie priorytetowe", "Wszystko z Free"].map((item) => (
-          <li key={item} className="flex items-center gap-2 font-bold text-sm">
-            <CheckCircle2 size={16} strokeWidth={2.5} style={{ flexShrink: 0 }} />
-            {item}
-          </li>
-        ))}
-      </ul>
-
-      {/* Email Signup Form */}
-      {submitted ? (
-        <div className="p-4 rounded-xl text-center" style={{ backgroundColor: "#B8FF57", border: "2px solid #000" }}>
-          <p className="font-black text-lg mb-1">✅ Zapisano!</p>
-          <p className="font-medium text-sm">Powiadomimy Cię gdy PRO będzie dostępne.</p>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Twój email..."
-            required
-            className="nb-input w-full"
-            disabled={loading}
-          />
-          {error && (
-            <p className="text-xs font-bold" style={{ color: "#FF6B6B" }}>{error}</p>
-          )}
-          <button
-            type="submit"
-            disabled={!email.trim() || loading}
-            className="nb-btn nb-btn-dark w-full justify-center"
-          >
-            {loading ? "Zapisywanie..." : (
-              <>
-                <Mail size={16} className="mr-2" />
-                Zapisz się na premierę
-              </>
-            )}
-          </button>
-        </form>
-      )}
-
-      {/* Waitlist count */}
-      {waitlistCount !== null && waitlistCount > 0 && (
-        <p className="text-center text-xs font-bold mt-3" style={{ color: "#555" }}>
-          {waitlistCount} {waitlistCount === 1 ? "osoba" : waitlistCount < 5 ? "osoby" : "osób"} przed Tobą
-        </p>
-      )}
-    </div>
-  );
 }
 
 const DEMO_STEPS = [
@@ -630,12 +522,13 @@ export default function Home() {
 
       {/* PRICING */}
       <section id="cennik" style={{ borderTop: "3px solid #000", backgroundColor: "#FFFEF0" }} className="py-20">
-        <div className="max-w-4xl mx-auto px-6">
+        <div className="max-w-6xl mx-auto px-6">
           <div className="text-center mb-12">
             <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#FF6B6B" }}>Cennik</div>
             <h2 className="text-4xl font-black">Zacznij za darmo. Upgrade kiedy chcesz.</h2>
           </div>
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-3 gap-6">
+            {/* Free Tier */}
             <div className="nb-card p-8">
               <h3 className="text-2xl font-black mb-1">Free</h3>
               <p className="text-5xl font-black mb-1">0 zł</p>
@@ -652,7 +545,70 @@ export default function Home() {
                 Zacznij za darmo
               </Link>
             </div>
-            <ProWaitlistCard />
+
+            {/* Basic Membership $2 */}
+            <div className="nb-card p-8 relative" style={{ backgroundColor: "#00D4FF" }}>
+              <div className="nb-badge mb-3" style={{ backgroundColor: "#000", color: "#00D4FF" }}>⭐ Popularne</div>
+              <h3 className="text-2xl font-black mb-1">Membership</h3>
+              <p className="text-5xl font-black mb-1">$2</p>
+              <p className="font-medium mb-4" style={{ color: "#333" }}>miesięcznie</p>
+              <ul className="space-y-3 mb-6">
+                {["25 aktywnych zadań", "AI dekompozycja (20× dziennie)", "Wszystko z Free", "Anuluj kiedy chcesz"].map((item) => (
+                  <li key={item} className="flex items-center gap-2 font-bold text-sm">
+                    <CheckCircle2 size={16} strokeWidth={2.5} style={{ flexShrink: 0 }} />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <a
+                href={`${process.env.NEXT_PUBLIC_KOFI_URL ?? "https://ko-fi.com"}/membership?ref=questly-basic-landing`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="nb-btn nb-btn-dark w-full justify-center"
+              >
+                Wybierz Basic
+              </a>
+            </div>
+
+            {/* Premium Membership $5 */}
+            <div className="nb-card p-8 relative" style={{ backgroundColor: "#FFE500" }}>
+              <div className="nb-badge mb-3" style={{ backgroundColor: "#FF5E5B", color: "#fff" }}>🔥 Unlimited</div>
+              <h3 className="text-2xl font-black mb-1">Membership</h3>
+              <p className="text-5xl font-black mb-1">$5</p>
+              <p className="font-medium mb-4" style={{ color: "#333" }}>miesięcznie</p>
+              <ul className="space-y-3 mb-6">
+                {["Nielimitowane zadania", "Nielimitowane AI", "Wszystko z Free", "Anuluj kiedy chcesz"].map((item) => (
+                  <li key={item} className="flex items-center gap-2 font-bold text-sm">
+                    <CheckCircle2 size={16} strokeWidth={2.5} style={{ flexShrink: 0 }} />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <a
+                href={`${process.env.NEXT_PUBLIC_KOFI_URL ?? "https://ko-fi.com"}/membership?ref=questly-premium-landing`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="nb-btn nb-btn-dark w-full justify-center"
+              >
+                Wybierz Unlimited
+              </a>
+            </div>
+          </div>
+
+          {/* One-time donation note */}
+          <div className="mt-8 text-center">
+            <p className="font-medium text-sm" style={{ color: "#555" }}>
+              Chcesz tylko wesprzeć projekt?{" "}
+              <a
+                href={`${process.env.NEXT_PUBLIC_KOFI_URL ?? "https://ko-fi.com"}?ref=questly-onetime-landing`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold underline"
+                style={{ color: "#FF5E5B" }}
+              >
+                Zrób jednorazową wpłatę
+              </a>
+            </p>
           </div>
         </div>
       </section>

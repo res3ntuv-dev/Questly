@@ -19,12 +19,14 @@ export async function GET() {
   return Response.json({
     plan,
     isFree: plan === "FREE",
-    isSupporter: plan === "SUPPORTER_ONE_TIME" || plan === "SUPPORTER_MEMBERSHIP",
+    isSupporter: plan.startsWith("SUPPORTER"),
+    isMembership: plan === "SUPPORTER_BASIC" || plan === "SUPPORTER_PREMIUM",
     taskLimit,
     aiLimit,
     freeTaskLimit: FREE_TASK_LIMIT,
     freeAiLimit: FREE_AI_DAILY_LIMIT,
     expiresAt: sub?.expiresAt ?? null,
     kofiType: sub?.kofiType ?? null,
+    kofiTier: sub?.kofiTier ?? null,
   });
 }

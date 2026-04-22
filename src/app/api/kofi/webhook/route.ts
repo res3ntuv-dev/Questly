@@ -52,6 +52,15 @@ export async function POST(req: NextRequest) {
     payload.type === "Subscription" ||
     payload.is_subscription_payment === true;
 
+  // Detect tier: "premium" for $5 tier, "basic" for $2 tier (default)
+  const kofiTier = isMembership
+    ? (payload.tier_name?.toLowerCase().includes("premium") ||
+       payload.tier_name?.toLowerCase().includes("5") ||
+       payload.tier_name?.toLowerCase().includes("unlimited")
+        ? "premium"
+        : "basic")
+    : null;
+
   const now = new Date();
   let expiresAt: Date;
 
@@ -78,6 +87,7 @@ export async function POST(req: NextRequest) {
       status: "ACTIVE",
       kofiEmail: email,
       kofiType: isMembership ? "membership" : "one_time",
+      kofiTier,
       externalId: payload.kofi_transaction_id ?? null,
       expiresAt,
     },
@@ -86,6 +96,7 @@ export async function POST(req: NextRequest) {
       status: "ACTIVE",
       kofiEmail: email,
       kofiType: isMembership ? "membership" : "one_time",
+      kofiTier,
       externalId: payload.kofi_transaction_id ?? null,
       expiresAt,
     },

@@ -6,12 +6,14 @@ export interface UserPlanInfo {
   plan: string;
   isFree: boolean;
   isSupporter: boolean;
+  isMembership: boolean;
   taskLimit: number;
   aiLimit: number;
   freeTaskLimit: number;
   freeAiLimit: number;
   expiresAt: string | null;
   kofiType: "one_time" | "membership" | null;
+  kofiTier: "basic" | "premium" | null;
 }
 
 export function useUserPlan() {
