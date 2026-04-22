@@ -68,6 +68,7 @@ model User {
   queuedTasks        QueuedTask[]
   aiUsageLogs        AIUsageLog[]
   feedbacks          Feedback[]
+  kofiPaymentLogs    KofiPaymentLog[]
 }
 
 model Account {
@@ -369,4 +370,23 @@ model Feedback {
 
   @@index([status, createdAt(sort: Desc)])
   @@index([email])
+}
+
+model KofiPaymentLog {
+  id            String   @id @default(cuid())
+  userId        String
+  transactionId String   @unique
+  type          String   // SUBSCRIPTION_START, SUBSCRIPTION_RENEWAL, ONE_TIME
+  tierName      String?
+  kofiTier      String?  // basic, premium
+  amount        String?
+  currency      String?
+  message       String?
+  notes         String?
+  processedAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, processedAt(sort: Desc)])
+  @@index([transactionId])
 }
