@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { X, Loader2, Sparkles, CheckCircle2 } from "lucide-react";
 import type { Project } from "@/types/entities";
 import { TASK_TEMPLATES } from "@/lib/task-templates";
+import { KofiBanner } from "@/components/KofiBanner";
 
 const MOODS = [
   { value: "great", emoji: "🔥", label: "Na maksa" },
@@ -147,11 +148,17 @@ export function AddTaskModal({
 
         {/* Error */}
         {limitError && (
-          <div
-            className="mb-4 p-3 rounded-lg font-bold text-sm"
-            style={{ backgroundColor: "#FF6B6B", color: "#fff", border: "2px solid #000" }}
-          >
-            {limitError}
+          <div className="mb-4">
+            {limitError.toLowerCase().includes("ko-fi") ? (
+              <KofiBanner variant="modal" message={limitError} />
+            ) : (
+              <div
+                className="p-3 rounded-lg font-bold text-sm"
+                style={{ backgroundColor: "#FF6B6B", color: "#fff", border: "2px solid #000" }}
+              >
+                {limitError}
+              </div>
+            )}
           </div>
         )}
 

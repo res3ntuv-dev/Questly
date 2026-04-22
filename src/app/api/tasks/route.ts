@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getUserPlan, getActiveTasks, FREE_TASK_LIMIT } from "@/lib/plan";
+import { getUserPlan, getActiveTasks, getTaskLimit, FREE_TASK_LIMIT } from "@/lib/plan";
 import { createTaskSchema, validateRequest } from "@/lib/validations";
 import type { Priority } from "@/types/entities";
 
@@ -36,14 +36,13 @@ export async function POST(req: NextRequest) {
   const { title, steps, projectId, dueDate, priority, tag, recurringRule } = validation.data!;
 
   const plan = await getUserPlan(userId);
-  if (plan === "FREE") {
-    const activeCount = await getActiveTasks(userId);
-    if (activeCount >= FREE_TASK_LIMIT) {
-      return Response.json(
-        { error: "free_limit", message: `Plan Free pozwala na ${FREE_TASK_LIMIT} aktywnych zadań. Ukończ jedno lub przejdź na Pro.` },
-        { status: 403 }
-      );
-    }
+  const taskLimit = getTaskLimit(plan);
+  const activeCount = await getActiveTasks(userId);
+  if (activeCount >= taskLimit) {
+    return Response.json(
+      { error: "free_limit", message: `Osiągnąłeś limit ${taskLimit} aktywnych zadań. Ukończ jedno${plan === "FREE" ? " lub wesprzyj Questly na Ko-fi" : ""}.` },
+      { status: 403 }
+    );
   }
 
   const priorityMap: Record<string, Priority> = {

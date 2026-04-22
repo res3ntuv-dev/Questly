@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import Groq from "groq-sdk";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getUserPlan, getAIUsageToday, incrementAIUsage, FREE_AI_DAILY_LIMIT } from "@/lib/plan";
+import { getUserPlan, getAIUsageToday, incrementAIUsage, getAILimit } from "@/lib/plan";
 import { decomposeSchema, validateRequest, sanitizeForAI } from "@/lib/validations";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
@@ -22,14 +22,13 @@ export async function POST(req: NextRequest) {
   const sanitizedTitle = sanitizeForAI(title.trim());
 
   const plan = await getUserPlan(session.user.id as string);
-  if (plan === "FREE") {
-    const usedToday = await getAIUsageToday(session.user.id as string);
-    if (usedToday >= FREE_AI_DAILY_LIMIT) {
-      return Response.json(
-        { error: "ai_limit", message: `Osiągnąłeś dzienny limit ${FREE_AI_DAILY_LIMIT} dekompozycji AI. Odświeży się jutro lub przejdź na Pro.` },
-        { status: 429 }
-      );
-    }
+  const aiLimit = getAILimit(plan);
+  const usedToday = await getAIUsageToday(session.user.id as string);
+  if (usedToday >= aiLimit) {
+    return Response.json(
+      { error: "ai_limit", message: `Osiągnąłeś dzienny limit ${aiLimit} dekompozycji AI. Odświeży się jutro${plan === "FREE" ? " lub wesprzyj Questly na Ko-fi" : ""}.` },
+      { status: 429 }
+    );
   }
 
   let context = "";

@@ -11,9 +11,11 @@ import confetti from "canvas-confetti";
 import { useTimer } from "@/hooks/useTimer";
 import { useTaskManager } from "@/hooks/useTaskManager";
 import { useUserStats } from "@/hooks/useUserStats";
+import { useUserPlan } from "@/hooks/useUserPlan";
 
 // Eager-loaded core components (always needed)
 import { GuiltFreeBanner } from "@/components/GuiltFreeBanner";
+import { KofiBanner } from "@/components/KofiBanner";
 import { ADHDTip } from "@/components/ADHDTip";
 import { DailyChallenge } from "@/components/DailyChallenge";
 import { EnergyTracker } from "@/components/EnergyTracker";
@@ -41,6 +43,8 @@ export default function AppPage() {
   const router = useRouter();
 
   // Custom hooks for state management
+  const planInfo = useUserPlan();
+
   const [timerState, timerActions] = useTimer(() => {
     confetti({ particleCount: 80, spread: 60, origin: { y: 0.5 }, colors: ["#FFE500", "#B8FF57", "#00D4FF"] });
   });
@@ -281,6 +285,12 @@ export default function AppPage() {
         <TaskQueue />
 
         <LevelBar stats={statsState} />
+
+        {planInfo?.isFree && (
+          <div className="mb-4">
+            <KofiBanner />
+          </div>
+        )}
 
         {activeTask ? (
           <ActiveTaskCard

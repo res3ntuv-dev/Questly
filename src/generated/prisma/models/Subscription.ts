@@ -30,6 +30,9 @@ export type SubscriptionMinAggregateOutputType = {
   plan: $Enums.SubscriptionPlan | null
   status: $Enums.SubscriptionStatus | null
   externalId: string | null
+  expiresAt: Date | null
+  kofiEmail: string | null
+  kofiType: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -40,6 +43,9 @@ export type SubscriptionMaxAggregateOutputType = {
   plan: $Enums.SubscriptionPlan | null
   status: $Enums.SubscriptionStatus | null
   externalId: string | null
+  expiresAt: Date | null
+  kofiEmail: string | null
+  kofiType: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -50,6 +56,9 @@ export type SubscriptionCountAggregateOutputType = {
   plan: number
   status: number
   externalId: number
+  expiresAt: number
+  kofiEmail: number
+  kofiType: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -165,6 +174,9 @@ export type SubscriptionGroupByOutputType = {
   plan: $Enums.SubscriptionPlan
   status: $Enums.SubscriptionStatus
   externalId: string | null
+  expiresAt: Date | null
+  kofiEmail: string | null
+  kofiType: string | null
   createdAt: Date
   updatedAt: Date
   _count: SubscriptionCountAggregateOutputType | null
@@ -515,6 +527,9 @@ export type $SubscriptionPayload<ExtArgs extends runtime.Types.Extensions.Intern
     plan: $Enums.SubscriptionPlan
     status: $Enums.SubscriptionStatus
     externalId: string | null
+    expiresAt: Date | null
+    kofiEmail: string | null
+    kofiType: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["subscription"]>

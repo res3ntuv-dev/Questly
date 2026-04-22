@@ -12,7 +12,8 @@
 export const SubscriptionPlan = {
   FREE: 'FREE',
   PRO: 'PRO',
-  FAMILY: 'FAMILY'
+  FAMILY: 'FAMILY',
+  SUPPORTER: 'SUPPORTER'
 } as const
 
 export type SubscriptionPlan = (typeof SubscriptionPlan)[keyof typeof SubscriptionPlan]
