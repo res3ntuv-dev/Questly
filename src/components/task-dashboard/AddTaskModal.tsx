@@ -5,6 +5,7 @@ import { X, Loader2, Sparkles, CheckCircle2 } from "lucide-react";
 import type { Project } from "@/types/entities";
 import { TASK_TEMPLATES } from "@/lib/task-templates";
 import { KofiBanner } from "@/components/KofiBanner";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 const MOODS = [
   { value: "great", emoji: "🔥", label: "Na maksa" },
@@ -47,6 +48,7 @@ export function AddTaskModal({
   limitError,
   loading,
 }: AddTaskModalProps) {
+  const { overlayProps, containerProps } = useModalA11y({ isOpen: open, onClose, labelledById: "addtask-title" });
   const [step, setStep] = useState<"input" | "preview">("input");
   const [title, setTitle] = useState("");
   const [mood, setMood] = useState<"great" | "ok" | "bad">("ok");
@@ -116,12 +118,12 @@ export function AddTaskModal({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
-      onClick={onClose}
+      {...overlayProps}
     >
       <div
         className="nb-card p-6 w-full max-w-md"
         style={{ backgroundColor: "#fff" }}
-        onClick={(e) => e.stopPropagation()}
+        {...containerProps}
       >
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
@@ -133,7 +135,7 @@ export function AddTaskModal({
               {step === "input" ? <span className="text-xl">➕</span> : <Sparkles size={20} />}
             </div>
             <div>
-              <h2 className="text-xl font-black leading-none">
+              <h2 id="addtask-title" className="text-xl font-black leading-none">
                 {step === "input" ? "Nowe zadanie" : "AI wygenerowało kroki"}
               </h2>
               <p className="text-xs font-medium" style={{ color: "#555" }}>
@@ -141,8 +143,8 @@ export function AddTaskModal({
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }}>
-            <X size={18} />
+          <button onClick={onClose} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }} aria-label="Zamknij">
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
@@ -172,6 +174,7 @@ export function AddTaskModal({
                 <button
                   key={m.value}
                   onClick={() => setMood(m.value as "great" | "ok" | "bad")}
+                  aria-pressed={mood === m.value}
                   className="flex-1 flex flex-col items-center gap-1 p-3 rounded-xl transition-all"
                   style={{
                     border: `3px solid ${mood === m.value ? "#000" : "#e0e0e0"}`,

@@ -5,10 +5,13 @@ import { db } from "@/lib/db";
 // Run with: curl -H "Authorization: Bearer CRON_SECRET" /api/cron/downgrade-expired
 
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get("Authorization");
   const expectedToken = process.env.CRON_SECRET;
+  if (!expectedToken) {
+    return Response.json({ error: "CRON_SECRET is not configured" }, { status: 500 });
+  }
 
-  if (expectedToken && authHeader !== `Bearer ${expectedToken}`) {
+  const authHeader = req.headers.get("Authorization");
+  if (authHeader !== `Bearer ${expectedToken}`) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -35,6 +38,9 @@ export async function GET(req: NextRequest) {
           status: "INACTIVE",
           kofiType: null,
           kofiTier: null,
+          kofiEmail: null,  // Clear email to allow re-subscription from different address
+          externalId: null, // Clear external reference
+          expiresAt: null,  // Clear expiration date
           updatedAt: now,
         },
       });

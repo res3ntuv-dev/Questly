@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { PlanService } from "@/lib/services/PlanService";
 import Groq from "groq-sdk";
 import { taskRescheduleSchema, validateRequest } from "@/lib/validations";
 
@@ -9,6 +10,18 @@ const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const userId = session.user.id as string;
+
+  // Check AI usage limits
+  const planService = new PlanService();
+  const reservation = await planService.reserveAIUsage(userId);
+  if (!reservation.allowed) {
+    return Response.json(
+      { error: "ai_limit", message: `Osiągnąłeś dzienny limit ${reservation.limit} użyć AI. Odświeży się jutro.` },
+      { status: 429 }
+    );
+  }
 
   const validation = await validateRequest(req, taskRescheduleSchema);
   if (validation.error) {

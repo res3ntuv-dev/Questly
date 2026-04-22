@@ -47,15 +47,15 @@ export async function POST(req: NextRequest) {
         status,
         priority,
         dueDate: t.dueDate ? new Date(t.dueDate) : null,
-        tags: Array.isArray(t.tags) ? t.tags.slice(0, 5) : [],
-        notes: t.notes ?? null,
-        recurringRule: t.recurringRule ?? null,
+        tags: Array.isArray(t.tags) ? t.tags.slice(0, 5).map((tag) => String(tag).slice(0, 50)) : [],
+        notes: typeof t.notes === "string" ? t.notes.slice(0, 5000) : null,
+        recurringRule: typeof t.recurringRule === "string" ? t.recurringRule.slice(0, 200) : null,
         subtasks: t.subtasks?.length
           ? {
-              create: t.subtasks.map((s, i) => ({
+              create: t.subtasks.slice(0, 50).map((s, i) => ({
                 userId,
-                title: s.title?.trim() ?? "Krok",
-                estimatedMinutes: s.estimatedMinutes ?? null,
+                title: (s.title?.trim() ?? "Krok").slice(0, 200),
+                estimatedMinutes: typeof s.estimatedMinutes === "number" ? Math.min(Math.max(s.estimatedMinutes, 1), 480) : null,
                 status: (VALID_STATUSES.includes(s.status ?? "") ? s.status! : "PENDING") as TaskStatus,
                 order: s.order ?? i,
               })),

@@ -41,29 +41,25 @@ export async function GET() {
     db.user.count({ where: { createdAt: { gte: todayStart } } }),
     db.user.count({ where: { createdAt: { gte: weekStart } } }),
     db.task.findMany({
-      where: { status: "DONE", updatedAt: { gte: todayStart } },
+      where: { status: "DONE", deletedAt: null, updatedAt: { gte: todayStart } },
       select: { userId: true },
       distinct: ["userId"],
     }),
     db.task.findMany({
-      where: { status: "DONE", updatedAt: { gte: monthStart } },
+      where: { status: "DONE", deletedAt: null, updatedAt: { gte: monthStart } },
       select: { userId: true },
       distinct: ["userId"],
     }),
-    db.task.count({ where: { status: "DONE" } }),
-    db.task.count({ where: { status: "DONE", updatedAt: { gte: todayStart } } }),
+    db.task.count({ where: { status: "DONE", deletedAt: null } }),
+    db.task.count({ where: { status: "DONE", deletedAt: null, updatedAt: { gte: todayStart } } }),
     db.user.findMany({
       orderBy: { createdAt: "desc" },
       take: 50,
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        createdAt: true,
+      include: {
         stats: { select: { totalXP: true, streakDays: true } },
-        _count: { select: { tasks: { where: { status: "DONE" } } } },
+        _count: { select: { tasks: { where: { status: "DONE", deletedAt: null } } } },
         tasks: {
-          where: { status: "DONE" },
+          where: { status: "DONE", deletedAt: null },
           orderBy: { updatedAt: "desc" },
           take: 1,
           select: { updatedAt: true },

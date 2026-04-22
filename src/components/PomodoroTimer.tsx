@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Play, Pause, RotateCcw, Timer, X } from "lucide-react";
 import confetti from "canvas-confetti";
 import { playDoneSound } from "@/lib/sounds";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 const PRESETS = [10, 15, 25, 50];
 
@@ -13,6 +14,7 @@ interface PomodoroTimerProps {
 }
 
 export function PomodoroTimer({ onClose, onComplete }: PomodoroTimerProps) {
+  const { overlayProps, containerProps } = useModalA11y({ isOpen: true, onClose, labelledById: "pomodoro-title" });
   const [selectedMinutes, setSelectedMinutes] = useState(25);
   const [secondsLeft, setSecondsLeft] = useState(25 * 60);
   const [running, setRunning] = useState(false);
@@ -75,16 +77,17 @@ export function PomodoroTimer({ onClose, onComplete }: PomodoroTimerProps) {
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4"
       style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
+      {...overlayProps}
     >
-      <div className="nb-card p-6 w-full max-w-sm" style={{ backgroundColor: "#fff" }}>
+      <div className="nb-card p-6 w-full max-w-sm" style={{ backgroundColor: "#fff" }} {...containerProps}>
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2">
             <Timer size={20} strokeWidth={2.5} />
-            <h3 className="text-xl font-black">Pomodoro</h3>
+            <h3 id="pomodoro-title" className="text-xl font-black">Pomodoro</h3>
           </div>
-          <button onClick={onClose} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }}>
-            <X size={18} />
+          <button onClick={onClose} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }} aria-label="Zamknij timer">
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
@@ -109,7 +112,7 @@ export function PomodoroTimer({ onClose, onComplete }: PomodoroTimerProps) {
         {/* Circle timer */}
         <div className="flex justify-center mb-6">
           <div className="relative">
-            <svg width="128" height="128" style={{ transform: "rotate(-90deg)" }}>
+            <svg width="128" height="128" style={{ transform: "rotate(-90deg)" }} aria-hidden="true">
               <circle
                 cx="64" cy="64" r="54"
                 fill="none"
@@ -171,8 +174,9 @@ export function PomodoroTimer({ onClose, onComplete }: PomodoroTimerProps) {
                 onClick={reset}
                 className="nb-btn nb-btn-ghost"
                 style={{ padding: "14px" }}
+                aria-label="Zresetuj timer"
               >
-                <RotateCcw size={18} />
+                <RotateCcw size={18} aria-hidden="true" />
               </button>
             </>
           ) : (

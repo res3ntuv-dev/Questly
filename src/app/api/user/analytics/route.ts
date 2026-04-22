@@ -14,7 +14,7 @@ export async function GET() {
 
   const [doneTasks, checkins, stats] = await Promise.all([
     db.task.findMany({
-      where: { userId, status: "DONE", updatedAt: { gte: thirtyDaysAgo } },
+      where: { userId, status: "DONE", deletedAt: null, updatedAt: { gte: thirtyDaysAgo } },
       select: { updatedAt: true, xpValue: true },
       orderBy: { updatedAt: "asc" },
     }),

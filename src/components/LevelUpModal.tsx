@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { getLevelTitle } from "@/lib/levels";
 import { Trophy, X } from "lucide-react";
 import confetti from "canvas-confetti";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 interface LevelUpModalProps {
   level: number;
@@ -11,6 +12,8 @@ interface LevelUpModalProps {
 }
 
 export function LevelUpModal({ level, onClose }: LevelUpModalProps) {
+  const { overlayProps, containerProps } = useModalA11y({ isOpen: true, onClose, labelledById: "levelup-title" });
+
   useEffect(() => {
     confetti({
       particleCount: 120,
@@ -24,12 +27,12 @@ export function LevelUpModal({ level, onClose }: LevelUpModalProps) {
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ backgroundColor: "rgba(0,0,0,0.6)" }}
-      onClick={onClose}
+      {...overlayProps}
     >
       <div
         className="nb-card p-8 text-center w-full max-w-sm"
         style={{ backgroundColor: "#FFE500" }}
-        onClick={(e) => e.stopPropagation()}
+        {...containerProps}
       >
         <button
           onClick={onClose}
@@ -50,7 +53,7 @@ export function LevelUpModal({ level, onClose }: LevelUpModalProps) {
           LEVEL UP!
         </div>
 
-        <h2 className="text-4xl font-black mb-1">Poziom {level}!</h2>
+        <h2 id="levelup-title" className="text-4xl font-black mb-1">Poziom {level}!</h2>
         <p className="text-xl font-bold mb-6">{getLevelTitle(level)}</p>
 
         <button

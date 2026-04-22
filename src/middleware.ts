@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-
-// Rate limiting using simple in-memory store
-const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
+import { rateLimit } from "@/lib/rate-limit";
+import { getClientIP } from "@/lib/utils";
 
 const RATE_LIMITS: Record<string, { limit: number; windowMs: number }> = {
   default: { limit: 100, windowMs: 60 * 1000 },
@@ -27,15 +26,6 @@ function isProtectedRoute(pathname: string): boolean {
   return PROTECTED_ROUTES.some(route => pathname.startsWith(route));
 }
 
-function getClientIP(req: NextRequest): string {
-  return (
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    req.headers.get("x-real-ip") ??
-    req.headers.get("x-client-ip") ??
-    "unknown"
-  );
-}
-
 function getRateLimitConfig(pathname: string): { limit: number; windowMs: number } {
   if (pathname.startsWith("/api/auth/") || pathname === "/api/login" || pathname === "/api/register") {
     return RATE_LIMITS.auth;
@@ -46,40 +36,7 @@ function getRateLimitConfig(pathname: string): { limit: number; windowMs: number
   return RATE_LIMITS.default;
 }
 
-let lastCleanup = 0;
-
-function cleanupStaleEntries() {
-  const now = Date.now();
-  if (now - lastCleanup < 60_000) return;
-  lastCleanup = now;
-  for (const [key, record] of rateLimitMap.entries()) {
-    if (now > record.resetTime) {
-      rateLimitMap.delete(key);
-    }
-  }
-}
-
-function checkRateLimit(key: string, limit: number, windowMs: number): { allowed: boolean; retryAfter: number } {
-  cleanupStaleEntries();
-
-  const now = Date.now();
-  const record = rateLimitMap.get(key);
-
-  if (!record || now > record.resetTime) {
-    rateLimitMap.set(key, { count: 1, resetTime: now + windowMs });
-    return { allowed: true, retryAfter: 0 };
-  }
-
-  if (record.count >= limit) {
-    const retryAfter = Math.ceil((record.resetTime - now) / 1000);
-    return { allowed: false, retryAfter };
-  }
-
-  record.count++;
-  return { allowed: true, retryAfter: 0 };
-}
-
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const pathname = req.nextUrl.pathname;
 
   // Skip for static files and health checks
@@ -103,20 +60,24 @@ export function middleware(req: NextRequest) {
 
     if (!token) {
       const loginUrl = new URL("/login", req.url);
-      loginUrl.searchParams.set("callbackUrl", pathname);
+      // Only allow same-origin relative paths to prevent open redirect attacks
+      if (pathname.startsWith("/") && !pathname.startsWith("//")) {
+        loginUrl.searchParams.set("callbackUrl", pathname);
+      }
       return NextResponse.redirect(loginUrl);
     }
   }
 
-  // Rate limiting for API routes only
+  // Rate limiting for API routes only (Redis-based, shared across all instances)
   if (pathname.startsWith("/api/")) {
     const ip = getClientIP(req);
     const config = getRateLimitConfig(pathname);
     const key = `${pathname}:${ip}`;
 
-    const { allowed, retryAfter } = checkRateLimit(key, config.limit, config.windowMs);
+    const { ok, retryAfterMs } = await rateLimit(key, config.limit, config.windowMs);
 
-    if (!allowed) {
+    if (!ok) {
+      const retryAfter = Math.ceil(retryAfterMs / 1000);
       return new NextResponse(
         JSON.stringify({ error: "Too many requests. Please try again later." }),
         {

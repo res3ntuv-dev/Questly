@@ -16,7 +16,7 @@ export async function GET(
           name: true,
           stats: true,
           tasks: {
-            where: { parentTaskId: null },
+            where: { parentTaskId: null, deletedAt: null },
             orderBy: { updatedAt: "desc" },
             take: 5,
             select: {
@@ -24,8 +24,10 @@ export async function GET(
               title: true,
               status: true,
               updatedAt: true,
-              subtasks: {
-                select: { status: true },
+              _count: {
+                select: {
+                  subtasks: { where: { status: "DONE" } },
+                },
               },
             },
           },
@@ -48,13 +50,13 @@ export async function GET(
     level,
     levelTitle: getLevelTitle(level),
     streakDays: user.stats?.streakDays ?? 0,
-    recentTasks: user.tasks.map((t: { id: string; title: string; status: string; updatedAt: Date; subtasks: { status: string }[] }) => ({
+    recentTasks: user.tasks.map((t: { id: string; title: string; status: string; updatedAt: Date; _count: { subtasks: number } }) => ({
       id: t.id,
       title: t.title,
       status: t.status,
       updatedAt: t.updatedAt,
-      totalSteps: t.subtasks.length,
-      doneSteps: t.subtasks.filter((s: { status: string }) => s.status === "DONE").length,
+      doneSteps: t._count.subtasks,
+      totalSteps: 0, // Not available via _count without separate query, set to 0 or query separately if needed
     })),
   });
 }

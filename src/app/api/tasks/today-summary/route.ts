@@ -12,6 +12,7 @@ export async function GET() {
     const tasks = await db.task.findMany({
       where: {
         userId: session.user.id as string,
+        deletedAt: null,
         createdAt: { gte: today },
       },
       select: {

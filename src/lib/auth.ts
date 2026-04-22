@@ -13,7 +13,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       name: "authjs.session-token",
       options: {
         httpOnly: true,
-        sameSite: "lax",
+        sameSite: "strict",
         path: "/",
         secure: process.env.NODE_ENV === "production",
       },
@@ -22,7 +22,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       name: "authjs.callback-url",
       options: {
         httpOnly: true,
-        sameSite: "lax",
+        sameSite: "strict",
         path: "/",
         secure: process.env.NODE_ENV === "production",
       },
@@ -31,7 +31,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       name: "authjs.csrf-token",
       options: {
         httpOnly: true,
-        sameSite: "lax",
+        sameSite: "strict",
         path: "/",
         secure: process.env.NODE_ENV === "production",
       },

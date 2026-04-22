@@ -1,0 +1,296 @@
+export const en = {
+  // Common
+  common: {
+    appName: "Questly",
+    loading: "Loading...",
+    save: "Save",
+    cancel: "Cancel",
+    close: "Close",
+    continue: "Continue",
+    done: "Done",
+    skip: "Skip",
+    add: "Add",
+    edit: "Edit",
+    delete: "Delete",
+    yes: "Yes",
+    no: "No",
+    or: "or",
+    free: "Free forever",
+    login: "Log in",
+    register: "Sign up",
+    logout: "Log out",
+    back: "Back",
+    next: "Next",
+    submit: "Submit",
+    send: "Send",
+    confirm: "Confirm",
+    error: "Error",
+    success: "Success",
+    warning: "Warning",
+    info: "Info",
+    minutes: "min",
+    hours: "h",
+    days: "days",
+    today: "Today",
+    tomorrow: "Tomorrow",
+    yesterday: "Yesterday",
+  },
+
+  nav: {
+    faq: "FAQ",
+    pricing: "Pricing",
+    toApp: "Go to app",
+    login: "Log in",
+    startFree: "Start for free",
+    changelog: "What's new",
+  },
+
+  hero: {
+    badge: "🧠 Designed for ADHD",
+    title1: "One step.",
+    title2: "Now.",
+    subtitle: "Not another todo list. A tool that understands how ADHD works and fights **with you**.",
+    ctaPrimary: "Start for free",
+    ctaSecondary: "How it works?",
+    noCreditCard: "No credit card required. Free forever.",
+    badgeXp: "+XP for each step",
+    badgeAi: "AI in 3 seconds",
+    badgeStreak: "Streak won't die",
+  },
+
+  demoMockup: {
+    step: "Step",
+    of: "of",
+    xp: "XP",
+    done: "Done!",
+    tooHard: "Too hard 🔨",
+    xpEarned: "✅ +{xp} XP!",
+  },
+
+  socialBar: {
+    designedForAdhd: "🧠 Designed for ADHD",
+    aiDecomposition: "⚡ AI decomposition in 3 seconds",
+    freeForever: "🆓 Free forever plan",
+    pwa: "📱 PWA — works on mobile",
+    activeToday: "🟢 {count} active today",
+  },
+
+  howItWorks: {
+    badge: "How it works?",
+    title: "4 steps to conquer the chaos",
+    steps: [
+      { n: "1", title: "You enter a task", desc: "Any — essay, project, email. You don't need to know how to do it.", color: "#FFE500" },
+      { n: "2", title: "AI breaks it down", desc: "In 3 seconds you get 3-6 small steps, 10-25 minutes each.", color: "#00D4FF" },
+      { n: "3", title: "Do ONE step", desc: "You see only one. The rest disappears. Click Done and get XP.", color: "#B8FF57" },
+      { n: "4", title: "Build your streak", desc: "Each day with a task is +1 to your streak. Levels, badges, confetti.", color: "#FF6B6B" },
+    ],
+  },
+
+  comparison: {
+    without: {
+      title: "❌ Without Questly",
+      items: [
+        "Open Todoist → see 47 tasks → close it",
+        "Spend 2h organizing instead of doing",
+        "\"I'll do it tomorrow\" for 3 weeks",
+        "Session + project + email + phone at once",
+        "Zero reward for small steps → no motivation",
+      ],
+    },
+    with: {
+      title: "✅ With Questly",
+      items: [
+        "You see ONE step. Do it. Done.",
+        "AI breaks down tasks in 3 seconds",
+        "Crisis Mode when frozen — plan ready",
+        "Pomodoro timer with XP for focus",
+        "Streak, levels, confetti — dopamine works",
+      ],
+    },
+  },
+
+  testimonials: {
+    badgeReal: "What users say",
+    badgeDemo: "Sample reviews",
+    titleReal: "Real reviews",
+    titleDemo: "How it works in practice",
+    subtitleReal: "From people who also had ADHD and chaos",
+    subtitleDemo: "Reviews from our beta testers",
+    note: "(Approved user reviews will replace these examples)",
+  },
+
+  features: {
+    badge: "Features",
+    title: "Everything an ADHD brain needs",
+    items: [
+      { icon: "Brain", title: "One Step", desc: "Zero lists. You see ONLY one task at a time.", color: "#FFE500" },
+      { icon: "Sparkles", title: "AI Decomposition", desc: "Groq AI breaks tasks into 3-6 steps in 3 seconds.", color: "#00D4FF" },
+      { icon: "Trophy", title: "XP & Levels", desc: "External dopamine when internal is missing.", color: "#B8FF57" },
+      { icon: "Timer", title: "Pomodoro Timer", desc: "10/15/25/50 min with circle animation and sound.", color: "#FF6B6B" },
+      { icon: "AlertCircle", title: "Crisis Mode", desc: "3 questions → AI emergency plan for 2h.", color: "#FFE500" },
+      { icon: "Zap", title: "AI Memory", desc: "AI remembers your projects. No need to explain again.", color: "#00D4FF" },
+    ],
+  },
+
+  pricing: {
+    badge: "Pricing",
+    title: "Start for free. Upgrade anytime.",
+    free: {
+      name: "Free",
+      price: "$0",
+      period: "forever",
+      features: ["5 active tasks", "AI decomposition (3× daily)", "XP, streaks, levels", "Pomodoro timer", "Daily check-in"],
+      cta: "Start for free",
+    },
+    basic: {
+      name: "Membership",
+      price: "$2",
+      period: "monthly",
+      badge: "⭐ Popular",
+      features: ["25 active tasks", "AI decomposition (20× daily)", "Everything from Free", "Cancel anytime"],
+      cta: "Choose Basic",
+    },
+    premium: {
+      name: "Membership",
+      price: "$5",
+      period: "monthly",
+      badge: "🔥 Unlimited",
+      features: ["Unlimited tasks", "Unlimited AI", "Everything from Free", "Cancel anytime"],
+      cta: "Choose Unlimited",
+    },
+    donation: {
+      text: "Just want to support the project?",
+      link: "Make a one-time donation",
+    },
+  },
+
+  interactiveDemo: {
+    badge: "Try now — no account needed",
+    title: "Enter a task, AI breaks it down",
+    subtitle: "See ADHD decomposition in action in 3 seconds.",
+    placeholder: "e.g. Write CV for tomorrow...",
+    button: "✨ Break down",
+    buttonLoading: "⏳",
+    error: "Connection error.",
+    resultTitle: "AI BROKE DOWN INTO {count} STEPS:",
+    ctaTitle: "Want to save and track progress?",
+    ctaButton: "Create free account →",
+    examples: ["Write report for boss", "Clean apartment", "Study for exam", "Do shopping"],
+  },
+
+  faq: {
+    badge: "FAQ",
+    title: "Questions & Answers",
+    items: [
+      {
+        q: "Do I need an ADHD diagnosis?",
+        a: "No. Questly works for anyone with procrastination, decision paralysis, or task initiation issues. ADHD or not — if long lists don't work, you're home.",
+      },
+      {
+        q: "How is it different from Todoist / Notion?",
+        a: "Todoist shows you 50 tasks at once. Questly shows one. You don't build a system — you just do the next step. AI decomposition + gamification are features designed specifically for the ADHD brain.",
+      },
+      {
+        q: "How much does it cost?",
+        a: "Free forever: 5 tasks, 3× AI daily. Membership $2/mo: 25 tasks, 20× AI daily. Membership $5/mo: unlimited tasks and AI. You can also make a one-time donation to support the project.",
+      },
+      {
+        q: "Does it work on mobile?",
+        a: "Yes — full PWA. Add to home screen and it works like a native app, offline too.",
+      },
+      {
+        q: "What is Crisis Mode?",
+        a: "When everything is falling apart and you don't know where to start — click 🚨, answer 3 questions (what's blocking, how much time you have, what needs to be done) and get a concrete emergency plan in 5 seconds.",
+      },
+    ],
+  },
+
+  ctaFinal: {
+    title: "One step.\nStart now.",
+    subtitle: "No credit card. No commitments. No 50 tasks on the list.",
+    button: "Start for free",
+    socialProof: "Join {count}+ people who conquered ADHD chaos 🧠",
+    socialProofShort: "Join people who conquered ADHD chaos 🧠",
+  },
+
+  footer: {
+    login: "Log in",
+    register: "Sign up",
+    faq: "FAQ",
+    pricing: "Pricing",
+    changelog: "What's new",
+    copyright: "© 2026 Questly. Built with 🧠 by someone who also has ADHD.",
+  },
+
+  language: {
+    title: "Language / Język",
+    pl: "Polski",
+    en: "English",
+    flagPl: "🇵🇱",
+    flagEn: "🇬🇧",
+    note: "Language changes are saved automatically.",
+  },
+
+  login: {
+    title: "Welcome back!",
+    subtitle: "Log in and get back to your tasks.",
+    google: "Log in with Google",
+    orEmail: "or with email",
+    email: "Email",
+    emailPlaceholder: "you@example.com",
+    password: "Password",
+    passwordPlaceholder: "••••••••",
+    forgotPassword: "Forgot password?",
+    submit: "Log in",
+    loading: "Loading...",
+    error429: "Too many login attempts. Wait 15 minutes and try again.",
+    errorInvalid: "Invalid email or password.",
+    noAccount: "Don't have an account?",
+    registerFree: "Sign up for free",
+  },
+
+  register: {
+    title: "Start for free",
+    subtitle: "Build your streak and conquer the chaos.",
+    google: "Sign up with Google",
+    orEmail: "or with email",
+    name: "Name or nickname",
+    namePlaceholder: "e.g. Casey",
+    email: "Email",
+    emailPlaceholder: "you@example.com",
+    password: "Password",
+    passwordPlaceholder: "Min. 8 characters",
+    submit: "Create account",
+    loading: "Creating account...",
+    errorEmailExists: "This email is already registered.",
+    errorGeneric: "Something went wrong. Please try again.",
+    hasAccount: "Already have an account?",
+    login: "Log in",
+  },
+
+  app: {
+    noTasks: {
+      title: "No active tasks",
+      subtitle: "Add a new task to get started.",
+      button: "+ New task",
+    },
+    shortcuts: {
+      title: "Keyboard shortcuts",
+      newTask: "New task",
+      focusMode: "Focus Mode",
+      done: "Done",
+      skip: "Skip step",
+      timer: "Timer",
+      checkin: "Check-in",
+      help: "This help",
+    },
+    allDone: {
+      title: "All done!",
+      subtitle: "Absolutely amazing job!",
+      button: "Continue",
+    },
+    achievement: {
+      title: "Achievement unlocked!",
+    },
+  },
+};

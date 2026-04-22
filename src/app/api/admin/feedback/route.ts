@@ -5,7 +5,8 @@ import { auth } from "@/lib/auth";
 // Check if user is admin
 async function isAdmin() {
   const session = await auth();
-  return session?.user?.email === "res3ntuv.dev@gmail.com";
+  const adminEmail = process.env.ADMIN_EMAIL;
+  return !!adminEmail && session?.user?.email === adminEmail;
 }
 
 export async function GET(request: NextRequest) {

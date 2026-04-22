@@ -6,10 +6,10 @@ import Link from "next/link";
 import { CheckSquare, User, Clock, Trophy } from "lucide-react";
 
 const NAV_ITEMS = [
-  { label: "Zadania", href: "/app", icon: <CheckSquare size={22} /> },
-  { label: "Profil", href: "/profile", icon: <User size={22} /> },
-  { label: "Historia", href: "/history", icon: <Clock size={22} /> },
-  { label: "Ranking", href: "/leaderboard", icon: <Trophy size={22} /> },
+  { label: "Zadania", href: "/app", icon: <CheckSquare size={22} aria-hidden="true" /> },
+  { label: "Profil", href: "/profile", icon: <User size={22} aria-hidden="true" /> },
+  { label: "Historia", href: "/history", icon: <Clock size={22} aria-hidden="true" /> },
+  { label: "Ranking", href: "/leaderboard", icon: <Trophy size={22} aria-hidden="true" /> },
 ];
 
 const APP_PATHS = ["/app", "/profile", "/history", "/leaderboard", "/stats", "/habits", "/calendar", "/weekly-report", "/onboarding"];
@@ -60,6 +60,7 @@ export function MobileNav() {
             <Link
               key={href}
               href={href}
+              aria-current={active ? "page" : undefined}
               className="flex-1 flex flex-col items-center justify-center gap-1 py-3"
               style={{
                 color: active ? "#000" : "#888",

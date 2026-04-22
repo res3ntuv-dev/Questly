@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { PlanService } from "@/lib/services/PlanService";
 import Groq from "groq-sdk";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
@@ -12,9 +13,19 @@ export async function POST() {
 
   const userId = session.user.id as string;
 
+  // Check AI usage limits
+  const planService = new PlanService();
+  const reservation = await planService.reserveAIUsage(userId);
+  if (!reservation.allowed) {
+    return Response.json(
+      { error: "ai_limit", message: `Osiągnąłeś dzienny limit ${reservation.limit} użyć AI. Odświeży się jutro.` },
+      { status: 429 }
+    );
+  }
+
   const tasks = await db.task.findMany({
-    where: { userId, parentTaskId: null, status: { in: ["PENDING", "IN_PROGRESS"] } },
-    include: { subtasks: { where: { status: "PENDING" }, orderBy: { order: "asc" } } },
+    where: { userId, parentTaskId: null, deletedAt: null, status: { in: ["PENDING", "IN_PROGRESS"] } },
+    include: { subtasks: { where: { status: "PENDING", deletedAt: null }, orderBy: { order: "asc" } } },
     orderBy: { createdAt: "asc" },
   });
 

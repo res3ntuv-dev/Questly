@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getUserPlan, getActiveTasks, getTaskLimit, FREE_TASK_LIMIT } from "@/lib/plan";
+import { getUserPlan, getTaskLimit } from "@/lib/plan";
 import { createTaskSchema, validateRequest } from "@/lib/validations";
 import type { Priority } from "@/types/entities";
 
@@ -37,12 +37,17 @@ export async function POST(req: NextRequest) {
 
   const plan = await getUserPlan(userId);
   const taskLimit = getTaskLimit(plan);
-  const activeCount = await getActiveTasks(userId);
-  if (activeCount >= taskLimit) {
-    return Response.json(
-      { error: "free_limit", message: `Osiągnąłeś limit ${taskLimit} aktywnych zadań. Ukończ jedno${plan === "FREE" ? " lub wesprzyj Questly na Ko-fi" : ""}.` },
-      { status: 403 }
-    );
+
+  if (taskLimit !== Infinity) {
+    const activeCount = await db.task.count({
+      where: { userId, parentTaskId: null, status: { in: ["PENDING", "IN_PROGRESS"] }, deletedAt: null },
+    });
+    if (activeCount >= taskLimit) {
+      return Response.json(
+        { error: "free_limit", message: `Osiągnąłeś limit ${taskLimit} aktywnych zadań. Ukończ jedno${plan === "FREE" ? " lub wesprzyj Questly na Ko-fi" : ""}.` },
+        { status: 403 }
+      );
+    }
   }
 
   const priorityMap: Record<string, Priority> = {

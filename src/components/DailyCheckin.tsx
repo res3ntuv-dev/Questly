@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X, Loader2, ArrowRight, Sparkles, Zap } from "lucide-react";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 const MOODS = [
   { value: 1, emoji: "😵", label: "Rozkład" },
@@ -17,6 +18,7 @@ interface DailyCheckinProps {
 }
 
 export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
+  const { overlayProps, containerProps } = useModalA11y({ isOpen: true, onClose, labelledById: "checkin-title" });
   const IS_EVENING = new Date().getHours() >= 18;
   const [step, setStep] = useState<"mood" | "plan" | "done" | "summary">("mood");
   const [mood, setMood] = useState<number>(3);
@@ -31,13 +33,18 @@ export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
       ? plan.split("\n").map((l) => l.trim()).filter(Boolean)
       : [];
 
-    await fetch("/api/user/checkin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mood, notes: plan, plannedTasks }),
-    });
+    try {
+      await fetch("/api/user/checkin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mood, notes: plan, plannedTasks }),
+      });
+    } catch {
+      // silent — checkin is best-effort, proceed to next step
+    } finally {
+      setLoading(false);
+    }
 
-    setLoading(false);
     if (IS_EVENING) {
       setStep("summary");
       setLoadingSummary(true);
@@ -57,8 +64,9 @@ export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ backgroundColor: "rgba(0,0,0,0.55)" }}
+      {...overlayProps}
     >
-      <div className="nb-card p-7 w-full max-w-md" style={{ backgroundColor: "#fff" }}>
+      <div className="nb-card p-7 w-full max-w-md" style={{ backgroundColor: "#fff" }} {...containerProps}>
 
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
@@ -66,12 +74,12 @@ export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
             <div className="nb-badge mb-1" style={{ backgroundColor: IS_EVENING ? "#B8FF57" : "#FFE500" }}>
               {IS_EVENING ? "🌙 Wieczorny check-in" : "☀️ Poranny check-in"}
             </div>
-            <h2 className="text-2xl font-black">
+            <h2 id="checkin-title" className="text-2xl font-black">
               {IS_EVENING ? "Jak minął dzień?" : "Jak zaczynasz dzień?"}
             </h2>
           </div>
-          <button onClick={onClose} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }}>
-            <X size={18} />
+          <button onClick={onClose} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }} aria-label="Zamknij check-in">
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 

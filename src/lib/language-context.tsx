@@ -1,8 +1,10 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
+import { pl } from "./translations.pl";
 
 type Language = "pl" | "en";
+type TranslationDict = typeof pl;
 
 interface LanguageContextType {
   lang: Language;
@@ -12,38 +14,54 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-import { translations } from "./translations";
+function lookup(dict: TranslationDict, key: string): string | string[] | Record<string, string> {
+  const keys = key.split(".");
+  let value: unknown = dict;
+  for (const k of keys) {
+    if (value && typeof value === "object" && k in value) {
+      value = (value as Record<string, unknown>)[k];
+    } else {
+      return key;
+    }
+  }
+  return value as string | string[] | Record<string, string>;
+}
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Language>("pl");
   const [mounted, setMounted] = useState(false);
+  const enRef = useRef<TranslationDict | null>(null);
 
   useEffect(() => {
     setMounted(true);
     const saved = localStorage.getItem("questly-lang") as Language;
-    if (saved === "pl" || saved === "en") {
-      setLangState(saved);
-      document.documentElement.lang = saved;
+    if (saved === "en") {
+      import("./translations.en").then((m) => {
+        enRef.current = m.en as unknown as TranslationDict;
+        setLangState("en");
+      });
+      document.documentElement.lang = "en";
+    } else {
+      document.documentElement.lang = "pl";
     }
   }, []);
 
   const setLang = (newLang: Language) => {
     localStorage.setItem("questly-lang", newLang);
-    setLangState(newLang);
     document.documentElement.lang = newLang;
+    if (newLang === "en" && !enRef.current) {
+      import("./translations.en").then((m) => {
+        enRef.current = m.en as unknown as TranslationDict;
+        setLangState("en");
+      });
+    } else {
+      setLangState(newLang);
+    }
   };
 
   const t = (key: string) => {
-    const keys = key.split(".");
-    let value: unknown = translations[lang];
-    for (const k of keys) {
-      if (value && typeof value === "object" && k in value) {
-        value = (value as Record<string, unknown>)[k];
-      } else {
-        return key;
-      }
-    }
-    return value as string | string[] | Record<string, string>;
+    const dict = lang === "en" && enRef.current ? enRef.current : pl;
+    return lookup(dict, key);
   };
 
   if (!mounted) {

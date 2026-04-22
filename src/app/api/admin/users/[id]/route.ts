@@ -1,8 +1,12 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
+const VALID_PLANS = ["FREE", "SUPPORTER"] as const;
+const VALID_STATUSES = ["ACTIVE", "INACTIVE", "CANCELLED"] as const;
+
 function isAdmin(email: string | null | undefined) {
-  return email === process.env.ADMIN_EMAIL;
+  const adminEmail = process.env.ADMIN_EMAIL;
+  return !!adminEmail && email === adminEmail;
 }
 
 // DELETE - Delete user and all related data
@@ -44,6 +48,13 @@ export async function PATCH(
   const { id } = await params;
   const body = await req.json();
   const { plan, status } = body;
+
+  if (plan !== undefined && !VALID_PLANS.includes(plan)) {
+    return Response.json({ error: "Invalid plan value" }, { status: 400 });
+  }
+  if (status !== undefined && !VALID_STATUSES.includes(status)) {
+    return Response.json({ error: "Invalid status value" }, { status: 400 });
+  }
 
   try {
     const subscription = await db.subscription.upsert({

@@ -62,9 +62,27 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Invalid JSON in data" }, { status: 400 });
   }
 
-  if (secret && payload.verification_token !== secret) {
+  if (!secret) {
+    console.error(`[${timestamp}] KOFI_WEBHOOK_SECRET is not configured`);
+    return Response.json({ error: "Webhook not configured" }, { status: 500 });
+  }
+
+  if (payload.verification_token !== secret) {
     console.error(`[${timestamp}] Invalid verification token`);
     return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Idempotency check: prevent duplicate processing
+  const existingLog = await db.kofiPaymentLog.findUnique({
+    where: { transactionId: payload.kofi_transaction_id },
+  });
+
+  if (existingLog) {
+    console.log(`[${timestamp}] Duplicate transaction ignored: ${payload.kofi_transaction_id}`);
+    return Response.json({
+      ok: true,
+      processed: { type: "duplicate_ignored", transactionId: payload.kofi_transaction_id },
+    });
   }
 
   const email = payload.email?.toLowerCase();
@@ -98,91 +116,116 @@ export async function POST(req: NextRequest) {
     : null;
 
   const now = new Date();
-  let expiresAt: Date;
   let notes: string[] = [];
 
-  // Get existing subscription for context
-  const existing = await db.subscription.findUnique({ where: { userId: user.id } });
+  // Determine tier change for logging (outside transaction - no race condition here)
+  const existingCheck = await db.subscription.findUnique({
+    where: { userId: user.id },
+    select: { kofiTier: true },
+  });
+
+  if (isMembership && existingCheck?.kofiTier && existingCheck.kofiTier !== kofiTier) {
+    notes.push(`Tier changed from ${existingCheck.kofiTier} to ${kofiTier}`);
+    console.log(`[${timestamp}] Tier upgrade/downgrade detected: ${existingCheck.kofiTier} → ${kofiTier}`);
+  }
 
   if (isMembership) {
-    // For memberships, add 1 month to current expiry or now
-    // This handles renewals correctly - extends existing time
-    const base =
-      existing?.plan === "SUPPORTER" &&
-      existing.expiresAt &&
-      existing.expiresAt > now
-        ? existing.expiresAt
-        : now;
-    expiresAt = new Date(base);
-    expiresAt.setMonth(expiresAt.getMonth() + 1);
-
-    // Check for tier change
-    if (existing?.kofiTier && existing.kofiTier !== kofiTier) {
-      notes.push(`Tier changed from ${existing.kofiTier} to ${kofiTier}`);
-      console.log(`[${timestamp}] Tier upgrade/downgrade detected: ${existing.kofiTier} → ${kofiTier}`);
-    }
-
     if (isFirstPayment) {
       notes.push("First subscription payment");
     } else {
       notes.push("Renewal payment");
     }
   } else {
-    // One-time donation - 30 days of benefits
-    expiresAt = new Date(now);
-    expiresAt.setDate(expiresAt.getDate() + 30);
     notes.push("One-time donation");
   }
 
-  // Record payment history
-  await db.$transaction(async (tx) => {
-    // Upsert subscription
-    await tx.subscription.upsert({
-      where: { userId: user.id },
-      create: {
-        userId: user.id,
-        plan: "SUPPORTER",
-        status: "ACTIVE",
-        kofiEmail: email,
-        kofiType: isMembership ? "membership" : "one_time",
-        kofiTier,
-        externalId: payload.kofi_transaction_id,
-        expiresAt,
-        createdAt: now,
-        updatedAt: now,
-      },
-      update: {
-        plan: "SUPPORTER",
-        status: "ACTIVE",
-        kofiEmail: email,
-        kofiType: isMembership ? "membership" : "one_time",
-        kofiTier,
-        externalId: payload.kofi_transaction_id,
-        expiresAt,
-        updatedAt: now,
-      },
-    });
+  // Atomic transaction: read + calculate + write to prevent race conditions
+  let result: { subscription: unknown; expiresAt: Date };
+  try {
+    result = await db.$transaction(async (tx) => {
+      // Lock the subscription row for update (read inside transaction)
+      const existing = await tx.subscription.findUnique({ where: { userId: user.id } });
 
-    // Record payment event for history/audit
-    await tx.kofiPaymentLog.create({
-      data: {
-        userId: user.id,
-        transactionId: payload.kofi_transaction_id,
-        type: isMembership ? (isFirstPayment ? "SUBSCRIPTION_START" : "SUBSCRIPTION_RENEWAL") : "ONE_TIME",
-        tierName: payload.tier_name ?? null,
-        kofiTier,
-        amount: payload.amount ?? null,
-        currency: payload.currency ?? null,
-        message: payload.message ?? null,
-        notes: notes.join(" | ") || null,
-        processedAt: now,
-      },
-    });
-  });
+      let expiresAt: Date;
+      if (isMembership) {
+        // For memberships, add 1 month to current expiry or now
+        const base =
+          existing?.plan === "SUPPORTER" &&
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (existing as any).expiresAt &&
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          new Date((existing as any).expiresAt) > now
+            ? new Date((existing as any).expiresAt)
+            : now;
+        expiresAt = new Date(base);
+        expiresAt.setMonth(expiresAt.getMonth() + 1);
+      } else {
+        // One-time donation - 30 days of benefits
+        expiresAt = new Date(now);
+        expiresAt.setDate(expiresAt.getDate() + 30);
+      }
+
+      // Upsert subscription
+      const subscription = await tx.subscription.upsert({
+        where: { userId: user.id },
+        create: {
+          userId: user.id,
+          plan: "SUPPORTER",
+          status: "ACTIVE",
+          kofiEmail: email,
+          kofiType: isMembership ? "membership" : "one_time",
+          kofiTier,
+          externalId: payload.kofi_transaction_id,
+          expiresAt,
+          createdAt: now,
+          updatedAt: now,
+        },
+        update: {
+          plan: "SUPPORTER",
+          status: "ACTIVE",
+          kofiEmail: email,
+          kofiType: isMembership ? "membership" : "one_time",
+          kofiTier,
+          externalId: payload.kofi_transaction_id,
+          expiresAt,
+          updatedAt: now,
+        },
+      });
+
+      // Record payment event for history/audit
+      await tx.kofiPaymentLog.create({
+        data: {
+          userId: user.id,
+          transactionId: payload.kofi_transaction_id,
+          type: isMembership ? (isFirstPayment ? "SUBSCRIPTION_START" : "SUBSCRIPTION_RENEWAL") : "ONE_TIME",
+          tierName: payload.tier_name ?? null,
+          kofiTier,
+          amount: payload.amount ?? null,
+          currency: payload.currency ?? null,
+          message: payload.message ?? null,
+          notes: notes.join(" | ") || null,
+          processedAt: now,
+        },
+      });
+
+      return { subscription, expiresAt };
+    }, { isolationLevel: "Serializable" });
+  } catch (e) {
+    // Handle duplicate transaction that passed idempotency check (race condition)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    if ((e as any).code === "P2002") {
+      console.log(`[${timestamp}] Duplicate transaction detected in transaction: ${payload.kofi_transaction_id}`);
+      return Response.json({
+        ok: true,
+        processed: { type: "duplicate_ignored", transactionId: payload.kofi_transaction_id },
+      });
+    }
+    throw e;
+  }
 
   console.log(`[${timestamp}] Successfully processed ${payload.type} for user ${user.id}`, {
     kofiTier,
-    expiresAt: expiresAt.toISOString(),
+    expiresAt: result.expiresAt.toISOString(),
     notes,
   });
 
@@ -191,7 +234,7 @@ export async function POST(req: NextRequest) {
     processed: {
       type: isMembership ? (isFirstPayment ? "subscription_start" : "subscription_renewal") : "one_time",
       tier: kofiTier,
-      expiresAt: expiresAt.toISOString(),
+      expiresAt: result.expiresAt.toISOString(),
       notes,
     }
   });

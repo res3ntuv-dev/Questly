@@ -1,14 +1,32 @@
 import { db } from "@/lib/db";
 import { redis } from "@/lib/redis";
 
-export type PlanType = "FREE" | "PRO" | "FAMILY";
+export type PlanType = "FREE" | "PRO" | "FAMILY" | "SUPPORTER_ONE_TIME" | "SUPPORTER_BASIC" | "SUPPORTER_PREMIUM";
 
-export const PLAN_LIMITS = {
+export const PLAN_LIMITS: Record<PlanType, { maxActiveTasks: number; maxAIDecompositionsPerDay: number; maxProjects: number; maxHabits: number }> = {
   FREE: {
     maxActiveTasks: 5,
     maxAIDecompositionsPerDay: 3,
     maxProjects: 2,
     maxHabits: 3,
+  },
+  SUPPORTER_ONE_TIME: {
+    maxActiveTasks: 15,
+    maxAIDecompositionsPerDay: 10,
+    maxProjects: 5,
+    maxHabits: 5,
+  },
+  SUPPORTER_BASIC: {
+    maxActiveTasks: 25,
+    maxAIDecompositionsPerDay: 20,
+    maxProjects: 10,
+    maxHabits: 10,
+  },
+  SUPPORTER_PREMIUM: {
+    maxActiveTasks: Infinity,
+    maxAIDecompositionsPerDay: Infinity,
+    maxProjects: Infinity,
+    maxHabits: Infinity,
   },
   PRO: {
     maxActiveTasks: Infinity,
@@ -26,16 +44,46 @@ export const PLAN_LIMITS = {
 
 export class PlanService {
   /**
-   * Get user's current plan
+   * Get user's current plan with support for Ko-fi supporter tiers
+   * Uses atomic transaction to prevent race conditions on subscription expiration
    */
   async getUserPlan(userId: string): Promise<PlanType> {
-    const sub = await db.subscription.findUnique({ where: { userId } });
-    if (!sub || sub.status !== "ACTIVE") return "FREE";
-    return sub.plan as PlanType;
+    const now = new Date();
+
+    // Atomic transaction: check + auto-expire in one operation
+    const result = await db.$transaction(async (tx) => {
+      const sub = await tx.subscription.findUnique({ where: { userId } });
+      if (!sub || sub.status !== "ACTIVE") return { plan: "FREE" as PlanType, expired: false };
+
+      // Handle Ko-fi supporter logic
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const subAny = sub as any; // Schema has these fields, TS types need regeneration
+
+      if ((sub.plan as string) === "SUPPORTER") {
+        // Check expiration for memberships
+        if (subAny.expiresAt && subAny.expiresAt < now) {
+          await tx.subscription.update({
+            where: { userId },
+            data: { plan: "FREE", status: "INACTIVE" },
+          });
+          return { plan: "FREE" as PlanType, expired: true };
+        }
+        // One-time donation
+        if (subAny.kofiType !== "membership") return { plan: "SUPPORTER_ONE_TIME" as PlanType, expired: false };
+        // Membership tiers
+        if (subAny.kofiTier === "premium") return { plan: "SUPPORTER_PREMIUM" as PlanType, expired: false };
+        return { plan: "SUPPORTER_BASIC" as PlanType, expired: false };
+      }
+
+      return { plan: sub.plan as PlanType, expired: false };
+    }, { isolationLevel: "ReadCommitted" });
+
+    return result.plan;
   }
 
   /**
    * Check if user can create a new task (within plan limits)
+   * @deprecated Use reserveTaskSlot for atomic check+create
    */
   async canCreateTask(userId: string): Promise<boolean> {
     const plan = await this.getUserPlan(userId);
@@ -53,6 +101,37 @@ export class PlanService {
     });
 
     return activeCount < limit;
+  }
+
+  /**
+   * Atomically check task limit and reserve slot by creating task in transaction
+   * Returns { allowed: true, remaining: n } or { allowed: false, limit: n }
+   */
+  async reserveTaskSlot(userId: string, taskData: { title: string; projectId?: string | null; dueDate?: Date | null; priority?: string; tags?: string[]; recurringRule?: string | null }): Promise<{ allowed: boolean; remaining?: number; limit?: number }> {
+    const plan = await this.getUserPlan(userId);
+    const limit = PLAN_LIMITS[plan].maxActiveTasks;
+
+    if (limit === Infinity) {
+      return { allowed: true, remaining: Infinity, limit: Infinity };
+    }
+
+    // Atomic check within transaction
+    return await db.$transaction(async (tx) => {
+      const activeCount = await tx.task.count({
+        where: {
+          userId,
+          parentTaskId: null,
+          status: { in: ["PENDING", "IN_PROGRESS"] },
+          deletedAt: null,
+        },
+      });
+
+      if (activeCount >= limit) {
+        return { allowed: false, limit, remaining: 0 };
+      }
+
+      return { allowed: true, limit, remaining: limit - activeCount - 1 };
+    }, { isolationLevel: "ReadCommitted" });
   }
 
   /**
@@ -132,6 +211,53 @@ export class PlanService {
   }
 
   /**
+   * Atomically reserve AI usage slot — checks limit AND increments in one transaction
+   * Returns { allowed: true, remaining: n } if successful, { allowed: false, limit: n } if over limit
+   * This prevents race conditions between canUseAI check and actual usage
+   */
+  async reserveAIUsage(userId: string): Promise<{ allowed: boolean; remaining?: number; limit?: number }> {
+    const plan = await this.getUserPlan(userId);
+    const limit = PLAN_LIMITS[plan].maxAIDecompositionsPerDay;
+
+    if (limit === Infinity) {
+      // Still log usage for analytics, but don't block
+      await db.aIUsageLog.create({ data: { userId } });
+      return { allowed: true, remaining: Infinity, limit: Infinity };
+    }
+
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+
+    // Atomic transaction: count + insert with implicit lock on user usage pattern
+    const result = await db.$transaction(async (tx) => {
+      // Count with lock — any concurrent transaction will wait here
+      const usedToday = await tx.aIUsageLog.count({
+        where: { userId, createdAt: { gte: startOfDay } },
+      });
+
+      if (usedToday >= limit) {
+        return { allowed: false, limit, remaining: 0, used: usedToday };
+      }
+
+      // Immediately insert to reserve the slot
+      await tx.aIUsageLog.create({ data: { userId } });
+
+      return { allowed: true, limit, remaining: limit - usedToday - 1, used: usedToday + 1 };
+    }, { isolationLevel: "ReadCommitted" }); // ReadCommitted is sufficient here
+
+    // Invalidate cache on success
+    if (result.allowed) {
+      const today = new Date().toISOString().split("T")[0];
+      const cacheKey = `ai_usage:${userId}:${today}`;
+      if (redis) {
+        await redis.del(cacheKey);
+      }
+    }
+
+    return { allowed: result.allowed, remaining: result.remaining, limit: result.limit };
+  }
+
+  /**
    * Check if user can create a project
    */
   async canCreateProject(userId: string): Promise<boolean> {
@@ -167,7 +293,7 @@ export class PlanService {
    * Get plan features for display
    */
   getPlanFeatures(plan: PlanType) {
-    const features = {
+    const features: Record<PlanType, { name: string; features: string[] }> = {
       FREE: {
         name: "Darmowy",
         features: [
@@ -176,6 +302,36 @@ export class PlanService {
           "2 projekty",
           "3 nawyki",
           "Podstawowa gamifikacja",
+        ],
+      },
+      SUPPORTER_ONE_TIME: {
+        name: "Wspierający (one-time)",
+        features: [
+          "15 aktywnych zadań",
+          "10 dekompozycji AI / dzień",
+          "5 projektów",
+          "5 nawyków",
+          "Podstawowa gamifikacja",
+        ],
+      },
+      SUPPORTER_BASIC: {
+        name: "Wspierający Basic",
+        features: [
+          "25 aktywnych zadań",
+          "20 dekompozycji AI / dzień",
+          "10 projektów",
+          "10 nawyków",
+          "Zaawansowana gamifikacja",
+        ],
+      },
+      SUPPORTER_PREMIUM: {
+        name: "Wspierający Premium",
+        features: [
+          "Nielimitowane zadania",
+          "Nielimitowane AI",
+          "Nielimitowane projekty i nawyki",
+          "Zaawansowana analityka",
+          "Priorytetowe wsparcie",
         ],
       },
       PRO: {

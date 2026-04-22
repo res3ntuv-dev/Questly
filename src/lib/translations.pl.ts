@@ -1,0 +1,296 @@
+export const pl = {
+  // Common
+  common: {
+    appName: "Questly",
+    loading: "Ładowanie...",
+    save: "Zapisz",
+    cancel: "Anuluj",
+    close: "Zamknij",
+    continue: "Kontynuuj",
+    done: "Zrobione",
+    skip: "Pomiń",
+    add: "Dodaj",
+    edit: "Edytuj",
+    delete: "Usuń",
+    yes: "Tak",
+    no: "Nie",
+    or: "lub",
+    free: "Free forever",
+    login: "Zaloguj",
+    register: "Zarejestruj się",
+    logout: "Wyloguj",
+    back: "Wróć",
+    next: "Dalej",
+    submit: "Wyślij",
+    send: "Wyślij",
+    confirm: "Potwierdź",
+    error: "Błąd",
+    success: "Sukces",
+    warning: "Uwaga",
+    info: "Info",
+    minutes: "min",
+    hours: "h",
+    days: "dni",
+    today: "Dziś",
+    tomorrow: "Jutro",
+    yesterday: "Wczoraj",
+  },
+
+  nav: {
+    faq: "FAQ",
+    pricing: "Cennik",
+    toApp: "Do aplikacji",
+    login: "Zaloguj",
+    startFree: "Zacznij za darmo",
+    changelog: "Co nowego",
+  },
+
+  hero: {
+    badge: "🧠 Zaprojektowane dla ADHD",
+    title1: "Jeden krok.",
+    title2: "Teraz.",
+    subtitle: "Nie kolejna todo-lista. Narzędzie które rozumie jak działa ADHD i walczy z tym **razem z Tobą**.",
+    ctaPrimary: "Zacznij za darmo",
+    ctaSecondary: "Jak to działa?",
+    noCreditCard: "Bez karty kredytowej. Free forever.",
+    badgeXp: "+XP za każdy krok",
+    badgeAi: "AI w 3 sekundy",
+    badgeStreak: "Streak nie zginie",
+  },
+
+  demoMockup: {
+    step: "Krok",
+    of: "z",
+    xp: "XP",
+    done: "Zrobione!",
+    tooHard: "Za trudne 🔨",
+    xpEarned: "✅ +{xp} XP!",
+  },
+
+  socialBar: {
+    designedForAdhd: "🧠 Zaprojektowane dla ADHD",
+    aiDecomposition: "⚡ AI dekompozycja w 3 sekundy",
+    freeForever: "🆓 Free forever plan",
+    pwa: "📱 PWA — działa na telefonie",
+    activeToday: "🟢 {count} aktywnych dziś",
+  },
+
+  howItWorks: {
+    badge: "Jak to działa?",
+    title: "4 kroki do ogarnięcia chaosu",
+    steps: [
+      { n: "1", title: "Wpisujesz zadanie", desc: "Dowolne — esej, projekt, e-mail. Nie musisz wiedzieć jak to zrobić.", color: "#FFE500" },
+      { n: "2", title: "AI rozbija na kroki", desc: "W 3 sekundy dostajesz 3-6 małych kroków po 10-25 minut każdy.", color: "#00D4FF" },
+      { n: "3", title: "Robisz JEDEN krok", desc: "Widzisz tylko jeden. Reszta znika. Klikasz Zrobione i dostajesz XP.", color: "#B8FF57" },
+      { n: "4", title: "Budujesz streak", desc: "Każdy dzień z zadaniem to +1 do passy. Poziomy, odznaki, confetti.", color: "#FF6B6B" },
+    ],
+  },
+
+  comparison: {
+    without: {
+      title: "❌ Bez Questly",
+      items: [
+        "Otwierasz Todoist → widzisz 47 zadań → zamykasz",
+        "Spędzasz 2h organizując zamiast robić",
+        "\"Zrobię jutro\" od 3 tygodni",
+        "Sesja + projekt + email + telefon naraz",
+        "Zero nagrody za małe kroki → brak motywacji",
+      ],
+    },
+    with: {
+      title: "✅ Z Questly",
+      items: [
+        "Widzisz JEDEN krok. Robisz go. Koniec.",
+        "AI rozbija zadanie w 3 sekundy",
+        "Tryb Kryzysowy gdy freeze — plan gotowy",
+        "Pomodoro timer z XP za fokus",
+        "Streak, poziomy, confetti — dopamina działa",
+      ],
+    },
+  },
+
+  testimonials: {
+    badgeReal: "Co mówią użytkownicy",
+    badgeDemo: "Przykładowe opinie",
+    titleReal: "Prawdziwe opinie",
+    titleDemo: "Jak to działa w praktyce",
+    subtitleReal: "Od osób które też miały ADHD i chaos",
+    subtitleDemo: "Opinie od naszych testujących",
+    note: "(Zatwierdzone opinie użytkowników zastąpią te przykłady)",
+  },
+
+  features: {
+    badge: "Funkcje",
+    title: "Wszystko czego potrzebuje ADHD mózg",
+    items: [
+      { icon: "Brain", title: "Jeden Krok", desc: "Zero listy. Widzisz TYLKO jedno zadanie naraz.", color: "#FFE500" },
+      { icon: "Sparkles", title: "AI Dekompozycja", desc: "Groq AI rozbija zadanie na 3-6 kroków w 3 sekundy.", color: "#00D4FF" },
+      { icon: "Trophy", title: "XP i Poziomy", desc: "Zewnętrzna dopamina gdy brakuje wewnętrznej.", color: "#B8FF57" },
+      { icon: "Timer", title: "Pomodoro Timer", desc: "10/15/25/50 min z animacją kółka i dźwiękiem.", color: "#FF6B6B" },
+      { icon: "AlertCircle", title: "Tryb Kryzysowy", desc: "3 pytania → plan awaryjny na 2h od AI.", color: "#FFE500" },
+      { icon: "Zap", title: "Pamięć AI", desc: "AI pamięta Twoje projekty. Nie tłumaczysz od nowa.", color: "#00D4FF" },
+    ],
+  },
+
+  pricing: {
+    badge: "Cennik",
+    title: "Zacznij za darmo. Upgrade kiedy chcesz.",
+    free: {
+      name: "Free",
+      price: "0 zł",
+      period: "na zawsze",
+      features: ["5 aktywnych zadań", "AI dekompozycja (3× dziennie)", "XP, streaki, poziomy", "Pomodoro timer", "Daily check-in"],
+      cta: "Zacznij za darmo",
+    },
+    basic: {
+      name: "Membership",
+      price: "$2",
+      period: "miesięcznie",
+      badge: "⭐ Popularne",
+      features: ["25 aktywnych zadań", "AI dekompozycja (20× dziennie)", "Wszystko z Free", "Anuluj kiedy chcesz"],
+      cta: "Wybierz Basic",
+    },
+    premium: {
+      name: "Membership",
+      price: "$5",
+      period: "miesięcznie",
+      badge: "🔥 Unlimited",
+      features: ["Nielimitowane zadania", "Nielimitowane AI", "Wszystko z Free", "Anuluj kiedy chcesz"],
+      cta: "Wybierz Unlimited",
+    },
+    donation: {
+      text: "Chcesz tylko wesprzeć projekt?",
+      link: "Zrób jednorazową wpłatę",
+    },
+  },
+
+  interactiveDemo: {
+    badge: "Wypróbuj teraz — bez konta",
+    title: "Wpisz zadanie, AI je rozbije",
+    subtitle: "Przekonaj się jak działa dekompozycja ADHD w 3 sekundy.",
+    placeholder: "np. Napisać CV na jutro...",
+    button: "✨ Rozbij",
+    buttonLoading: "⏳",
+    error: "Błąd połączenia.",
+    resultTitle: "AI ROZBIŁ NA {count} KROKÓW:",
+    ctaTitle: "Chcesz zapisać i śledzić postępy?",
+    ctaButton: "Załóż darmowe konto →",
+    examples: ["Napisać raport do szefa", "Posprzątać mieszkanie", "Nauczyć się do egzaminu", "Zrobić zakupy"],
+  },
+
+  faq: {
+    badge: "FAQ",
+    title: "Pytania i odpowiedzi",
+    items: [
+      {
+        q: "Czy muszę mieć zdiagnozowane ADHD?",
+        a: "Nie. Questly działa dla każdego kto ma problem z prokrastynacją, paraliżem decyzyjnym lub zaczynaniem zadań. ADHD czy nie — jeśli długie listy nie działają, to jesteś w domu.",
+      },
+      {
+        q: "Czym różni się od Todoist / Notion?",
+        a: "Todoist pokazuje Ci 50 zadań naraz. Questly pokazuje jedno. Nie budujesz systemu — po prostu robisz następny krok. AI dekompozycja + gamifikacja to funkcje zaprojektowane specjalnie pod ADHD mózg.",
+      },
+      {
+        q: "Ile kosztuje?",
+        a: "Free forever: 5 zadań, 3x AI dziennie. Membership $2/mies: 25 zadań, 20x AI dziennie. Membership $5/mies: nielimitowane zadania i AI. Możesz też zrobić jednorazową wpłatę by wesprzeć projekt.",
+      },
+      {
+        q: "Czy działa na telefonie?",
+        a: "Tak — pełne PWA. Dodaj do ekranu głównego i działa jak natywna aplikacja, offline też.",
+      },
+      {
+        q: "Co to jest Tryb Kryzysowy?",
+        a: "Gdy wszystko się wali i nie wiesz od czego zacząć — klikasz 🚨, odpowiadasz na 3 pytania (co blokuje, ile czasu masz, co musi być zrobione) i w 5 sekund dostajesz konkretny plan awaryjny.",
+      },
+    ],
+  },
+
+  ctaFinal: {
+    title: "Jeden krok.\nZacznij teraz.",
+    subtitle: "Bez karty kredytowej. Bez zobowiązań. Bez 50 zadań na liście.",
+    button: "Zacznij za darmo",
+    socialProof: "Dołącz do {count}+ osób które ogarnęły ADHD chaos 🧠",
+    socialProofShort: "Dołącz do osób które ogarnęły ADHD chaos 🧠",
+  },
+
+  footer: {
+    login: "Zaloguj",
+    register: "Rejestracja",
+    faq: "FAQ",
+    pricing: "Cennik",
+    changelog: "Co nowego",
+    copyright: "© 2026 Questly. Zbudowane z 🧠 przez kogoś kto też ma ADHD.",
+  },
+
+  language: {
+    title: "Język / Language",
+    pl: "Polski",
+    en: "English",
+    flagPl: "🇵🇱",
+    flagEn: "🇬🇧",
+    note: "Zmiana języka zapisuje się automatycznie.",
+  },
+
+  login: {
+    title: "Witaj z powrotem!",
+    subtitle: "Zaloguj się i wróć do swoich zadań.",
+    google: "Zaloguj przez Google",
+    orEmail: "lub emailem",
+    email: "Email",
+    emailPlaceholder: "ty@przyklad.pl",
+    password: "Hasło",
+    passwordPlaceholder: "••••••••",
+    forgotPassword: "Nie pamiętasz hasła?",
+    submit: "Zaloguj się",
+    loading: "Ładowanie...",
+    error429: "Zbyt wiele prób logowania. Poczekaj 15 minut i spróbuj ponownie.",
+    errorInvalid: "Nieprawidłowy email lub hasło.",
+    noAccount: "Nie masz konta?",
+    registerFree: "Zarejestruj się za darmo",
+  },
+
+  register: {
+    title: "Zacznij za darmo",
+    subtitle: "Zbuduj swoją passę i ogarnij chaos.",
+    google: "Zarejestruj przez Google",
+    orEmail: "lub emailem",
+    name: "Imię lub nick",
+    namePlaceholder: "np. Kasia",
+    email: "Email",
+    emailPlaceholder: "ty@przyklad.pl",
+    password: "Hasło",
+    passwordPlaceholder: "Min. 8 znaków",
+    submit: "Załóż konto",
+    loading: "Tworzenie konta...",
+    errorEmailExists: "Ten email jest już zarejestrowany.",
+    errorGeneric: "Coś poszło nie tak. Spróbuj ponownie.",
+    hasAccount: "Masz już konto?",
+    login: "Zaloguj się",
+  },
+
+  app: {
+    noTasks: {
+      title: "Brak aktywnych zadań",
+      subtitle: "Dodaj nowe zadanie, aby zacząć.",
+      button: "+ Nowe zadanie",
+    },
+    shortcuts: {
+      title: "Skróty klawiszowe",
+      newTask: "Nowe zadanie",
+      focusMode: "Focus Mode",
+      done: "Zrobione",
+      skip: "Pomiń krok",
+      timer: "Timer",
+      checkin: "Check-in",
+      help: "Ta pomoc",
+    },
+    allDone: {
+      title: "Wszystko zrobione!",
+      subtitle: "Absolutnie znakomita robota!",
+      button: "Kontynuuj",
+    },
+    achievement: {
+      title: "Osiągnięcie odblokowane!",
+    },
+  },
+};

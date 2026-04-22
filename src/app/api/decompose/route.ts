@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import Groq from "groq-sdk";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getUserPlan, getAIUsageToday, incrementAIUsage, getAILimit } from "@/lib/plan";
+import { PlanService } from "@/lib/services/PlanService";
 import { decomposeSchema, validateRequest, sanitizeForAI } from "@/lib/validations";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
@@ -21,18 +21,23 @@ export async function POST(req: NextRequest) {
   const { title, mood, dueDate } = validation.data!;
   const sanitizedTitle = sanitizeForAI(title.trim());
 
-  const plan = await getUserPlan(session.user.id as string);
-  const aiLimit = getAILimit(plan);
-  const usedToday = await getAIUsageToday(session.user.id as string);
-  if (usedToday >= aiLimit) {
+  const userId = session.user.id as string;
+
+  // Atomic reservation: check limit AND reserve slot in one transaction
+  const planService = new PlanService();
+  const reservation = await planService.reserveAIUsage(userId);
+
+  if (!reservation.allowed) {
+    const plan = await planService.getUserPlan(userId);
     return Response.json(
-      { error: "ai_limit", message: `Osiągnąłeś dzienny limit ${aiLimit} dekompozycji AI. Odświeży się jutro${plan === "FREE" ? " lub wesprzyj Questly na Ko-fi" : ""}.` },
+      { error: "ai_limit", message: `Osiągnąłeś dzienny limit ${reservation.limit} dekompozycji AI. Odświeży się jutro${plan === "FREE" ? " lub wesprzyj Questly na Ko-fi" : ""}.` },
       { status: 429 }
     );
   }
 
+  const aiCtx = await db.aIContext.findUnique({ where: { userId } });
+
   let context = "";
-  const aiCtx = await db.aIContext.findUnique({ where: { userId: session.user.id as string } });
   if (aiCtx?.contextJSON) context = aiCtx.contextJSON;
 
   const moodMap: Record<string, string> = {
@@ -95,8 +100,7 @@ Zasady:
       tag = VALID_TAGS.includes(parsed.tag) ? parsed.tag : "inne";
     }
 
-    await incrementAIUsage(session.user.id as string);
-    return Response.json({ steps, tag });
+    return Response.json({ steps, tag, remaining: reservation.remaining });
   } catch {
     return Response.json({ error: "Błąd generowania kroków. Spróbuj ponownie." }, { status: 503 });
   }

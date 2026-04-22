@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Plus, Zap, Flame, Menu, Timer, CheckCircle2, LogOut, Trophy, TrendingUp, CalendarDays, Users, Send, Trash2, Star, Sparkles, MessageSquare } from "lucide-react";
+import { QuestlyLogo } from "@/components/QuestlyLogo";
 import { signOut } from "next-auth/react";
 import type { Session } from "next-auth";
 import type { UserStatsState } from "@/hooks/useUserStats";
@@ -69,14 +70,8 @@ export function Header({
     >
       <div className="w-full px-6 py-3 flex items-center gap-4">
         {/* Logo */}
-        <a href="/" className="flex items-center gap-2 flex-1" style={{ textDecoration: "none", color: "inherit" }}>
-          <div
-            className="w-9 h-9 rounded-lg flex items-center justify-center font-black text-lg flex-shrink-0"
-            style={{ backgroundColor: "#FFE500", border: "3px solid #000", boxShadow: "2px 2px 0px #000" }}
-          >
-            Q
-          </div>
-          <span className="font-black text-lg">Questly</span>
+        <a href="/" aria-label="Strona główna Questly" className="flex-1" style={{ textDecoration: "none", color: "inherit" }}>
+          <QuestlyLogo size="md" />
         </a>
 
         {/* Stats — center */}

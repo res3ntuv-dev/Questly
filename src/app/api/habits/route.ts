@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { PlanService } from "@/lib/services/PlanService";
 
 export async function GET() {
   const session = await auth();
@@ -26,6 +27,20 @@ export async function POST(req: NextRequest) {
 
   const { name, emoji, color } = await req.json();
   if (!name?.trim()) return Response.json({ error: "Nazwa jest wymagana." }, { status: 400 });
+
+  const userId = session.user.id as string;
+
+  // Check plan limits
+  const planService = new PlanService();
+  const canCreate = await planService.canCreateHabit(userId);
+  if (!canCreate) {
+    const plan = await planService.getUserPlan(userId);
+    const limits = PlanService.prototype.getPlanFeatures(plan);
+    return Response.json(
+      { error: "habit_limit", message: `Osiągnąłeś limit nawyków w planie ${limits.name}.` },
+      { status: 403 }
+    );
+  }
 
   const habit = await db.habit.create({
     data: {

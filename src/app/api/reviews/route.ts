@@ -3,6 +3,8 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
 
+export const revalidate = 600;
+
 function escapeHtml(str: string): string {
   return str
     .replace(/&/g, "&amp;")
@@ -99,7 +101,7 @@ export async function POST(req: NextRequest) {
   });
 
   if (session?.user?.email) {
-    await sendThankYouEmail(session.user.email, name);
+    void sendThankYouEmail(session.user.email, name);
   }
 
   return Response.json({ ok: true, id: review.id }, { status: 201 });

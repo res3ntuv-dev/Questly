@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { projectCreateSchema, validateRequest } from "@/lib/validations";
+import { PlanService } from "@/lib/services/PlanService";
 
 export async function GET() {
   const session = await auth();
@@ -30,6 +31,19 @@ export async function POST(req: NextRequest) {
   }
 
   const { name, color } = validation.data!;
+  const userId = session.user.id as string;
+
+  // Check plan limits
+  const planService = new PlanService();
+  const canCreate = await planService.canCreateProject(userId);
+  if (!canCreate) {
+    const plan = await planService.getUserPlan(userId);
+    const limits = PlanService.prototype.getPlanFeatures(plan);
+    return Response.json(
+      { error: "project_limit", message: `Osiągnąłeś limit projektów w planie ${limits.name}.` },
+      { status: 403 }
+    );
+  }
 
   const project = await db.project.create({
     data: {

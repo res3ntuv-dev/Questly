@@ -148,8 +148,7 @@ export default function AppPage() {
       setTimeout(() => confetti({ particleCount: 150, spread: 80, origin: { x: 0.9, y: 0.6 }, colors: ["#00D4FF", "#FF6B6B"] }), 700);
     }
 
-    await statsActions.fetchStats();
-    const ach = await statsActions.checkAchievements();
+    const [, ach] = await Promise.all([statsActions.fetchStats(), statsActions.checkAchievements()]);
     if (ach.newAchievements.length > 0) {
       setAchievementToast({ title: ach.newAchievements[0].title, emoji: ach.newAchievements[0].emoji });
       setTimeout(() => setAchievementToast(null), 4000);

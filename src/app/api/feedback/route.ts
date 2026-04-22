@@ -1,10 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { db } from "@/lib/db";
+import { auth } from "@/lib/auth";
+import { rateLimit } from "@/lib/rate-limit";
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
 
 export async function POST(request: NextRequest) {
   try {
-    const { feedback, email, userId } = await request.json();
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+      request.headers.get("x-real-ip") ??
+      "unknown";
+    const { ok } = await rateLimit(`feedback:${ip}`, 5, 60 * 60 * 1000);
+    if (!ok) {
+      return NextResponse.json({ error: "Zbyt wiele żądań. Spróbuj za godzinę." }, { status: 429 });
+    }
+
+    const session = await auth();
+    const { feedback, email } = await request.json();
+    const userId = session?.user?.id ?? null;
 
     if (!feedback || typeof feedback !== "string" || feedback.trim().length === 0) {
       return NextResponse.json(
@@ -47,7 +69,7 @@ User-Agent: ${request.headers.get("user-agent") || "Nieznane"}
 
     const adminNotification = await resend.emails.send({
       from: process.env.RESEND_FROM || "Questly <noreply@resend.dev>",
-      to: "res3ntuv.dev@gmail.com",
+      to: process.env.ADMIN_EMAIL ?? process.env.RESEND_FROM ?? "admin@questly.app",
       subject: `Nowy feedback od Questly - ${new Date().toLocaleDateString("pl-PL")}`,
       text: adminEmailContent,
       html: `
@@ -56,7 +78,7 @@ User-Agent: ${request.headers.get("user-agent") || "Nieznane"}
             Nowy feedback od użytkownika Questly
           </h2>
           <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
-            <p style="margin: 0; font-size: 16px; line-height: 1.5;">${feedback.trim().replace(/\n/g, "<br>")}</p>
+            <p style="margin: 0; font-size: 16px; line-height: 1.5;">${escapeHtml(feedback.trim()).replace(/\n/g, "<br>")}</p>
           </div>
           <div style="color: #666; font-size: 14px;">
             <p><strong>Email:</strong> ${email.trim()}</p>

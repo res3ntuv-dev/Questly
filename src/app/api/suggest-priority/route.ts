@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { PlanService } from "@/lib/services/PlanService";
 import Groq from "groq-sdk";
 import { suggestPrioritySchema, validateRequest } from "@/lib/validations";
 
@@ -12,6 +13,18 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const userId = session.user.id as string;
+
+  // Check AI usage limits
+  const planService = new PlanService();
+  const reservation = await planService.reserveAIUsage(userId);
+  if (!reservation.allowed) {
+    return Response.json(
+      { error: "ai_limit", message: `Osiągnąłeś dzienny limit ${reservation.limit} użyć AI. Odświeży się jutro.` },
+      { status: 429 }
+    );
+  }
+
   const validation = await validateRequest(req, suggestPrioritySchema);
   if (validation.error) {
     return Response.json({ priority: "NORMAL", reason: "" });
@@ -19,7 +32,6 @@ export async function POST(req: NextRequest) {
 
   const { title } = validation.data!;
 
-  const userId = session.user.id as string;
   const aiContext = await db.aIContext.findUnique({ where: { userId } });
   const contextStr = aiContext?.contextJSON?.trim()
     ? `\nKontekst użytkownika (projekty, terminy, nawyki):\n${aiContext.contextJSON}`

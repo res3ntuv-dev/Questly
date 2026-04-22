@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X, Loader2, AlertCircle, CheckCircle2, Sparkles, ArrowRight } from "lucide-react";
+import { useModalA11y } from "@/hooks/useModalA11y";
 
 type Step = { title: string; estimatedMinutes: number };
 
@@ -13,6 +14,7 @@ interface CrisisModeProps {
 const TIME_OPTIONS = ["30 minut", "1 godzina", "2 godziny", "3+ godziny"];
 
 export function CrisisMode({ onClose, onPlanCreated }: CrisisModeProps) {
+  const { overlayProps, containerProps } = useModalA11y({ isOpen: true, onClose, labelledById: "crisis-title" });
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [blocking, setBlocking] = useState("");
   const [timeAvailable, setTimeAvailable] = useState("2 godziny");
@@ -24,18 +26,24 @@ export function CrisisMode({ onClose, onPlanCreated }: CrisisModeProps) {
   async function generatePlan() {
     if (!mustDo.trim()) return;
     setLoading(true);
-
-    const res = await fetch("/api/crisis", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ blocking, timeAvailable, mustDo }),
-    });
-
-    const data = await res.json();
-    setLoading(false);
-    setPlan(data.steps || []);
-    setAiGenerated(data.aiGenerated);
-    setStep(3);
+    try {
+      const res = await fetch("/api/crisis", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ blocking, timeAvailable, mustDo }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      setPlan(data.steps || []);
+      setAiGenerated(data.aiGenerated);
+      setStep(3);
+    } catch {
+      setPlan([]);
+      setAiGenerated(false);
+      setStep(3);
+    } finally {
+      setLoading(false);
+    }
   }
 
   function handleAccept() {
@@ -47,8 +55,9 @@ export function CrisisMode({ onClose, onPlanCreated }: CrisisModeProps) {
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ backgroundColor: "rgba(0,0,0,0.65)" }}
+      {...overlayProps}
     >
-      <div className="nb-card p-6 w-full max-w-md" style={{ backgroundColor: "#fff" }}>
+      <div className="nb-card p-6 w-full max-w-md" style={{ backgroundColor: "#fff" }} {...containerProps}>
 
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
@@ -60,12 +69,12 @@ export function CrisisMode({ onClose, onPlanCreated }: CrisisModeProps) {
               <AlertCircle size={20} strokeWidth={2.5} />
             </div>
             <div>
-              <h2 className="text-xl font-black leading-none">Tryb Kryzysowy</h2>
+              <h2 id="crisis-title" className="text-xl font-black leading-none">Tryb Kryzysowy</h2>
               <p className="text-xs font-medium" style={{ color: "#555" }}>Krok {step} z 3</p>
             </div>
           </div>
-          <button onClick={onClose} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }}>
-            <X size={18} />
+          <button onClick={onClose} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }} aria-label="Zamknij tryb kryzysowy">
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 

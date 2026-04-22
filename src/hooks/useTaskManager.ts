@@ -154,11 +154,17 @@ export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
   }, [fetchTasks]);
 
   const skipStep = useCallback(async (stepId: string) => {
+    setTasks((prev) => prev.map((t) => ({
+      ...t,
+      subtasks: t.subtasks.map((s: Task['subtasks'][number]) =>
+        s.id === stepId ? { ...s, status: "SKIPPED" as const } : s
+      ),
+    })));
     try {
       await api.tasks.update(stepId, { status: "SKIPPED" });
-      await fetchTasks();
     } catch (error) {
       console.error("Failed to skip step:", error);
+      await fetchTasks();
     }
   }, [fetchTasks]);
 
