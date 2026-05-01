@@ -39,6 +39,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   pages: {
     signIn: "/login",
+    error: "/login",
   },
   providers: [
     Google({
@@ -52,35 +53,40 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: { label: "Hasło", type: "password" },
       },
       async authorize(credentials, req) {
-        if (!credentials?.email || !credentials?.password) return null;
+        try {
+          if (!credentials?.email || !credentials?.password) return null;
 
-        const ip =
-          (req as Request & { headers: Headers }).headers?.get?.("x-forwarded-for")?.split(",")[0]?.trim() ??
-          (req as Request & { headers: Headers }).headers?.get?.("x-real-ip") ??
-          "unknown";
-        const { ok } = await rateLimit(`login:${ip}`, 10, 15 * 60 * 1000);
-        if (!ok) return null;
+          const ip =
+            (req as Request & { headers: Headers }).headers?.get?.("x-forwarded-for")?.split(",")[0]?.trim() ??
+            (req as Request & { headers: Headers }).headers?.get?.("x-real-ip") ??
+            "unknown";
+          const { ok } = await rateLimit(`login:${ip}`, 10, 15 * 60 * 1000);
+          if (!ok) return null;
 
-        const email = (credentials.email as string).toLowerCase().trim();
-        const user = await db.user.findUnique({
-          where: { email },
-        });
+          const email = (credentials.email as string).toLowerCase().trim();
+          const user = await db.user.findUnique({
+            where: { email },
+          });
 
-        if (!user || !user.password) return null;
+          if (!user || !user.password) return null;
 
-        const isValid = await bcrypt.compare(
-          credentials.password as string,
-          user.password
-        );
+          const isValid = await bcrypt.compare(
+            credentials.password as string,
+            user.password
+          );
 
-        if (!isValid) return null;
+          if (!isValid) return null;
 
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          image: user.image,
-        };
+          return {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            image: user.image,
+          };
+        } catch (error) {
+          console.error("Auth error:", error);
+          return null;
+        }
       },
     }),
   ],
