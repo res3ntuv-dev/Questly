@@ -8,6 +8,7 @@ import type { Session } from "next-auth";
 import type { UserStatsState } from "@/hooks/useUserStats";
 import { TimerDisplay } from "./TimerDisplay";
 import type { TimerState } from "@/hooks/useTimer";
+import { useLanguage } from "@/lib/i18n";
 
 interface HeaderProps {
   session: Session | null;
@@ -36,14 +37,14 @@ interface HeaderProps {
   };
 }
 
-const NAV_ITEMS = [
-  { label: "Historia", href: "/history", icon: CheckCircle2 },
-  { label: "Statystyki", href: "/stats", icon: TrendingUp },
-  { label: "Ranking", href: "/leaderboard", icon: Trophy },
-  { label: "Kalendarz", href: "/calendar", icon: CalendarDays },
-  { label: "Nawyki", href: "/habits", icon: Flame },
-  { label: "Raport AI", href: "/weekly-report", icon: Sparkles },
-  { label: "Kosz zadań", href: "/trash", icon: Trash2 },
+const NAV_ITEMS_BASE = [
+  { key: "navHistory" as const, href: "/history", icon: CheckCircle2 },
+  { key: "navStats" as const, href: "/stats", icon: TrendingUp },
+  { key: "navLeaderboard" as const, href: "/leaderboard", icon: Trophy },
+  { key: "navCalendar" as const, href: "/calendar", icon: CalendarDays },
+  { key: "navHabits" as const, href: "/habits", icon: Flame },
+  { key: "navWeeklyReport" as const, href: "/weekly-report", icon: Sparkles },
+  { key: "navTrash" as const, href: "/trash", icon: Trash2 },
 ];
 
 export function Header({
@@ -67,6 +68,8 @@ export function Header({
   onFreeze,
   timerActions,
 }: HeaderProps) {
+  const { t } = useLanguage();
+  const navItems = NAV_ITEMS_BASE.map((item) => ({ ...item, label: t[item.key] }));
   return (
     <header
       style={{ borderBottom: "3px solid #000", backgroundColor: "var(--background)" }}
@@ -122,7 +125,7 @@ export function Header({
         {/* Nav — right */}
         <div className="flex items-center gap-1 flex-1 justify-end">
           {/* Primary actions */}
-          <HeaderButton icon={<Plus size={20} />} label="Nowe zadanie" onClick={onAddTask} highlight />
+          <HeaderButton icon={<Plus size={20} />} label={t.newTask} onClick={onAddTask} highlight />
           <HeaderButton
             icon={<Zap size={18} />}
             label="Focus Mode"
@@ -168,6 +171,8 @@ export function Header({
 
           {/* Menu */}
           <HeaderMenu
+            t={t}
+            navItems={navItems}
             onDailyPlan={onDailyPlan}
             onBodyDouble={onBodyDouble}
             onAIChat={onAIChat}
@@ -222,6 +227,8 @@ function HeaderButton({
 }
 
 function HeaderMenu({
+  t,
+  navItems,
   onDailyPlan,
   onBodyDouble,
   onAIChat,
@@ -230,6 +237,8 @@ function HeaderMenu({
   onFeedback,
   onShutdown,
 }: {
+  t: ReturnType<typeof useLanguage>["t"];
+  navItems: { key: string; href: string; icon: React.ElementType; label: string }[];
   onDailyPlan: () => void;
   onBodyDouble: () => void;
   onAIChat: () => void;
@@ -313,8 +322,8 @@ function HeaderMenu({
     <div ref={containerRef} className="relative">
       <button
         ref={triggerRef}
-        title="Więcej"
-        aria-label="Więcej opcji"
+        title={t.menuMore}
+        aria-label={t.menuMore}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls="header-menu"
@@ -347,23 +356,23 @@ function HeaderMenu({
             minWidth: "180px",
           }}
         >
-          <MenuItem role="menuitem" icon={<Zap size={16} aria-hidden="true" />} label="Plan dnia" onClick={() => handleItemClick(onDailyPlan)} />
-          <MenuItem role="menuitem" icon={<Users size={16} aria-hidden="true" />} label="Pracuj razem" onClick={() => handleItemClick(onBodyDouble)} />
-          <MenuItem role="menuitem" icon={<Send size={16} aria-hidden="true" />} label="AI Chat" onClick={() => handleItemClick(onAIChat)} />
-          <MenuItem role="menuitem" icon={<span aria-hidden="true" style={{ fontSize: "14px" }}>🌙</span>} label="Rytuał zamknięcia" onClick={() => handleItemClick(onShutdown)} />
+          <MenuItem role="menuitem" icon={<Zap size={16} aria-hidden="true" />} label={t.menuDailyPlan} onClick={() => handleItemClick(onDailyPlan)} />
+          <MenuItem role="menuitem" icon={<Users size={16} aria-hidden="true" />} label={t.menuWorkTogether} onClick={() => handleItemClick(onBodyDouble)} />
+          <MenuItem role="menuitem" icon={<Send size={16} aria-hidden="true" />} label={t.menuAIChat} onClick={() => handleItemClick(onAIChat)} />
+          <MenuItem role="menuitem" icon={<span aria-hidden="true" style={{ fontSize: "14px" }}>🌙</span>} label={t.menuShutdown} onClick={() => handleItemClick(onShutdown)} />
 
           <div role="separator" style={{ borderTop: "1px solid #eee", margin: "4px 0" }} />
 
-          {NAV_ITEMS.map((item) => (
-            <MenuItem key={item.label} role="menuitem" icon={<item.icon size={16} aria-hidden="true" />} label={item.label} href={item.href} />
+          {navItems.map((item) => (
+            <MenuItem key={item.key} role="menuitem" icon={<item.icon size={16} aria-hidden="true" />} label={item.label} href={item.href} />
           ))}
 
           <div role="separator" style={{ borderTop: "1px solid #eee", margin: "4px 0" }} />
 
-          <MenuItem role="menuitem" icon={<Star size={16} aria-hidden="true" />} label="Opinia o Questly" onClick={() => handleItemClick(onReview)} />
-          <MenuItem role="menuitem" icon={<MessageSquare size={16} aria-hidden="true" />} label="Feedback" onClick={() => handleItemClick(onFeedback)} />
-          <MenuItem role="menuitem" icon={<span aria-hidden="true" style={{ fontSize: "14px", fontWeight: 900 }}>?</span>} label="Skróty (?)" onClick={() => handleItemClick(onShortcuts)} />
-          <MenuItem role="menuitem" icon={<LogOut size={16} aria-hidden="true" />} label="Wyloguj" danger onClick={() => signOut({ callbackUrl: "/" })} />
+          <MenuItem role="menuitem" icon={<Star size={16} aria-hidden="true" />} label={t.menuReview} onClick={() => handleItemClick(onReview)} />
+          <MenuItem role="menuitem" icon={<MessageSquare size={16} aria-hidden="true" />} label={t.menuFeedback} onClick={() => handleItemClick(onFeedback)} />
+          <MenuItem role="menuitem" icon={<span aria-hidden="true" style={{ fontSize: "14px", fontWeight: 900 }}>?</span>} label={t.menuShortcuts} onClick={() => handleItemClick(onShortcuts)} />
+          <MenuItem role="menuitem" icon={<LogOut size={16} aria-hidden="true" />} label={t.logout} danger onClick={() => signOut({ callbackUrl: "/" })} />
         </div>
       )}
     </div>

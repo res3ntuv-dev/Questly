@@ -11,7 +11,7 @@ export async function GET() {
     where: { userId: session.user.id as string, archived: false },
     include: {
       logs: {
-        where: { date: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
+        where: { date: { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } },
         orderBy: { date: "desc" },
       },
     },

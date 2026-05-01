@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X, Loader2, ArrowRight, Sparkles, Zap } from "lucide-react";
 import { useModalA11y } from "@/hooks/useModalA11y";
 
@@ -20,12 +20,26 @@ interface DailyCheckinProps {
 export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
   const { overlayProps, containerProps } = useModalA11y({ isOpen: true, onClose, labelledById: "checkin-title" });
   const IS_EVENING = new Date().getHours() >= 18;
-  const [step, setStep] = useState<"mood" | "plan" | "done" | "summary">("mood");
+  const [step, setStep] = useState<"mood" | "plan" | "done" | "summary" | "already">("mood");
   const [mood, setMood] = useState<number>(3);
   const [plan, setPlan] = useState("");
   const [loading, setLoading] = useState(false);
   const [aiSummary, setAiSummary] = useState<{ summary: string; tip: string; xpToday: number; doneCount: number } | null>(null);
   const [loadingSummary, setLoadingSummary] = useState(false);
+  const [existingCheckin, setExistingCheckin] = useState<{ mood: number } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/user/checkin")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.done && data.checkin) {
+          setExistingCheckin({ mood: data.checkin.mood });
+          setMood(data.checkin.mood ?? 3);
+          setStep("already");
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   async function handleSubmit() {
     setLoading(true);
@@ -68,6 +82,35 @@ export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
     >
       <div className="nb-card p-7 w-full max-w-md" style={{ backgroundColor: "#fff" }} {...containerProps}>
 
+        {/* STEP: ALREADY DONE */}
+        {step === "already" && existingCheckin && (
+          <div className="py-2">
+            <div className="text-center mb-5">
+              <div className="text-5xl mb-3">{MOODS.find((m) => m.value === existingCheckin.mood)?.emoji ?? "😐"}</div>
+              <h3 className="text-xl font-black mb-1">Check-in już zrobiony dziś!</h3>
+              <p className="font-medium" style={{ color: "#555" }}>
+                Nastój: <strong>{MOODS.find((m) => m.value === existingCheckin.mood)?.label}</strong> ({existingCheckin.mood}/5)
+              </p>
+            </div>
+            <div className="flex gap-3 mt-4">
+              <button
+                onClick={() => setStep("mood")}
+                className="nb-btn nb-btn-ghost flex-1 justify-center"
+              >
+                Zaktualizuj
+              </button>
+              <button
+                onClick={onClose}
+                className="nb-btn nb-btn-primary flex-1 justify-center"
+              >
+                Zamknij
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step !== "already" && (
+        <>
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
@@ -223,6 +266,8 @@ export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
               Dobranoc! 🌙
             </button>
           </div>
+        )}
+        </>
         )}
       </div>
     </div>

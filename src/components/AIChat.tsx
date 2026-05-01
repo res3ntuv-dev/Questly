@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { X, Sparkles, Loader2, Send } from "lucide-react";
+import { X, Sparkles, Loader2, Send, Trash2 } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string };
 
@@ -16,6 +16,9 @@ interface AIChatProps {
   onClose: () => void;
 }
 
+const STORAGE_KEY = "questly_ai_chat_history";
+const MAX_STORED = 40;
+
 export function AIChat({ onClose }: AIChatProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -24,12 +27,21 @@ export function AIChat({ onClose }: AIChatProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) setMessages(JSON.parse(stored));
+    } catch {}
+    setTimeout(() => inputRef.current?.focus(), 100);
+  }, []);
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  useEffect(() => {
-    setTimeout(() => inputRef.current?.focus(), 100);
-  }, []);
+  function clearHistory() {
+    setMessages([]);
+    localStorage.removeItem(STORAGE_KEY);
+  }
 
   async function send(text?: string) {
     const msg = (text ?? input).trim();
@@ -47,7 +59,12 @@ export function AIChat({ onClose }: AIChatProps) {
         body: JSON.stringify({ messages: newMessages }),
       });
       const data = await res.json();
-      setMessages((prev) => [...prev, { role: "assistant", content: data.reply ?? "Spróbuj ponownie." }]);
+      const reply = data.reply ?? "Spróbuj ponownie.";
+      const updated: Message[] = [...newMessages, { role: "assistant" as const, content: reply }];
+      setMessages(updated);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated.slice(-MAX_STORED)));
+      } catch {}
     } catch {
       setMessages((prev) => [...prev, { role: "assistant", content: "Błąd połączenia, spróbuj ponownie." }]);
     } finally {
@@ -73,9 +90,21 @@ export function AIChat({ onClose }: AIChatProps) {
             <Sparkles size={20} strokeWidth={2.5} />
             <h3 className="text-xl font-black">Asystent AI</h3>
           </div>
-          <button onClick={onClose} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }}>
-            <X size={18} />
-          </button>
+          <div className="flex items-center gap-2">
+            {messages.length > 0 && (
+              <button
+                onClick={clearHistory}
+                className="nb-btn nb-btn-ghost"
+                style={{ padding: "6px" }}
+                title="Wyczyść historię"
+              >
+                <Trash2 size={16} />
+              </button>
+            )}
+            <button onClick={onClose} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }}>
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         {/* Messages */}

@@ -19,7 +19,15 @@ export function useScrollReveal(selector = ".reveal") {
     );
 
     const els = document.querySelectorAll(selector);
-    els.forEach((el) => observerRef.current?.observe(el));
+    els.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      const inViewport = rect.top < window.innerHeight && rect.bottom >= 0;
+      if (inViewport) {
+        el.classList.add("visible");
+      } else {
+        observerRef.current?.observe(el);
+      }
+    });
 
     return () => observerRef.current?.disconnect();
   }, [selector]);

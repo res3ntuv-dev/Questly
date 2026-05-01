@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Loader2, AlertCircle, CheckCircle2, Sparkles, ArrowRight } from "lucide-react";
 import { useModalA11y } from "@/hooks/useModalA11y";
+import { useLanguage } from "@/lib/i18n";
 
 type Step = { title: string; estimatedMinutes: number };
 
@@ -11,13 +12,16 @@ interface CrisisModeProps {
   onPlanCreated: (title: string, steps: Step[]) => void;
 }
 
-const TIME_OPTIONS = ["30 minut", "1 godzina", "2 godziny", "3+ godziny"];
+const TIME_OPTIONS_PL = ["30 minut", "1 godzina", "2 godziny", "3+ godziny"];
+const TIME_OPTIONS_EN = ["30 minutes", "1 hour", "2 hours", "3+ hours"];
 
 export function CrisisMode({ onClose, onPlanCreated }: CrisisModeProps) {
   const { overlayProps, containerProps } = useModalA11y({ isOpen: true, onClose, labelledById: "crisis-title" });
+  const { t, lang } = useLanguage();
+  const TIME_OPTIONS = lang === "en" ? TIME_OPTIONS_EN : TIME_OPTIONS_PL;
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [blocking, setBlocking] = useState("");
-  const [timeAvailable, setTimeAvailable] = useState("2 godziny");
+  const [timeAvailable, setTimeAvailable] = useState(TIME_OPTIONS[2]);
   const [mustDo, setMustDo] = useState("");
   const [loading, setLoading] = useState(false);
   const [plan, setPlan] = useState<Step[]>([]);
@@ -47,7 +51,7 @@ export function CrisisMode({ onClose, onPlanCreated }: CrisisModeProps) {
   }
 
   function handleAccept() {
-    onPlanCreated(`🚨 Kryzys: ${mustDo}`, plan);
+    onPlanCreated(`🚨 ${t.crisisMustDo.replace(" 🎯", "")}: ${mustDo}`, plan);
     onClose();
   }
 
@@ -69,11 +73,11 @@ export function CrisisMode({ onClose, onPlanCreated }: CrisisModeProps) {
               <AlertCircle size={20} strokeWidth={2.5} />
             </div>
             <div>
-              <h2 id="crisis-title" className="text-xl font-black leading-none">Tryb Kryzysowy</h2>
-              <p className="text-xs font-medium" style={{ color: "#555" }}>Krok {step} z 3</p>
+              <h2 id="crisis-title" className="text-xl font-black leading-none">{t.crisisMode}</h2>
+              <p className="text-xs font-medium" style={{ color: "#555" }}>{t.crisisStepOf.replace("{step}", String(step))}</p>
             </div>
           </div>
-          <button onClick={onClose} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }} aria-label="Zamknij tryb kryzysowy">
+          <button onClick={onClose} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }} aria-label={t.close}>
             <X size={18} aria-hidden="true" />
           </button>
         </div>
@@ -89,9 +93,9 @@ export function CrisisMode({ onClose, onPlanCreated }: CrisisModeProps) {
         {/* STEP 1: Co blokuje */}
         {step === 1 && (
           <>
-            <p className="text-lg font-black mb-2">Co teraz blokuje? 🧠</p>
+            <p className="text-lg font-black mb-2">{t.crisisBlocking}</p>
             <p className="text-sm font-medium mb-4" style={{ color: "#555" }}>
-              Nie musisz wiedzieć dokładnie. Napisz cokolwiek.
+              {t.crisisBlockingHint}
             </p>
             <input
               type="text"
@@ -107,14 +111,14 @@ export function CrisisMode({ onClose, onPlanCreated }: CrisisModeProps) {
                 onClick={() => setStep(2)}
                 className="nb-btn nb-btn-primary flex-1 justify-center"
               >
-                Dalej <ArrowRight size={18} />
+                {t.next} <ArrowRight size={18} />
               </button>
               <button
                 onClick={() => { setBlocking(""); setStep(2); }}
                 className="nb-btn nb-btn-ghost"
                 style={{ fontSize: "0.85rem" }}
               >
-                Pomiń
+                {t.skip}
               </button>
             </div>
           </>
@@ -123,27 +127,27 @@ export function CrisisMode({ onClose, onPlanCreated }: CrisisModeProps) {
         {/* STEP 2: Czas i co musi być */}
         {step === 2 && (
           <>
-            <p className="text-lg font-black mb-4">Ile masz czasu? ⏰</p>
+            <p className="text-lg font-black mb-4">{t.crisisTimeAvailable}</p>
             <div className="flex flex-wrap gap-2 mb-6">
-              {TIME_OPTIONS.map((t) => (
+              {TIME_OPTIONS.map((opt) => (
                 <button
-                  key={t}
-                  onClick={() => setTimeAvailable(t)}
+                  key={opt}
+                  onClick={() => setTimeAvailable(opt)}
                   className="nb-btn"
                   style={{
                     padding: "8px 16px",
                     fontSize: "0.85rem",
-                    backgroundColor: timeAvailable === t ? "#FFE500" : "#fff",
+                    backgroundColor: timeAvailable === opt ? "#FFE500" : "#fff",
                   }}
                 >
-                  {t}
+                  {opt}
                 </button>
               ))}
             </div>
 
-            <p className="text-lg font-black mb-2">Co MUSI być zrobione? 🎯</p>
+            <p className="text-lg font-black mb-2">{t.crisisMustDo}</p>
             <p className="text-sm font-medium mb-3" style={{ color: "#555" }}>
-              Jedno, najważniejsze zadanie. Reszta może poczekać.
+              {t.crisisMustDoHint}
             </p>
             <input
               type="text"
@@ -156,7 +160,7 @@ export function CrisisMode({ onClose, onPlanCreated }: CrisisModeProps) {
             />
             <div className="flex gap-3">
               <button onClick={() => setStep(1)} className="nb-btn nb-btn-ghost" style={{ padding: "12px 20px" }}>
-                Wróć
+                {t.back}
               </button>
               <button
                 onClick={generatePlan}
@@ -164,9 +168,9 @@ export function CrisisMode({ onClose, onPlanCreated }: CrisisModeProps) {
                 className="nb-btn nb-btn-coral flex-1 justify-center"
               >
                 {loading ? (
-                  <><Loader2 size={18} className="animate-spin" /> Generuję plan...</>
+                  <><Loader2 size={18} className="animate-spin" /> {t.crisisGenerating}</>
                 ) : (
-                  <><Sparkles size={18} /> Generuj plan</>
+                  <><Sparkles size={18} /> {t.crisisGenerate}</>
                 )}
               </button>
             </div>
@@ -177,7 +181,7 @@ export function CrisisMode({ onClose, onPlanCreated }: CrisisModeProps) {
         {step === 3 && (
           <>
             <div className="flex items-center gap-2 mb-4">
-              <p className="font-black text-lg">Twój plan awaryjny</p>
+              <p className="font-black text-lg">{t.crisisPlanTitle}</p>
               {aiGenerated && (
                 <span className="nb-badge" style={{ backgroundColor: "#00D4FF", fontSize: "0.7rem" }}>
                   <Sparkles size={10} /> AI
@@ -208,14 +212,14 @@ export function CrisisMode({ onClose, onPlanCreated }: CrisisModeProps) {
 
             <div className="flex gap-3">
               <button onClick={() => setStep(2)} className="nb-btn nb-btn-ghost" style={{ padding: "12px 20px" }}>
-                Wróć
+                {t.back}
               </button>
               <button
                 onClick={handleAccept}
                 className="nb-btn nb-btn-primary flex-1 justify-center text-lg"
                 style={{ padding: "14px" }}
               >
-                <CheckCircle2 size={18} /> Zaczynamy!
+                <CheckCircle2 size={18} /> {t.crisisStart}
               </button>
             </div>
           </>

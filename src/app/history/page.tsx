@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Loader2, Zap, CheckCircle2, ChevronLeft, ChevronRight, ArrowLeft, Search, X } from "lucide-react";
+import { Loader2, Zap, CheckCircle2, ChevronLeft, ChevronRight, ArrowLeft, Search, X, Download } from "lucide-react";
 import Link from "next/link";
 
 type HistoryTask = {
@@ -57,6 +57,27 @@ export default function HistoryPage() {
 
   const totalXP = tasks.reduce((s, t) => s + t.xpValue, 0);
 
+  function exportCSV() {
+    const header = ["Tytuł", "Priorytet", "XP", "Kroki", "Ukończono"].join(",");
+    const rows = tasks.map((t) =>
+      [
+        `"${t.title.replace(/"/g, '""')}"`,
+        PRIORITY_LABELS[t.priority] ?? t.priority,
+        t.xpValue,
+        t._count.subtasks,
+        new Date(t.updatedAt).toLocaleDateString("pl-PL"),
+      ].join(",")
+    );
+    const csv = [header, ...rows].join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `questly-historia-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>
       <header style={{ borderBottom: "3px solid #000", backgroundColor: "#fff" }} className="sticky top-0 z-10">
@@ -69,6 +90,16 @@ export default function HistoryPage() {
             <span className="nb-badge" style={{ backgroundColor: "#B8FF57" }}>
               {total} zadań
             </span>
+          )}
+          {tasks.length > 0 && (
+            <button
+              onClick={exportCSV}
+              className="nb-btn nb-btn-ghost"
+              style={{ padding: "6px 10px", fontSize: "0.8rem" }}
+              title="Eksportuj do CSV"
+            >
+              <Download size={15} /> CSV
+            </button>
           )}
         </div>
       </header>

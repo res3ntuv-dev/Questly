@@ -10,10 +10,10 @@ export async function GET() {
 
   const userId = session.user.id as string;
 
-  const [user, stats, aiContext, taskCount, recentTasks, shareToken, themeRow] = await Promise.all([
+  const [user, stats, aiContext, taskCount, recentTasks, shareToken] = await Promise.all([
     db.user.findUnique({
       where: { id: userId },
-      select: { id: true, name: true, email: true, image: true, createdAt: true, avatarBase64: true },
+      select: { id: true, name: true, email: true, image: true, createdAt: true, avatarBase64: true, theme: true },
     }),
     db.userStats.findUnique({ where: { userId } }),
     db.aIContext.findUnique({ where: { userId } }),
@@ -25,7 +25,6 @@ export async function GET() {
       select: { id: true, title: true, status: true, createdAt: true, updatedAt: true, priority: true },
     }),
     db.shareToken.findUnique({ where: { userId } }),
-    db.user.findUnique({ where: { id: userId }, select: { theme: true } }),
   ]);
 
   if (!user) {
@@ -41,7 +40,7 @@ export async function GET() {
     completedTasks: taskCount,
     recentTasks,
     shareToken: shareToken?.token ?? null,
-    theme: themeRow?.theme ?? "default",
+    theme: user.theme ?? "default",
     achievements: ACHIEVEMENTS.map((a) => ({
       ...a,
       check: undefined,

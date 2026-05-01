@@ -16,6 +16,7 @@ export function DailyChallenge() {
   const [claiming, setClaiming] = useState(false);
   const [justClaimed, setJustClaimed] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch("/api/daily-challenge")
@@ -26,7 +27,8 @@ export function DailyChallenge() {
           setCompleted(d.completed);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   async function handleClaim() {
@@ -42,7 +44,27 @@ export function DailyChallenge() {
     }
   }
 
-  if (!challenge || dismissed) return null;
+  if (dismissed) return null;
+
+  if (loading) {
+    return (
+      <div
+        className="nb-card p-4 mb-6"
+        style={{ backgroundColor: "#FFE500", border: "3px solid #000", boxShadow: "4px 4px 0px #000" }}
+      >
+        <div className="flex items-center gap-3 animate-pulse">
+          <div className="rounded-xl flex-shrink-0" style={{ width: "36px", height: "36px", backgroundColor: "rgba(0,0,0,0.12)" }} />
+          <div className="flex-1">
+            <div className="rounded mb-2" style={{ height: "10px", width: "80px", backgroundColor: "rgba(0,0,0,0.12)" }} />
+            <div className="rounded" style={{ height: "14px", width: "60%", backgroundColor: "rgba(0,0,0,0.12)" }} />
+          </div>
+          <div className="rounded-xl" style={{ width: "64px", height: "28px", backgroundColor: "rgba(0,0,0,0.12)" }} />
+        </div>
+      </div>
+    );
+  }
+
+  if (!challenge) return null;
 
   return (
     <div

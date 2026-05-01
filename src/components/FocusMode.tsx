@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { X, CheckCircle2, SkipForward, Zap, Play, Pause, RotateCcw } from "lucide-react";
+import { X, CheckCircle2, SkipForward, Zap, Play, Pause, RotateCcw, FileText } from "lucide-react";
 import confetti from "canvas-confetti";
 import { playDoneSound } from "@/lib/sounds";
 
@@ -22,7 +22,7 @@ interface FocusModeProps {
   taskTitle: string;
   completedSteps: number;
   totalSteps: number;
-  onDone: (actualSeconds?: number) => void;
+  onDone: (actualSeconds?: number, note?: string) => void;
   onSkip: () => void;
   onClose: () => void;
 }
@@ -45,6 +45,9 @@ export function FocusMode({
   const [doneAnim, setDoneAnim] = useState(false);
   const [activeSound, setActiveSound] = useState<SoundId>("off");
   const [volume, setVolume] = useState(0.35);
+  const [showNote, setShowNote] = useState(false);
+  const [noteText, setNoteText] = useState("");
+  const [pendingSeconds, setPendingSeconds] = useState<number | undefined>(undefined);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const stepSecondsRef = useRef(0);
@@ -204,10 +207,18 @@ export function FocusMode({
   }
 
   function handleDone() {
-    setDoneAnim(true);
-    const captured = stepSeconds;
+    const captured = stepSeconds > 0 ? stepSeconds : undefined;
     if (stepTimerRef.current) clearInterval(stepTimerRef.current);
-    setTimeout(() => { onDone(captured); }, 400);
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    setRunning(false);
+    setPendingSeconds(captured);
+    setShowNote(true);
+  }
+
+  function submitNote() {
+    setShowNote(false);
+    setDoneAnim(true);
+    setTimeout(() => onDone(pendingSeconds, noteText.trim() || undefined), 400);
   }
 
   const stepMins = Math.floor(stepSeconds / 60);
@@ -432,7 +443,62 @@ export function FocusMode({
           )}
         </div>
 
-        {/* Action buttons */}
+        {/* Note overlay */}
+        {showNote && (
+          <div
+            className="fixed inset-0 z-[300] flex items-center justify-center p-6"
+            style={{ backgroundColor: "rgba(0,0,0,0.8)" }}
+          >
+            <div
+              className="w-full rounded-2xl p-6"
+              style={{ maxWidth: "420px", backgroundColor: "#1a1a1a", border: "3px solid #FFE500", boxShadow: "6px 6px 0px #FFE500" }}
+            >
+              <div className="flex items-center gap-2 mb-4">
+                <FileText size={20} style={{ color: "#FFE500" }} />
+                <h3 className="font-black text-lg" style={{ color: "#fff" }}>Notatka po kroku</h3>
+              </div>
+              <p className="text-sm font-medium mb-4" style={{ color: "#888" }}>
+                Co zaobserwowałeś? Co warto zapamiętać? (opcjonalne)
+              </p>
+              <textarea
+                autoFocus
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && e.ctrlKey) submitNote(); }}
+                placeholder="np. zajęło dłużej przez X, następnym razem zacznę od Y..."
+                rows={3}
+                maxLength={500}
+                className="w-full rounded-xl px-4 py-3 font-medium text-sm mb-4"
+                style={{
+                  backgroundColor: "#111",
+                  border: "2px solid #333",
+                  color: "#fff",
+                  resize: "none",
+                  outline: "none",
+                }}
+              />
+              <div className="flex gap-3">
+                <button
+                  onClick={submitNote}
+                  className="flex items-center gap-2 font-black flex-1 justify-center rounded-xl"
+                  style={{ padding: "12px", backgroundColor: "#B8FF57", color: "#000", border: "3px solid #000", cursor: "pointer" }}
+                >
+                  <CheckCircle2 size={18} /> Zapisz i zalicz
+                </button>
+                <button
+                  onClick={() => { setShowNote(false); setDoneAnim(true); setTimeout(() => onDone(pendingSeconds), 400); }}
+                  className="font-black rounded-xl"
+                  style={{ padding: "12px 16px", backgroundColor: "#1a1a1a", color: "#666", border: "2px solid #333", cursor: "pointer" }}
+                >
+                  Pomiń
+                </button>
+              </div>
+              <p className="text-xs text-center mt-3" style={{ color: "#444" }}>Ctrl+Enter — zapisz</p>
+            </div>
+          </div>
+        )}
+
+      {/* Action buttons */}
         <div className="flex gap-4 w-full" style={{ maxWidth: "380px" }}>
           <button
             onClick={handleDone}

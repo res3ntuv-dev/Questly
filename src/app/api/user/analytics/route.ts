@@ -12,7 +12,7 @@ export async function GET() {
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-  const [doneTasks, checkins, stats] = await Promise.all([
+  const [doneTasks, checkins, stats, distractions] = await Promise.all([
     db.task.findMany({
       where: { userId, status: "DONE", deletedAt: null, updatedAt: { gte: thirtyDaysAgo } },
       select: { updatedAt: true, xpValue: true },
@@ -24,7 +24,25 @@ export async function GET() {
       orderBy: { date: "asc" },
     }),
     db.userStats.findUnique({ where: { userId } }),
+    db.distractionLog.findMany({
+      where: { userId, createdAt: { gte: thirtyDaysAgo } },
+      select: { type: true, createdAt: true },
+      orderBy: { createdAt: "asc" },
+    }),
   ]);
+
+  // Distractions by type
+  const distractionsByType: Record<string, number> = {};
+  for (const d of distractions) {
+    distractionsByType[d.type] = (distractionsByType[d.type] ?? 0) + 1;
+  }
+
+  // Distractions by day
+  const distractionsByDay: Record<string, number> = {};
+  for (const d of distractions) {
+    const key = new Date(d.createdAt).toISOString().split("T")[0];
+    distractionsByDay[key] = (distractionsByDay[key] ?? 0) + 1;
+  }
 
   // Activity by hour of day (0-23)
   const byHour = Array(24).fill(0);
@@ -82,5 +100,8 @@ export async function GET() {
     activeDays,
     totalXP: stats?.totalXP ?? 0,
     streakDays: stats?.streakDays ?? 0,
+    distractionsByType,
+    distractionsByDay,
+    totalDistractions: distractions.length,
   });
 }

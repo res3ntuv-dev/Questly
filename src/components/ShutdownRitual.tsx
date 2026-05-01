@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { X, CheckCircle2, Moon, RotateCcw, Loader2, Send } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 import confetti from "canvas-confetti";
 
 interface TaskSummary {
@@ -15,6 +16,7 @@ interface ShutdownRitualProps {
 }
 
 export function ShutdownRitual({ onClose }: ShutdownRitualProps) {
+  const { t } = useLanguage();
   const [step, setStep] = useState<"review" | "carried" | "wins" | "done">("review");
   const [tasks, setTasks] = useState<TaskSummary[]>([]);
   const [carriedOver, setCarriedOver] = useState<string[]>([]);
@@ -49,7 +51,7 @@ export function ShutdownRitual({ onClose }: ShutdownRitualProps) {
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
         <div className="nb-card p-8 flex items-center gap-3">
           <Loader2 size={24} className="animate-spin" />
-          <span className="font-bold">Ładowanie podsumowania...</span>
+          <span className="font-bold">{t.loading}</span>
         </div>
       </div>
     );
@@ -69,8 +71,8 @@ export function ShutdownRitual({ onClose }: ShutdownRitualProps) {
               <Moon size={20} strokeWidth={2.5} />
             </div>
             <div>
-              <h2 className="text-xl font-black leading-none">Shutdown Ritual</h2>
-              <p className="text-xs font-medium" style={{ color: "#555" }}>Zamknij dzień z głową</p>
+              <h2 className="text-xl font-black leading-none">{t.shutdownRitual}</h2>
+              <p className="text-xs font-medium" style={{ color: "#555" }}>{t.closeDay}</p>
             </div>
           </div>
           <button onClick={onClose} className="nb-btn nb-btn-ghost" style={{ padding: "6px" }}>
@@ -86,23 +88,23 @@ export function ShutdownRitual({ onClose }: ShutdownRitualProps) {
         {/* STEP 1: Review */}
         {step === "review" && (
           <>
-            <h3 className="font-black text-lg mb-4">Podsumowanie dnia 📊</h3>
+            <h3 className="font-black text-lg mb-4">{t.review} 📊</h3>
             <div className="grid grid-cols-3 gap-3 mb-6">
               <div className="nb-card p-3 text-center" style={{ backgroundColor: "#B8FF57" }}>
                 <p className="text-2xl font-black">{doneCount}</p>
-                <p className="text-xs font-bold">Zrobione</p>
+                <p className="text-xs font-bold">{t.done}</p>
               </div>
               <div className="nb-card p-3 text-center" style={{ backgroundColor: "#FFE500" }}>
                 <p className="text-2xl font-black">{pendingCount}</p>
-                <p className="text-xs font-bold">Niezrobione</p>
+                <p className="text-xs font-bold">{t.pending}</p>
               </div>
               <div className="nb-card p-3 text-center" style={{ backgroundColor: "#e0e0e0" }}>
                 <p className="text-2xl font-black">{skippedCount}</p>
-                <p className="text-xs font-bold">Pominięte</p>
+                <p className="text-xs font-bold">{t.skip}</p>
               </div>
             </div>
             <button onClick={() => setStep("carried")} className="nb-btn nb-btn-primary w-full justify-center" style={{ padding: "14px" }}>
-              Dalej <RotateCcw size={18} />
+              {t.next} <RotateCcw size={18} />
             </button>
           </>
         )}
@@ -110,9 +112,9 @@ export function ShutdownRitual({ onClose }: ShutdownRitualProps) {
         {/* STEP 2: Carry over */}
         {step === "carried" && (
           <>
-            <h3 className="font-black text-lg mb-2">Co przenosisz na jutro? 🔄</h3>
+            <h3 className="font-black text-lg mb-2">{t.carryOver} 🔄</h3>
             <p className="text-sm font-medium mb-4" style={{ color: "#555" }}>
-              Wybierz zadania, które chcesz zachować na jutro (opcjonalne):
+              {t.carryOver}...
             </p>
             <div className="space-y-2 mb-6 max-h-48 overflow-y-auto">
               {tasks.filter((t) => t.status !== "DONE").length === 0 ? (
@@ -120,7 +122,7 @@ export function ShutdownRitual({ onClose }: ShutdownRitualProps) {
                   Wszystko zrobione! 🎉
                 </p>
               ) : (
-                tasks.filter((t) => t.status !== "DONE").map((task) => (
+                tasks.filter((task) => task.status !== "DONE").map((task) => (
                   <button
                     key={task.id}
                     onClick={() => setCarriedOver((prev) =>
@@ -139,9 +141,9 @@ export function ShutdownRitual({ onClose }: ShutdownRitualProps) {
               )}
             </div>
             <div className="flex gap-3">
-              <button onClick={() => setStep("review")} className="nb-btn nb-btn-ghost">Wróć</button>
+              <button onClick={() => setStep("review")} className="nb-btn nb-btn-ghost">{t.back}</button>
               <button onClick={() => setStep("wins")} className="nb-btn nb-btn-primary flex-1 justify-center" style={{ padding: "14px" }}>
-                Dalej
+                {t.next}
               </button>
             </div>
           </>
@@ -150,28 +152,27 @@ export function ShutdownRitual({ onClose }: ShutdownRitualProps) {
         {/* STEP 3: Wins */}
         {step === "wins" && (
           <>
-            <h3 className="font-black text-lg mb-2">Co dziś wygrałeś? 🏆</h3>
+            <h3 className="font-black text-lg mb-2">{t.wins} 🏆</h3>
             <p className="text-sm font-medium mb-4" style={{ color: "#555" }}>
-              Zapisz jedną rzecz, którą dziś osiągnąłeś:
+              {t.summary}...
             </p>
             <textarea
               value={wins}
               onChange={(e) => setWins(e.target.value)}
-              placeholder="np. Skończyłem prezentację, miałem super fokus, pomogłem koledze..."
               rows={4}
               className="nb-input w-full mb-6"
               style={{ resize: "none" }}
               maxLength={300}
             />
             <div className="flex gap-3">
-              <button onClick={() => setStep("carried")} className="nb-btn nb-btn-ghost">Wróć</button>
+              <button onClick={() => setStep("carried")} className="nb-btn nb-btn-ghost">{t.back}</button>
               <button
                 onClick={handleComplete}
                 disabled={submitting}
                 className="nb-btn nb-btn-primary flex-1 justify-center"
                 style={{ padding: "14px", backgroundColor: "#B8FF57" }}
               >
-                {submitting ? <Loader2 size={18} className="animate-spin" /> : <>Zamknij dzień! 🌙</>}
+                {submitting ? <Loader2 size={18} className="animate-spin" /> : <>{t.closeDay} 🌙</>}
               </button>
             </div>
           </>
@@ -183,12 +184,12 @@ export function ShutdownRitual({ onClose }: ShutdownRitualProps) {
             <div className="w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center" style={{ backgroundColor: "#B8FF57", border: "3px solid #000", boxShadow: "3px 3px 0px #000" }}>
               <CheckCircle2 size={32} />
             </div>
-            <h3 className="font-black text-xl mb-2">Dzień zamknięty!</h3>
+            <h3 className="font-black text-xl mb-2">{t.closeDay}!</h3>
             <p className="font-medium" style={{ color: "#555" }}>
-              Odpocznij. Jutro nowa przygoda. 🌙
+              {t.goodNight} 🌙
             </p>
             <button onClick={onClose} className="nb-btn mt-6" style={{ backgroundColor: "#FFE500" }}>
-              Dobranoc
+              {t.goodNight}
             </button>
           </div>
         )}

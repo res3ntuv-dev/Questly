@@ -15,7 +15,7 @@ export async function GET() {
     db.aIContext.findUnique({ where: { userId } }),
     db.task.count({ where: { userId, status: "DONE" } }),
     db.task.findMany({
-      where: { userId, parentTaskId: null },
+      where: { userId, parentTaskId: null, status: "DONE" },
       orderBy: { updatedAt: "desc" },
       take: 10,
       select: { id: true, title: true, status: true, createdAt: true, updatedAt: true, priority: true },

@@ -16,6 +16,7 @@ type PlanItem = {
 
 interface AIDailyPlanProps {
   onClose: () => void;
+  onSelectTask?: (taskId: string) => void;
 }
 
 const PRIORITY_COLORS: Record<string, string> = {
@@ -38,11 +39,26 @@ const SLOT_ICONS: Record<string, string> = {
   wieczór: "🌙",
 };
 
-export function AIDailyPlan({ onClose }: AIDailyPlanProps) {
+export function AIDailyPlan({ onClose, onSelectTask }: AIDailyPlanProps) {
   const [loading, setLoading] = useState(false);
   const [plan, setPlan] = useState<PlanItem[] | null>(null);
   const [tip, setTip] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [activating, setActivating] = useState<string | null>(null);
+
+  async function handleSelectTask(taskId: string) {
+    if (activating) return;
+    setActivating(taskId);
+    try {
+      await fetch(`/api/tasks/queue/${taskId}/activate`, { method: "POST" });
+    } catch {
+      // silent — task may already be active
+    } finally {
+      setActivating(null);
+    }
+    onSelectTask?.(taskId);
+    onClose();
+  }
 
   async function fetchPlan() {
     setLoading(true);
@@ -133,7 +149,7 @@ export function AIDailyPlan({ onClose }: AIDailyPlanProps) {
                     className="nb-card p-4"
                     style={{ backgroundColor: "#f9f8e8" }}
                   >
-                    <div className="flex items-start gap-3">
+                    <div className="flex items-start gap-3 flex-wrap">
                       {/* Number */}
                       <div
                         className="w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm flex-shrink-0"
@@ -188,6 +204,19 @@ export function AIDailyPlan({ onClose }: AIDailyPlanProps) {
                           </span>
                         </div>
                       </div>
+
+                      {onSelectTask !== undefined && (
+                        <button
+                          onClick={() => handleSelectTask(item.id)}
+                          disabled={activating === item.id}
+                          className="nb-btn nb-btn-primary w-full justify-center mt-3"
+                          style={{ padding: "8px 14px", fontSize: "0.85rem" }}
+                        >
+                          {activating === item.id
+                            ? <Loader2 size={14} className="animate-spin" />
+                            : "▶ Zacznij to zadanie"}
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}

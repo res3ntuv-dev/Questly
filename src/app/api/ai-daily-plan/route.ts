@@ -33,8 +33,19 @@ export async function POST() {
     return Response.json({ plan: [], message: "Brak aktywnych zadań." });
   }
 
-  const stats = await db.userStats.findUnique({ where: { userId } });
-  const aiCtx = await db.aIContext.findUnique({ where: { userId } });
+  const [stats, aiCtx, latestEnergy] = await Promise.all([
+    db.userStats.findUnique({ where: { userId } }),
+    db.aIContext.findUnique({ where: { userId } }),
+    db.energyLog.findFirst({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: { level: true, createdAt: true },
+    }),
+  ]);
+
+  const energyContext = latestEnergy
+    ? `Ostatni poziom energii użytkownika: ${latestEnergy.level}/5 (${new Date(latestEnergy.createdAt).toLocaleString("pl-PL")}).`
+    : "";
 
   const tasksForAI = tasks.map((t: typeof tasks[number]) => ({
     id: t.id,
@@ -62,7 +73,10 @@ Odpowiedz TYLKO w JSON: {
 }
 Nie dodawaj tekstu poza JSON.
 Kontekst: ${aiCtx?.contextJSON ?? "{}"}
-Poziom użytkownika: ${stats?.level ?? 1}, streak: ${stats?.streakDays ?? 0} dni`;
+Poziom użytkownika: ${stats?.level ?? 1}, streak: ${stats?.streakDays ?? 0} dni
+${energyContext}
+${latestEnergy && latestEnergy.level <= 2 ? "Energia niska — priorytetyzuj krótkie, łatwe zadania jako pierwsze." : ""}
+${latestEnergy && latestEnergy.level >= 4 ? "Energia wysoka — możesz zaplanować wymagające zadania jako pierwsze." : ""}`;
 
   const userPrompt = `Zadania:\n${JSON.stringify(tasksForAI, null, 2)}`;
 

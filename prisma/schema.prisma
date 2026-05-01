@@ -45,6 +45,7 @@ model User {
   lang               String    @default("pl")
   theme              String    @default("default")
   avatarBase64       String?
+  reminderHour       Int       @default(20)
   leaderboardOptIn   Boolean   @default(false)
   onboardingDone     Boolean   @default(false)
   createdAt     DateTime  @default(now())

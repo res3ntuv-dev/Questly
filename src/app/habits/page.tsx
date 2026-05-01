@@ -20,10 +20,10 @@ type Habit = {
 const EMOJI_OPTIONS = ["✅", "💪", "🏃", "📚", "💧", "🧘", "🥗", "😴", "🎯", "✍️", "🚫", "🌿"];
 const COLOR_OPTIONS = ["#FFE500", "#B8FF57", "#00D4FF", "#FF6B6B", "#FFB347", "#c084fc", "#f472b6", "#86efac"];
 
-function getLast7Days(): string[] {
-  return Array.from({ length: 7 }, (_, i) => {
+function getLastNDays(n: number): string[] {
+  return Array.from({ length: n }, (_, i) => {
     const d = new Date();
-    d.setDate(d.getDate() - (6 - i));
+    d.setDate(d.getDate() - (n - 1 - i));
     d.setHours(0, 0, 0, 0);
     return d.toISOString().split("T")[0];
   });
@@ -92,7 +92,8 @@ export default function HabitsPage() {
     fetchHabits();
   }
 
-  const last7 = getLast7Days();
+  const [viewDays, setViewDays] = useState<7 | 30>(7);
+  const dayKeys = getLastNDays(viewDays);
   const DAY_SHORT = ["Pn", "Wt", "Śr", "Cz", "Pt", "Sb", "Nd"];
 
   if (status === "loading" || loading) {
@@ -109,6 +110,18 @@ export default function HabitsPage() {
         <div className="max-w-2xl mx-auto px-6 py-3 flex items-center gap-4">
           <a href="/app" className="nb-btn nb-btn-ghost" style={{ padding: "6px 12px", fontSize: "0.85rem" }}>← Wróć</a>
           <h1 className="font-black text-xl flex-1">🔁 Habit Tracker</h1>
+          <div className="flex rounded-xl overflow-hidden" style={{ border: "2px solid #000" }}>
+            <button
+              onClick={() => setViewDays(7)}
+              className="font-black text-xs px-3 py-1.5"
+              style={{ backgroundColor: viewDays === 7 ? "#000" : "#fff", color: viewDays === 7 ? "#FFE500" : "#000", borderRight: "1px solid #000" }}
+            >7d</button>
+            <button
+              onClick={() => setViewDays(30)}
+              className="font-black text-xs px-3 py-1.5"
+              style={{ backgroundColor: viewDays === 30 ? "#000" : "#fff", color: viewDays === 30 ? "#FFE500" : "#000" }}
+            >30d</button>
+          </div>
           <button onClick={() => setShowAdd(true)} className="nb-btn nb-btn-primary" style={{ padding: "8px 16px" }}>
             <Plus size={18} /> Nowy nawyk
           </button>
@@ -264,28 +277,56 @@ export default function HabitsPage() {
                   </div>
                 </div>
 
-                {/* Last 7 days mini-heatmap */}
-                <div className="flex gap-1.5">
-                  {last7.map((dayKey, i) => {
-                    const logged = habit.logs.some((l) => new Date(l.date).toISOString().split("T")[0] === dayKey);
-                    const dow = new Date(dayKey).getDay();
-                    const dayLabel = DAY_SHORT[(dow + 6) % 7];
-                    return (
-                      <div key={dayKey} className="flex flex-col items-center gap-1 flex-1">
-                        <div
-                          className="rounded-lg w-full"
-                          style={{
-                            height: "28px",
-                            backgroundColor: logged ? habit.color : "#f0f0f0",
-                            border: `2px solid ${logged ? "#000" : "#e0e0e0"}`,
-                            boxShadow: logged ? "2px 2px 0 #000" : "none",
-                          }}
-                        />
-                        <span className="text-xs font-bold" style={{ color: "#aaa" }}>{dayLabel}</span>
-                      </div>
-                    );
-                  })}
-                </div>
+                {/* Heatmap — 7 or 30 day view */}
+                {viewDays === 7 ? (
+                  <div className="flex gap-1.5">
+                    {dayKeys.map((dayKey) => {
+                      const logged = habit.logs.some((l) => new Date(l.date).toISOString().split("T")[0] === dayKey);
+                      const dow = new Date(dayKey).getDay();
+                      const dayLabel = DAY_SHORT[(dow + 6) % 7];
+                      return (
+                        <div key={dayKey} className="flex flex-col items-center gap-1 flex-1">
+                          <div
+                            className="rounded-lg w-full"
+                            style={{
+                              height: "28px",
+                              backgroundColor: logged ? habit.color : "#f0f0f0",
+                              border: `2px solid ${logged ? "#000" : "#e0e0e0"}`,
+                              boxShadow: logged ? "2px 2px 0 #000" : "none",
+                            }}
+                          />
+                          <span className="text-xs font-bold" style={{ color: "#aaa" }}>{dayLabel}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap gap-1">
+                      {dayKeys.map((dayKey) => {
+                        const logged = habit.logs.some((l) => new Date(l.date).toISOString().split("T")[0] === dayKey);
+                        const day = new Date(dayKey).getDate();
+                        return (
+                          <div
+                            key={dayKey}
+                            title={dayKey}
+                            className="flex items-center justify-center rounded-md font-black"
+                            style={{
+                              width: "28px", height: "28px", fontSize: "9px",
+                              backgroundColor: logged ? habit.color : "#f0f0f0",
+                              border: `1.5px solid ${logged ? "#000" : "#e0e0e0"}`,
+                              boxShadow: logged ? "1px 1px 0 #000" : "none",
+                              color: logged ? "#000" : "#bbb",
+                            }}
+                          >{day}</div>
+                        );
+                      })}
+                    </div>
+                    <p className="text-xs font-medium mt-2" style={{ color: "#888" }}>
+                      {habit.logs.filter((l) => dayKeys.includes(new Date(l.date).toISOString().split("T")[0])).length} / 30 dni
+                    </p>
+                  </>
+                )}
               </div>
             );
           })}

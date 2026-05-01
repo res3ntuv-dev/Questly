@@ -292,20 +292,8 @@ export default function AppPage() {
       />
 
       <main className="max-w-2xl mx-auto px-4 py-8">
+        {/* ── CORE: guilt banner + active task first ── */}
         <GuiltFreeBanner daysSince={statsState.daysSinceLastActive} />
-        <ADHDTip />
-        <DailyChallenge />
-        <EnergyTracker />
-        <DistractionTracker />
-        <TaskQueue />
-
-        <LevelBar stats={statsState} />
-
-        {planInfo?.isFree && (
-          <div className="mb-4">
-            <KofiBanner />
-          </div>
-        )}
 
         {activeTask ? (
           <div
@@ -343,6 +331,24 @@ export default function AppPage() {
             </button>
           </div>
         )}
+
+        {/* ── PROGRESS ── */}
+        <LevelBar stats={statsState} />
+
+        {/* ── QUEUE ── */}
+        <TaskQueue />
+
+        {/* ── DAILY WIDGETS ── */}
+        <DailyChallenge />
+        <EnergyTracker />
+        <DistractionTracker />
+        <ADHDTip />
+
+        {planInfo?.isFree && (
+          <div className="mb-4">
+            <KofiBanner />
+          </div>
+        )}
       </main>
 
       <AddTaskModal
@@ -361,7 +367,7 @@ export default function AppPage() {
           taskTitle={activeTask.title}
           completedSteps={completedSteps}
           totalSteps={totalSteps}
-          onDone={(actualSeconds) => handleStepDone(activeTask.id, currentStep.id, currentStep.estimatedMinutes, actualSeconds)}
+          onDone={(actualSeconds, _note) => handleStepDone(activeTask.id, currentStep.id, currentStep.estimatedMinutes, actualSeconds)}
           onSkip={() => handleStepSkip(currentStep.id)}
           onClose={() => setShowFocusMode(false)}
         />
@@ -408,7 +414,20 @@ export default function AppPage() {
         <ShutdownRitual onClose={() => setShowShutdown(false)} />
       )}
 
-      {showDailyPlan && <AIDailyPlan onClose={() => setShowDailyPlan(false)} />}
+      {showDailyPlan && (
+        <AIDailyPlan
+          onClose={() => setShowDailyPlan(false)}
+          onSelectTask={async (taskId) => {
+            await taskActions.fetchTasks();
+            setShowDailyPlan(false);
+            setHighlightedTaskId(taskId);
+            setTimeout(() => {
+              document.getElementById(`task-${taskId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 300);
+            setTimeout(() => setHighlightedTaskId(null), 2500);
+          }}
+        />
+      )}
       {showBodyDouble && <BodyDoubling onClose={() => setShowBodyDouble(false)} />}
       {showAIChat && <AIChat onClose={() => setShowAIChat(false)} />}
 

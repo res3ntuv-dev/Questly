@@ -18,6 +18,7 @@ export interface Translations {
   loading: string;
   error: string;
   success: string;
+  next: string;
 
   // Tasks
   newTask: string;
@@ -104,6 +105,57 @@ export interface Translations {
   modalClose: string;
   errorRetry: string;
   errorHome: string;
+
+  // App nav menu
+  navHistory: string;
+  navStats: string;
+  navLeaderboard: string;
+  navCalendar: string;
+  navHabits: string;
+  navWeeklyReport: string;
+  navTrash: string;
+
+  // Header menu actions
+  menuDailyPlan: string;
+  menuWorkTogether: string;
+  menuAIChat: string;
+  menuShutdown: string;
+  menuReview: string;
+  menuFeedback: string;
+  menuShortcuts: string;
+  menuMore: string;
+
+  // CrisisMode
+  crisisStepOf: string;
+  crisisBlocking: string;
+  crisisBlockingHint: string;
+  crisisTimeAvailable: string;
+  crisisMustDo: string;
+  crisisMustDoHint: string;
+  crisisPlanTitle: string;
+  crisisGenerating: string;
+  crisisGenerate: string;
+  crisisStart: string;
+
+  // OnboardingWizard
+  onboardingWelcomeTitle: string;
+  onboardingWelcomeSubtitle: string;
+  onboardingHowTitle: string;
+  onboardingHowSubtitle: string;
+  onboardingHowStep1: string;
+  onboardingHowStep2: string;
+  onboardingHowStep3: string;
+  onboardingFirstTitle: string;
+  onboardingFirstSubtitle: string;
+  onboardingFirstPlaceholder: string;
+  onboardingFinish: string;
+
+  // ActiveTaskCard
+  doNow: string;
+  timeExceeded: string;
+  splitStep: string;
+  allStepsComplete: string;
+  addFirstTaskHint: string;
 }
 
 const translations: Record<Language, Translations> = {
@@ -124,6 +176,7 @@ const translations: Record<Language, Translations> = {
     loading: "Ładowanie...",
     error: "Błąd",
     success: "Sukces!",
+    next: "Dalej",
 
     newTask: "Nowe zadanie",
     addTask: "Dodaj zadanie",
@@ -202,6 +255,57 @@ const translations: Record<Language, Translations> = {
     modalClose: "Zamknij okno dialogowe",
     errorRetry: "Spróbuj załadować stronę ponownie",
     errorHome: "Przejdź do strony głównej",
+
+    // App nav menu
+    navHistory: "Historia",
+    navStats: "Statystyki",
+    navLeaderboard: "Ranking",
+    navCalendar: "Kalendarz",
+    navHabits: "Nawyki",
+    navWeeklyReport: "Raport AI",
+    navTrash: "Kosz zadań",
+
+    // Header menu actions
+    menuDailyPlan: "Plan dnia",
+    menuWorkTogether: "Pracuj razem",
+    menuAIChat: "AI Chat",
+    menuShutdown: "Rytuał zamknięcia",
+    menuReview: "Opinia o Questly",
+    menuFeedback: "Feedback",
+    menuShortcuts: "Skróty (?)",
+    menuMore: "Więcej",
+
+    // CrisisMode
+    crisisStepOf: "Krok {step} z 3",
+    crisisBlocking: "Co teraz blokuje? 🧠",
+    crisisBlockingHint: "Nie musisz wiedzieć dokładnie. Napisz cokolwiek.",
+    crisisTimeAvailable: "Ile masz czasu? ⏰",
+    crisisMustDo: "Co MUSI być zrobione? 🎯",
+    crisisMustDoHint: "Jedno, najważniejsze zadanie. Reszta może poczekać.",
+    crisisPlanTitle: "Twój plan awaryjny",
+    crisisGenerating: "Generuję plan...",
+    crisisGenerate: "Generuj plan",
+    crisisStart: "Zaczynamy!",
+
+    // OnboardingWizard
+    onboardingWelcomeTitle: "Hej, {name}!",
+    onboardingWelcomeSubtitle: "Questly to nie kolejna todo-lista. To narzędzie które rozumie jak działa ADHD.",
+    onboardingHowTitle: "Jak to działa?",
+    onboardingHowSubtitle: "Masz jedno zadanie. AI rozbija je na małe kroki. Robisz jeden krok na raz.",
+    onboardingHowStep1: "Wpisujesz zadanie — AI dzieli je na 3–6 kroków",
+    onboardingHowStep2: "Widzisz JEDEN krok. Nie przytłaczasz się listą",
+    onboardingHowStep3: "Za każdy krok dostajesz XP i budujesz passę",
+    onboardingFirstTitle: "Pierwsze zadanie",
+    onboardingFirstSubtitle: "Wpisz coś co masz do zrobienia. Może być cokolwiek.",
+    onboardingFirstPlaceholder: "np. odpisz na maile z pracy",
+    onboardingFinish: "Zacznij!",
+
+    // ActiveTaskCard
+    doNow: "TERAZ ZRÓB:",
+    timeExceeded: "Przekroczyłeś czas!",
+    splitStep: "Rozbij krok",
+    allStepsComplete: "Wszystkie kroki zrobione!",
+    addFirstTaskHint: "Dodaj nowe zadanie, aby zacząć.",
   },
 
   en: {
@@ -221,6 +325,7 @@ const translations: Record<Language, Translations> = {
     loading: "Loading...",
     error: "Error",
     success: "Success!",
+    next: "Next",
 
     newTask: "New Task",
     addTask: "Add Task",
@@ -299,6 +404,57 @@ const translations: Record<Language, Translations> = {
     modalClose: "Close dialog",
     errorRetry: "Try to reload the page",
     errorHome: "Go to home page",
+
+    // App nav menu
+    navHistory: "History",
+    navStats: "Statistics",
+    navLeaderboard: "Leaderboard",
+    navCalendar: "Calendar",
+    navHabits: "Habits",
+    navWeeklyReport: "AI Report",
+    navTrash: "Task Trash",
+
+    // Header menu actions
+    menuDailyPlan: "Day plan",
+    menuWorkTogether: "Work together",
+    menuAIChat: "AI Chat",
+    menuShutdown: "Closing ritual",
+    menuReview: "Review Questly",
+    menuFeedback: "Feedback",
+    menuShortcuts: "Shortcuts (?)",
+    menuMore: "More",
+
+    // CrisisMode
+    crisisStepOf: "Step {step} of 3",
+    crisisBlocking: "What's blocking you? 🧠",
+    crisisBlockingHint: "You don't need to know exactly. Just write something.",
+    crisisTimeAvailable: "How much time do you have? ⏰",
+    crisisMustDo: "What MUST get done? 🎯",
+    crisisMustDoHint: "One, most important task. The rest can wait.",
+    crisisPlanTitle: "Your emergency plan",
+    crisisGenerating: "Generating plan...",
+    crisisGenerate: "Generate plan",
+    crisisStart: "Let's go!",
+
+    // OnboardingWizard
+    onboardingWelcomeTitle: "Hey, {name}!",
+    onboardingWelcomeSubtitle: "Questly is not another todo list. It's a tool that understands how ADHD works.",
+    onboardingHowTitle: "How does it work?",
+    onboardingHowSubtitle: "You have one task. AI breaks it into small steps. You do one step at a time.",
+    onboardingHowStep1: "You enter a task — AI splits it into 3–6 steps",
+    onboardingHowStep2: "You see ONE step. No overwhelming lists",
+    onboardingHowStep3: "For each step you earn XP and build a streak",
+    onboardingFirstTitle: "First task",
+    onboardingFirstSubtitle: "Write something you need to do. It can be anything.",
+    onboardingFirstPlaceholder: "e.g. reply to work emails",
+    onboardingFinish: "Start!",
+
+    // ActiveTaskCard
+    doNow: "DO NOW:",
+    timeExceeded: "Time exceeded!",
+    splitStep: "Split step",
+    allStepsComplete: "All steps done!",
+    addFirstTaskHint: "Add a new task to get started.",
   },
 };
 

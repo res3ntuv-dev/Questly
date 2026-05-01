@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import type { Task, Step } from "@/types/entities";
 import { Loader2, CheckCircle2, SkipForward } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 
 interface ActiveTaskCardProps {
   task: Task;
@@ -27,6 +28,7 @@ export function ActiveTaskCard({
   onStepSkip,
   onSubstep,
 }: ActiveTaskCardProps) {
+  const { t } = useLanguage();
   const [stepSeconds, setStepSeconds] = useState(0);
   const [splitting, setSplitting] = useState(false);
   const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -136,7 +138,7 @@ export function ActiveTaskCard({
           style={{ backgroundColor: "#FFE500", borderWidth: "4px", position: "relative" }}
         >
           <p className="font-black text-sm mb-3" style={{ color: "#000", letterSpacing: "0.05em" }}>
-            TERAZ ZRÓB:
+            {t.doNow}
           </p>
           <h2 className="font-black text-xl mb-4 leading-tight">{currentStep.title}</h2>
 
@@ -154,7 +156,7 @@ export function ActiveTaskCard({
             >
               ⏱ {String(stepMins).padStart(2, "0")}:{String(stepSecs).padStart(2, "0")}
             </span>
-            {overTime && <span className="text-xs font-black" style={{ color: "#FF6B6B" }}>Przekroczyłeś czas!</span>}
+            {overTime && <span className="text-xs font-black" style={{ color: "#FF6B6B" }}>{t.timeExceeded}</span>}
           </div>
 
           {/* Action buttons */}
@@ -164,7 +166,7 @@ export function ActiveTaskCard({
               className="nb-btn nb-btn-primary flex-1 justify-center"
               style={{ padding: "14px", fontSize: "1.1rem" }}
             >
-              <CheckCircle2 size={22} /> Zrobione! <span className="text-xs opacity-60 ml-1">[D]</span>
+              <CheckCircle2 size={22} /> {t.done} <span className="text-xs opacity-60 ml-1">[D]</span>
             </button>
             <button
               onClick={() => onStepSkip(currentStep.id)}
@@ -179,15 +181,15 @@ export function ActiveTaskCard({
               className="nb-btn nb-btn-ghost text-xs"
               style={{ padding: "14px 16px" }}
             >
-              {splitting ? <Loader2 size={16} className="animate-spin" /> : "Rozbij krok"}
+              {splitting ? <Loader2 size={16} className="animate-spin" /> : t.splitStep}
             </button>
           </div>
         </div>
       ) : (
         <div className="nb-card p-8 text-center" style={{ backgroundColor: "#B8FF57" }}>
           <div className="text-4xl mb-3">🎉</div>
-          <h3 className="text-xl font-black mb-2">Wszystkie kroki zrobione!</h3>
-          <p className="font-medium">Świetna robota! Zadanie ukończone.</p>
+          <h3 className="text-xl font-black mb-2">{t.allStepsComplete}</h3>
+          <p className="font-medium">{t.allDone}</p>
         </div>
       )}
     </div>

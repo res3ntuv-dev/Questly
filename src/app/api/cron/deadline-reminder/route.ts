@@ -31,14 +31,21 @@ export async function GET(req: Request) {
     },
     include: {
       user: {
-        include: { pushSubscriptions: true },
+        select: {
+          reminderHour: true,
+          pushSubscriptions: true,
+        },
       },
     },
   });
 
+  const currentHour = new Date().getUTCHours();
+
   let sent = 0;
   for (const task of tasksWithDeadline) {
     if (!task.user.pushSubscriptions.length) continue;
+    const preferredHour = task.user.reminderHour ?? 20;
+    if (preferredHour !== currentHour) continue;
     const due = new Date(task.dueDate!);
     const isToday = due <= todayEnd;
     const title = isToday ? "⏰ Deadline dzisiaj!" : "⚠️ Deadline jutro!";

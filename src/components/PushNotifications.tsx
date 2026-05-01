@@ -3,12 +3,16 @@
 import { useState, useEffect } from "react";
 import { Bell, BellOff, Loader2, CheckCircle2 } from "lucide-react";
 
+const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => i);
+
 export function PushNotifications() {
   const [supported, setSupported] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const [subscribed, setSubscribed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reminderHour, setReminderHour] = useState(20);
+  const [savingHour, setSavingHour] = useState(false);
 
   useEffect(() => {
     if ("serviceWorker" in navigator && "PushManager" in window) {
@@ -20,7 +24,22 @@ export function PushNotifications() {
         setSubscribed(!!sub);
       }).catch(() => {});
     }
+    fetch("/api/user/reminder-hour")
+      .then((r) => r.json())
+      .then((d) => { if (typeof d.reminderHour === "number") setReminderHour(d.reminderHour); })
+      .catch(() => {});
   }, []);
+
+  async function saveReminderHour(hour: number) {
+    setSavingHour(true);
+    setReminderHour(hour);
+    await fetch("/api/user/reminder-hour", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reminderHour: hour }),
+    }).catch(() => {});
+    setSavingHour(false);
+  }
 
   async function subscribe() {
     setLoading(true);
@@ -114,9 +133,28 @@ export function PushNotifications() {
       </div>
       <p className="text-sm font-medium mb-4" style={{ color: "#555" }}>
         {subscribed
-          ? "Dostaniesz przypomnienie gdy nie zrobisz dziś żadnego kroku."
-          : "Włącz powiadomienia — codzienne przypomnienie o 20:00 jeśli nie zrobiłeś kroku."}
+          ? `Dostaniesz przypomnienie o ${String(reminderHour).padStart(2, "0")}:00 gdy nie zrobisz dziś żadnego kroku.`
+          : "Włącz powiadomienia — codzienne przypomnienie jeśli nie zrobiłeś kroku."}
       </p>
+
+      {subscribed && (
+        <div className="flex items-center gap-3 mb-4">
+          <label className="text-sm font-bold flex-shrink-0">Godzina:</label>
+          <select
+            value={reminderHour}
+            onChange={(e) => saveReminderHour(Number(e.target.value))}
+            disabled={savingHour}
+            className="nb-input flex-1"
+            style={{ padding: "6px 10px", fontSize: "0.9rem" }}
+          >
+            {HOUR_OPTIONS.map((h) => (
+              <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>
+            ))}
+          </select>
+          {savingHour && <Loader2 size={14} className="animate-spin" style={{ color: "#aaa" }} />}
+        </div>
+      )}
+
       {subscribed ? (
         <button
           onClick={unsubscribe}

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, Zap, Flame, TrendingUp, Clock, BarChart2, Star } from "lucide-react";
+import { ArrowLeft, Loader2, Zap, Flame, TrendingUp, Clock, BarChart2, Star, AlertTriangle } from "lucide-react";
 import Link from "next/link";
 
 type AnalyticsData = {
@@ -17,6 +17,9 @@ type AnalyticsData = {
   activeDays: number;
   totalXP: number;
   streakDays: number;
+  distractionsByType: Record<string, number>;
+  distractionsByDay: Record<string, number>;
+  totalDistractions: number;
 };
 
 const MOOD_COLORS = ["", "#FF6B6B", "#FFB347", "#FFE500", "#B8FF57", "#00D4FF"];
@@ -340,6 +343,67 @@ export default function StatsPage() {
             </>
           )}
         </div>
+
+        {/* DISTRACTION CHART */}
+        {data.totalDistractions > 0 && (() => {
+          const typeEntries = Object.entries(data.distractionsByType).sort((a, b) => b[1] - a[1]);
+          const maxCount = Math.max(...typeEntries.map(([, v]) => v), 1);
+          const dayKeys30 = Object.keys(data.byDay);
+          const maxDistDay = Math.max(...dayKeys30.map((d) => data.distractionsByDay[d] ?? 0), 1);
+          return (
+            <div className="nb-card p-6" style={{ backgroundColor: "#fff" }}>
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h2 className="text-lg font-black mb-1">Rozproszenia — ostatnie 30 dni</h2>
+                  <p className="text-xs font-medium" style={{ color: "#555" }}>Łącznie: <strong>{data.totalDistractions}</strong></p>
+                </div>
+                <div className="nb-badge" style={{ backgroundColor: "#FFB347", flexShrink: 0 }}>
+                  <AlertTriangle size={11} strokeWidth={2.5} className="mr-1" />
+                  {data.totalDistractions}x
+                </div>
+              </div>
+
+              {/* Per day bar chart */}
+              <div className="flex items-end gap-px mb-4" style={{ height: "80px" }}>
+                {dayKeys30.map((day, i) => {
+                  const cnt = data.distractionsByDay[day] ?? 0;
+                  const isToday = i === dayKeys30.length - 1;
+                  return (
+                    <div
+                      key={day}
+                      title={`${getDayLabel(day)}: ${cnt} rozproszenia`}
+                      className="flex-1 rounded-t-sm cursor-default"
+                      style={{
+                        height: `${Math.max((cnt / maxDistDay) * 100, cnt > 0 ? 6 : 2)}%`,
+                        backgroundColor: isToday && cnt > 0 ? "#FF6B6B" : cnt > 0 ? "#FFB347" : "#e8e8e8",
+                        border: isToday ? "1.5px solid #000" : "1px solid #00000033",
+                      }}
+                    />
+                  );
+                })}
+              </div>
+              <div className="flex justify-between mb-5">
+                <span className="text-xs font-medium" style={{ color: "#aaa" }}>{getDayLabel(dayKeys30[0])}</span>
+                <span className="text-xs font-bold" style={{ color: "#000" }}>Dziś</span>
+              </div>
+
+              {/* By type */}
+              <div className="space-y-2">
+                {typeEntries.map(([type, count]) => (
+                  <div key={type} className="flex items-center gap-3">
+                    <span className="text-xs font-bold w-24 truncate" style={{ color: "#333" }}>{type}</span>
+                    <div className="flex-1 rounded-full overflow-hidden" style={{ height: "10px", backgroundColor: "#f0f0f0", border: "1.5px solid #000" }}>
+                      <div
+                        style={{ width: `${(count / maxCount) * 100}%`, height: "100%", backgroundColor: "#FFB347", transition: "width 0.3s" }}
+                      />
+                    </div>
+                    <span className="text-xs font-black w-6 text-right">{count}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* MOOD HISTORY */}
         {moodEntries.length > 0 && (

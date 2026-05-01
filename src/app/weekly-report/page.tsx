@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Zap, CheckCircle2, Flame, Sparkles, RefreshCw } from "lucide-react";
 import Link from "next/link";
 
@@ -21,9 +23,15 @@ const MOOD_LABELS: Record<string, string> = {
 };
 
 export default function WeeklyReportPage() {
+  const { status } = useSession();
+  const router = useRouter();
   const [data, setData] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+
+  useEffect(() => {
+    if (status === "unauthenticated") router.push("/login");
+  }, [status, router]);
 
   async function fetchReport() {
     setLoading(true);
@@ -39,7 +47,7 @@ export default function WeeklyReportPage() {
     }
   }
 
-  useEffect(() => { fetchReport(); }, []);
+  useEffect(() => { if (status === "authenticated") fetchReport(); }, [status]);
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>

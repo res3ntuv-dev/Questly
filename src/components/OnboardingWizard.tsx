@@ -2,48 +2,51 @@
 
 import { useState } from "react";
 import { ArrowRight, Zap, CheckCircle2, Trophy, Sparkles } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 
 interface Props {
   userName: string;
   onComplete: (firstTaskTitle?: string) => void;
 }
 
-const STEPS = [
-  {
-    id: "welcome",
-    emoji: "👋",
-    bg: "#FFE500",
-    title: (name: string) => `Hej, ${name}!`,
-    subtitle: "Questly to nie kolejna todo-lista. To narzędzie które rozumie jak działa ADHD.",
-    body: null,
-  },
-  {
-    id: "how",
-    emoji: "⚡",
-    bg: "#B8FF57",
-    title: () => "Jak to działa?",
-    subtitle: "Masz jedno zadanie. AI rozbija je na małe kroki. Robisz jeden krok na raz.",
-    body: [
-      { icon: <Sparkles size={18} />, text: "Wpisujesz zadanie — AI dzieli je na 3–6 kroków" },
-      { icon: <CheckCircle2 size={18} />, text: "Widzisz JEDEN krok. Nie przytłaczasz się listą" },
-      { icon: <Trophy size={18} />, text: "Za każdy krok dostajesz XP i budujesz passę" },
-    ],
-  },
-  {
-    id: "first",
-    emoji: "🚀",
-    bg: "#00D4FF",
-    title: () => "Pierwsze zadanie",
-    subtitle: "Wpisz coś co masz do zrobienia. Może być cokolwiek.",
-    body: "input",
-  },
-];
 
 export function OnboardingWizard({ userName, onComplete }: Props) {
+  const { t } = useLanguage();
   const [step, setStep] = useState(0);
   const [taskInput, setTaskInput] = useState("");
   const [exiting, setExiting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const STEPS = [
+    {
+      id: "welcome",
+      emoji: "👋",
+      bg: "#FFE500",
+      title: (name: string) => t.onboardingWelcomeTitle.replace("{name}", name),
+      subtitle: t.onboardingWelcomeSubtitle,
+      body: null,
+    },
+    {
+      id: "how",
+      emoji: "⚡",
+      bg: "#B8FF57",
+      title: () => t.onboardingHowTitle,
+      subtitle: t.onboardingHowSubtitle,
+      body: [
+        { icon: <Sparkles size={18} />, text: t.onboardingHowStep1 },
+        { icon: <CheckCircle2 size={18} />, text: t.onboardingHowStep2 },
+        { icon: <Trophy size={18} />, text: t.onboardingHowStep3 },
+      ],
+    },
+    {
+      id: "first",
+      emoji: "🚀",
+      bg: "#00D4FF",
+      title: () => t.onboardingFirstTitle,
+      subtitle: t.onboardingFirstSubtitle,
+      body: "input",
+    },
+  ];
 
   const current = STEPS[step];
   const isLast = step === STEPS.length - 1;
@@ -127,7 +130,7 @@ export function OnboardingWizard({ userName, onComplete }: Props) {
               <input
                 autoFocus
                 type="text"
-                placeholder="np. Napisać raport na poniedziałek"
+                placeholder={t.onboardingFirstPlaceholder}
                 value={taskInput}
                 onChange={(e) => setTaskInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && taskInput.trim() && finish()}
@@ -140,7 +143,7 @@ export function OnboardingWizard({ userName, onComplete }: Props) {
                 }}
               />
               <p className="text-xs font-medium mt-2" style={{ color: "#888" }}>
-                AI rozbije to na kroki po kliknięciu Dalej
+                {t.decomposeAI}
               </p>
             </div>
           )}
@@ -170,7 +173,7 @@ export function OnboardingWizard({ userName, onComplete }: Props) {
                   className="font-black text-sm px-4 py-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{ border: "2px solid #ccc", color: "#888", background: "none" }}
                 >
-                  Pomiń
+                  {t.skip}
                 </button>
               )}
               <button
@@ -184,7 +187,7 @@ export function OnboardingWizard({ userName, onComplete }: Props) {
                   boxShadow: isSubmitting ? "none" : "3px 3px 0 #555",
                 }}
               >
-                {isLast ? "Zaczynamy!" : "Dalej"}
+                {isLast ? t.onboardingFinish : t.next}
                 <ArrowRight size={18} />
               </button>
             </div>

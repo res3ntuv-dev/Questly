@@ -92,14 +92,33 @@ export default function LeaderboardPage() {
       <main className="max-w-2xl mx-auto px-4 py-8">
         {!data?.optIn && (
           <div
-            className="nb-card p-6 mb-6 text-center"
+            className="nb-card p-6 mb-6"
             style={{ backgroundColor: "#FFE500" }}
           >
-            <p className="font-black text-lg mb-1">Jesteś poza rankingiem</p>
-            <p className="font-medium text-sm" style={{ color: "#333" }}>
-              Kliknij „Dołącz!" żeby pojawić się na liście i rywalizować z innymi.
-              Twoje dane są anonimizowane (tylko pseudonim).
+            <p className="font-black text-lg mb-2 text-center">🏆 Dołącz do rankingu</p>
+            <p className="font-medium text-sm mb-4" style={{ color: "#333" }}>
+              Rywalizuj z innymi użytkownikami Questly — zdobywaj XP, buduj passę i wspinaj się w górę listy.
             </p>
+            <div className="space-y-2 mb-4">
+              {[
+                { icon: "🔒", text: "Widoczny tylko Twój pseudonim — email i dane prywatne są ukryte" },
+                { icon: "⚡", text: "Każdy ukończony krok i nawyk przekłada się na XP w rankingu" },
+                { icon: "🚪", text: "Możesz wypisać się w każdej chwili jednym kliknięciem" },
+              ].map(({ icon, text }) => (
+                <div key={text} className="flex items-start gap-2">
+                  <span style={{ fontSize: "14px", flexShrink: 0 }}>{icon}</span>
+                  <p className="text-xs font-medium" style={{ color: "#333" }}>{text}</p>
+                </div>
+              ))}
+            </div>
+            <button
+              onClick={toggleOptIn}
+              disabled={toggling}
+              className="nb-btn nb-btn-primary w-full justify-center"
+              style={{ padding: "12px" }}
+            >
+              {toggling ? <Loader2 size={16} className="animate-spin" /> : "Dołącz do rankingu!"}
+            </button>
           </div>
         )}
 
