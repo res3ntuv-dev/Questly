@@ -68,6 +68,7 @@ export default function AppPage() {
   const [showAIChat, setShowAIChat] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
+  const [highlightedTaskId, setHighlightedTaskId] = useState<string | null>(null);
 
   // Redirect to submit-review when review button clicked
   const handleReview = useCallback(() => {
@@ -109,9 +110,21 @@ export default function AppPage() {
           .catch(console.error);
       }
 
-      const action = new URLSearchParams(window.location.search).get("action");
+      const params = new URLSearchParams(window.location.search);
+      const action = params.get("action");
+      const targetTaskId = params.get("task");
       if (action === "new") {
         setTimeout(() => setShowAddTask(true), 500);
+      }
+      if (targetTaskId) {
+        setHighlightedTaskId(targetTaskId);
+        setTimeout(() => {
+          const el = document.getElementById(`task-${targetTaskId}`);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+          setTimeout(() => setHighlightedTaskId(null), 3000);
+        }, 800);
+      }
+      if (action === "new") { // keep original block structure — already handled above
       } else if (action === "crisis") {
         setTimeout(() => setShowCrisis(true), 500);
       } else if (!checkinDismissedRef.current) {
@@ -123,13 +136,14 @@ export default function AppPage() {
   }, [status, router, taskActions, statsActions]);
 
   // Handlers - memoized to prevent child component re-renders
-  const handleStepDone = useCallback(async (taskId: string, stepId: string, estimatedMinutes?: number | null) => {
-    const result = await taskActions.completeStep(taskId, stepId, 0);
+  const handleStepDone = useCallback(async (taskId: string, stepId: string, estimatedMinutes?: number | null, actualSeconds?: number) => {
+    const result = await taskActions.completeStep(taskId, stepId, actualSeconds ?? 0);
 
     if (!result) return;
 
     if (estimatedMinutes !== undefined && estimatedMinutes !== null) {
-      setTimeCompare({ actual: 0, estimated: estimatedMinutes });
+      const actualMinutes = actualSeconds ? Math.round(actualSeconds / 60) : 0;
+      setTimeCompare({ actual: actualMinutes, estimated: estimatedMinutes });
       setTimeout(() => setTimeCompare(null), 4000);
     }
 
@@ -222,7 +236,7 @@ export default function AppPage() {
         if ((e.key === "f" || e.key === "F") && currentStep) { e.preventDefault(); setShowFocusMode(true); }
         if ((e.key === "d" || e.key === "D") && activeTask && currentStep) {
           e.preventDefault();
-          handleStepDone(activeTask.id, currentStep.id, currentStep.estimatedMinutes);
+          handleStepDone(activeTask.id, currentStep.id, currentStep.estimatedMinutes, undefined);
         }
         if ((e.key === "s" || e.key === "S") && currentStep) {
           e.preventDefault();
@@ -267,6 +281,8 @@ export default function AppPage() {
         onReview={handleReview}
         onShortcuts={() => setShowShortcuts(true)}
         onFeedback={() => setShowFeedback(true)}
+        onShutdown={() => setShowShutdown(true)}
+        onFreeze={async () => { await statsActions.activateFreeze(); await statsActions.fetchStats(); }}
         timerActions={{
           setPreset: timerActions.setPreset,
           toggle: timerActions.toggle,
@@ -292,17 +308,27 @@ export default function AppPage() {
         )}
 
         {activeTask ? (
-          <ActiveTaskCard
-            task={activeTask}
-            currentStep={currentStep}
-            completedSteps={completedSteps}
-            totalSteps={totalSteps}
-            xpPop={xpPop}
-            timeCompare={timeCompare}
-            onStepDone={handleStepDone}
-            onStepSkip={handleStepSkip}
-            onSubstep={taskActions.substepStep}
-          />
+          <div
+            id={`task-${activeTask.id}`}
+            style={highlightedTaskId === activeTask.id ? {
+              outline: "3px solid #FFE500",
+              outlineOffset: "4px",
+              borderRadius: "16px",
+              transition: "outline 0.3s ease",
+            } : {}}
+          >
+            <ActiveTaskCard
+              task={activeTask}
+              currentStep={currentStep}
+              completedSteps={completedSteps}
+              totalSteps={totalSteps}
+              xpPop={xpPop}
+              timeCompare={timeCompare}
+              onStepDone={handleStepDone}
+              onStepSkip={handleStepSkip}
+              onSubstep={taskActions.substepStep}
+            />
+          </div>
         ) : (
           <div className="nb-card p-8 text-center" style={{ backgroundColor: "#fff" }}>
             <div className="text-5xl mb-4">🎯</div>
@@ -335,7 +361,7 @@ export default function AppPage() {
           taskTitle={activeTask.title}
           completedSteps={completedSteps}
           totalSteps={totalSteps}
-          onDone={() => handleStepDone(activeTask.id, currentStep.id, currentStep.estimatedMinutes)}
+          onDone={(actualSeconds) => handleStepDone(activeTask.id, currentStep.id, currentStep.estimatedMinutes, actualSeconds)}
           onSkip={() => handleStepSkip(currentStep.id)}
           onClose={() => setShowFocusMode(false)}
         />
@@ -347,7 +373,7 @@ export default function AppPage() {
           taskTitle={activeTask.title}
           completedSteps={completedSteps}
           totalSteps={totalSteps}
-          onDone={() => handleStepDone(activeTask.id, currentStep.id, currentStep.estimatedMinutes)}
+          onDone={(actualSeconds) => handleStepDone(activeTask.id, currentStep.id, currentStep.estimatedMinutes, actualSeconds)}
           onClose={() => setShowUltraFocus(false)}
         />
       )}

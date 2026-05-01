@@ -22,7 +22,7 @@ interface FocusModeProps {
   taskTitle: string;
   completedSteps: number;
   totalSteps: number;
-  onDone: () => void;
+  onDone: (actualSeconds?: number) => void;
   onSkip: () => void;
   onClose: () => void;
 }
@@ -44,8 +44,10 @@ export function FocusMode({
   const [stepSeconds, setStepSeconds] = useState(0);
   const [doneAnim, setDoneAnim] = useState(false);
   const [activeSound, setActiveSound] = useState<SoundId>("off");
+  const [volume, setVolume] = useState(0.35);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stepSecondsRef = useRef(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const brownNoiseRef = useRef<AudioBufferSourceNode | null>(null);
@@ -85,7 +87,11 @@ export function FocusMode({
   // Step timer - only counts when user is actively working
   useEffect(() => {
     if (running) {
-      stepTimerRef.current = setInterval(() => setStepSeconds((s) => s + 1), 1000);
+      stepTimerRef.current = setInterval(() => setStepSeconds((s) => {
+        const next = s + 1;
+        stepSecondsRef.current = next;
+        return next;
+      }), 1000);
     } else {
       if (stepTimerRef.current) clearInterval(stepTimerRef.current);
     }
@@ -102,8 +108,9 @@ export function FocusMode({
       if (e.key === "Escape" || e.key === "f" || e.key === "F") onClose();
       if (e.key === "d" || e.key === "D") {
         setDoneAnim(true);
+        const captured = stepSecondsRef.current > 0 ? stepSecondsRef.current : undefined;
         if (stepTimerRef.current) clearInterval(stepTimerRef.current);
-        setTimeout(() => onDone(), 400);
+        setTimeout(() => onDone(captured), 400);
       }
       if (e.key === "s" || e.key === "S") onSkip();
       if (e.key === " ") { e.preventDefault(); setRunning((r) => !r); }
@@ -141,13 +148,13 @@ export function FocusMode({
     }
   }
 
-  function playSound(id: SoundId) {
+  function playSound(id: SoundId, vol: number = volume) {
     stopSound();
     if (id === "off") return;
     if (id === "brown") {
       const ctx = new AudioContext();
       audioCtxRef.current = ctx;
-      const bufferSize = ctx.sampleRate * 4;
+      const bufferSize = ctx.sampleRate * 30;
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = buffer.getChannelData(0);
       let lastOut = 0;
@@ -161,7 +168,7 @@ export function FocusMode({
       source.buffer = buffer;
       source.loop = true;
       const gain = ctx.createGain();
-      gain.gain.value = 0.4;
+      gain.gain.value = vol;
       source.connect(gain);
       gain.connect(ctx.destination);
       source.start();
@@ -174,20 +181,33 @@ export function FocusMode({
     };
     const audio = new Audio(urls[id]);
     audio.loop = true;
-    audio.volume = 0.35;
+    audio.volume = vol;
     audio.play().catch(() => {});
     audioRef.current = audio;
   }
 
   useEffect(() => {
-    playSound(activeSound);
+    playSound(activeSound, volume);
     return () => stopSound();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSound]);
+
+  function handleVolumeChange(v: number) {
+    setVolume(v);
+    if (audioRef.current) audioRef.current.volume = v;
+    if (audioCtxRef.current && brownNoiseRef.current) {
+      const gain = audioCtxRef.current.createGain();
+      gain.gain.value = v;
+      brownNoiseRef.current.connect(gain);
+      gain.connect(audioCtxRef.current.destination);
+    }
+  }
 
   function handleDone() {
     setDoneAnim(true);
+    const captured = stepSeconds;
     if (stepTimerRef.current) clearInterval(stepTimerRef.current);
-    setTimeout(() => { onDone(); }, 400);
+    setTimeout(() => { onDone(captured); }, 400);
   }
 
   const stepMins = Math.floor(stepSeconds / 60);
@@ -335,6 +355,24 @@ export function FocusMode({
             </button>
           ))}
         </div>
+
+        {/* Volume slider — shown only when sound is active */}
+        {activeSound !== "off" && (
+          <div className="flex items-center gap-3 mb-4" style={{ width: "100%", maxWidth: "320px" }}>
+            <span className="font-black text-xs" style={{ color: "#444", flexShrink: 0 }}>🔈</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={volume}
+              onChange={(e) => handleVolumeChange(Number(e.target.value))}
+              style={{ flex: 1, accentColor: "#B8FF57", cursor: "pointer" }}
+              aria-label="Głośność dźwięku otoczenia"
+            />
+            <span className="font-black text-xs" style={{ color: "#444", flexShrink: 0 }}>🔊</span>
+          </div>
+        )}
 
         {/* Timer controls */}
         <div className="flex gap-3 mb-6">

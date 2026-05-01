@@ -46,6 +46,7 @@ export default function HabitsPage() {
   const [newColor, setNewColor] = useState("#FFE500");
   const [adding, setAdding] = useState(false);
   const [togging, setTogging] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   useEffect(() => {
     if (status === "unauthenticated") router.push("/login");
@@ -87,6 +88,7 @@ export default function HabitsPage() {
 
   async function archiveHabit(habitId: string) {
     await fetch(`/api/habits/${habitId}`, { method: "DELETE" });
+    setConfirmDelete(null);
     fetchHabits();
   }
 
@@ -232,13 +234,33 @@ export default function HabitsPage() {
                     >
                       {togging === habit.id ? <Loader2 size={16} className="animate-spin" /> : loggedToday ? "✓ Zrobione" : "Zrób dziś"}
                     </button>
-                    <button
-                      onClick={() => archiveHabit(habit.id)}
-                      className="nb-btn nb-btn-ghost"
-                      style={{ padding: "8px", color: "#ccc" }}
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    {confirmDelete === habit.id ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => archiveHabit(habit.id)}
+                          className="nb-btn"
+                          style={{ padding: "6px 10px", backgroundColor: "#FF6B6B", border: "2px solid #000", color: "#fff", fontWeight: 900, fontSize: "0.75rem" }}
+                        >
+                          Usuń
+                        </button>
+                        <button
+                          onClick={() => setConfirmDelete(null)}
+                          className="nb-btn nb-btn-ghost"
+                          style={{ padding: "6px 8px" }}
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => setConfirmDelete(habit.id)}
+                        className="nb-btn nb-btn-ghost"
+                        style={{ padding: "8px", color: "#ccc" }}
+                        title="Usuń nawyk"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
                   </div>
                 </div>
 

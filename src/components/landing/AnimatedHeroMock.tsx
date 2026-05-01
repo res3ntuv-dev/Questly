@@ -5,16 +5,24 @@ import { Zap, CheckCircle2 } from "lucide-react";
 import { useLanguage } from "@/lib/language-context";
 import { QuestlyLogo } from "@/components/QuestlyLogo";
 
-const DEMO_STEPS = [
-  { step: 1, total: 4, title: "Napisz wstęp do eseju", time: "~20 min", xp: 30, progress: 25 },
-  { step: 2, total: 4, title: "Zbierz 3 główne argumenty", time: "~15 min", xp: 25, progress: 50 },
-  { step: 3, total: 4, title: "Napisz każdy akapit", time: "~25 min", xp: 40, progress: 75 },
-  { step: 4, total: 4, title: "Przeczytaj i popraw", time: "~10 min", xp: 20, progress: 100 },
+const DEMO_META = [
+  { time: "~20 min", xp: 30, progress: 25 },
+  { time: "~15 min", xp: 25, progress: 50 },
+  { time: "~25 min", xp: 40, progress: 75 },
+  { time: "~10 min", xp: 20, progress: 100 },
 ];
 
 export function AnimatedHeroMock() {
   const { t, lang } = useLanguage();
   const getText = (key: string) => t(key) as string;
+  const stepTitles = t("demoMockup.steps") as string[];
+
+  const DEMO_STEPS = DEMO_META.map((meta, i) => ({
+    step: i + 1,
+    total: DEMO_META.length,
+    title: stepTitles?.[i] ?? meta.time,
+    ...meta,
+  }));
 
   const [demoStep, setDemoStep] = useState(0);
   const [doneAnim, setDoneAnim] = useState(false);
@@ -69,7 +77,7 @@ export function AnimatedHeroMock() {
         >
           <div className="flex items-center justify-between mb-3">
             <span className="nb-badge" style={{ backgroundColor: "#00D4FF", fontSize: "0.75rem" }}>
-              {getText("demoMockup.step")} {current.step} {lang === "pl" ? "z" : "of"} {current.total}
+              {getText("demoMockup.step")} {current.step} {getText("demoMockup.of")} {current.total}
             </span>
             <span className="nb-badge" style={{ backgroundColor: "#B8FF57", fontSize: "0.75rem" }}>
               +{current.xp} {getText("demoMockup.xp")}

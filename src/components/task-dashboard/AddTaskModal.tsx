@@ -58,6 +58,7 @@ export function AddTaskModal({
   const [projects, setProjects] = useState<Project[]>([]);
   const [decomposing, setDecomposing] = useState(false);
   const [previewSteps, setPreviewSteps] = useState<{ title: string; estimatedMinutes: number }[]>([]);
+  const [editingStep, setEditingStep] = useState<number | null>(null);
   const [previewTag, setPreviewTag] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
 
@@ -328,12 +329,43 @@ export function AddTaskModal({
                   >
                     {i + 1}
                   </span>
-                  <div className="flex-1">
-                    <p className="font-bold text-sm">{s.title}</p>
-                    <p className="text-xs" style={{ color: "#555" }}>
-                      ~{s.estimatedMinutes} min
-                    </p>
-                  </div>
+                  {editingStep === i ? (
+                    <div className="flex-1 flex flex-col gap-1">
+                      <input
+                        autoFocus
+                        className="nb-input"
+                        style={{ padding: "4px 8px", fontSize: "0.875rem" }}
+                        value={s.title}
+                        onChange={(e) => setPreviewSteps((prev) => prev.map((step, idx) => idx === i ? { ...step, title: e.target.value } : step))}
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === "Escape") setEditingStep(null); }}
+                        onBlur={() => setEditingStep(null)}
+                      />
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs font-bold" style={{ color: "#555" }}>~</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={240}
+                          className="nb-input"
+                          style={{ padding: "2px 6px", fontSize: "0.8rem", width: "64px" }}
+                          value={s.estimatedMinutes}
+                          onChange={(e) => setPreviewSteps((prev) => prev.map((step, idx) => idx === i ? { ...step, estimatedMinutes: Math.max(1, Number(e.target.value)) } : step))}
+                          onBlur={() => setEditingStep(null)}
+                        />
+                        <span className="text-xs font-bold" style={{ color: "#555" }}>min</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      className="flex-1 text-left"
+                      style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}
+                      onClick={() => setEditingStep(i)}
+                      title="Kliknij aby edytować"
+                    >
+                      <p className="font-bold text-sm">{s.title}</p>
+                      <p className="text-xs" style={{ color: "#555" }}>~{s.estimatedMinutes} min ✏️</p>
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

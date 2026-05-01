@@ -26,6 +26,8 @@ interface HeaderProps {
   onReview: () => void;
   onShortcuts: () => void;
   onFeedback: () => void;
+  onShutdown: () => void;
+  onFreeze: () => void;
   timerActions: {
     setPreset: (min: number) => void;
     toggle: () => void;
@@ -61,6 +63,8 @@ export function Header({
   onReview,
   onShortcuts,
   onFeedback,
+  onShutdown,
+  onFreeze,
   timerActions,
 }: HeaderProps) {
   return (
@@ -97,6 +101,7 @@ export function Header({
 
           {stats.streakDays > 0 && (
             <button
+              onClick={() => !stats.freezeActive && stats.totalXP >= 50 && onFreeze()}
               disabled={stats.freezeActive || stats.totalXP < 50}
               title={stats.freezeActive ? "Freeze aktywny!" : stats.totalXP < 50 ? "Za mało XP (50 XP)" : "Wydaj 50 XP — chroń passę"}
               className="nb-badge"
@@ -169,6 +174,7 @@ export function Header({
             onReview={onReview}
             onShortcuts={onShortcuts}
             onFeedback={onFeedback}
+            onShutdown={onShutdown}
           />
         </div>
       </div>
@@ -222,6 +228,7 @@ function HeaderMenu({
   onReview,
   onShortcuts,
   onFeedback,
+  onShutdown,
 }: {
   onDailyPlan: () => void;
   onBodyDouble: () => void;
@@ -229,6 +236,7 @@ function HeaderMenu({
   onReview: () => void;
   onShortcuts: () => void;
   onFeedback: () => void;
+  onShutdown: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -342,6 +350,7 @@ function HeaderMenu({
           <MenuItem role="menuitem" icon={<Zap size={16} aria-hidden="true" />} label="Plan dnia" onClick={() => handleItemClick(onDailyPlan)} />
           <MenuItem role="menuitem" icon={<Users size={16} aria-hidden="true" />} label="Pracuj razem" onClick={() => handleItemClick(onBodyDouble)} />
           <MenuItem role="menuitem" icon={<Send size={16} aria-hidden="true" />} label="AI Chat" onClick={() => handleItemClick(onAIChat)} />
+          <MenuItem role="menuitem" icon={<span aria-hidden="true" style={{ fontSize: "14px" }}>🌙</span>} label="Rytuał zamknięcia" onClick={() => handleItemClick(onShutdown)} />
 
           <div role="separator" style={{ borderTop: "1px solid #eee", margin: "4px 0" }} />
 
@@ -351,7 +360,7 @@ function HeaderMenu({
 
           <div role="separator" style={{ borderTop: "1px solid #eee", margin: "4px 0" }} />
 
-          <MenuItem role="menuitem" icon={<Star size={16} aria-hidden="true" />} label="Opinia" onClick={() => handleItemClick(onReview)} />
+          <MenuItem role="menuitem" icon={<Star size={16} aria-hidden="true" />} label="Opinia o Questly" onClick={() => handleItemClick(onReview)} />
           <MenuItem role="menuitem" icon={<MessageSquare size={16} aria-hidden="true" />} label="Feedback" onClick={() => handleItemClick(onFeedback)} />
           <MenuItem role="menuitem" icon={<span aria-hidden="true" style={{ fontSize: "14px", fontWeight: 900 }}>?</span>} label="Skróty (?)" onClick={() => handleItemClick(onShortcuts)} />
           <MenuItem role="menuitem" icon={<LogOut size={16} aria-hidden="true" />} label="Wyloguj" danger onClick={() => signOut({ callbackUrl: "/" })} />

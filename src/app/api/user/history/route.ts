@@ -15,6 +15,9 @@ export async function GET(req: NextRequest) {
   const VALID_PRIORITIES = ["LOW", "NORMAL", "HIGH", "URGENT"];
   const rawPriority = searchParams.get("priority")?.toUpperCase() ?? "";
   const priority = VALID_PRIORITIES.includes(rawPriority) ? rawPriority : "";
+  const search = searchParams.get("search")?.trim() ?? "";
+  const dateFrom = searchParams.get("dateFrom");
+  const dateTo = searchParams.get("dateTo");
   const limit = 20;
 
   const where = {
@@ -22,6 +25,13 @@ export async function GET(req: NextRequest) {
     parentTaskId: null,
     status: "DONE" as TaskStatus,
     ...(priority ? { priority: priority as Priority } : {}),
+    ...(search ? { title: { contains: search, mode: "insensitive" as const } } : {}),
+    ...(dateFrom || dateTo ? {
+      updatedAt: {
+        ...(dateFrom ? { gte: new Date(dateFrom) } : {}),
+        ...(dateTo ? { lte: new Date(dateTo + "T23:59:59.999Z") } : {}),
+      },
+    } : {}),
   };
 
   const [tasks, total] = await Promise.all([

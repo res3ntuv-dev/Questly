@@ -48,6 +48,16 @@ const STATUS_LABELS: Record<string, string> = {
   SKIPPED: "Pominięte",
 };
 
+const THEMES = [
+  { id: "default",  name: "Jasny",    emoji: "☀️", preview: ["#FFFEF0", "#FFE500", "#000000"], requiredLevel: 1  },
+  { id: "coral",    name: "Coral",    emoji: "🪸", preview: ["#fff5f0", "#ff6b6b", "#ffe500"], requiredLevel: 1  },
+  { id: "ocean",    name: "Ocean",    emoji: "🌊", preview: ["#f0f8ff", "#0ea5e9", "#06b6d4"], requiredLevel: 3  },
+  { id: "warm",     name: "Warm",     emoji: "🍂", preview: ["#fdf6ec", "#f59e0b", "#c17f3a"], requiredLevel: 5  },
+  { id: "midnight", name: "Midnight", emoji: "🌙", preview: ["#0f0f1a", "#7c6af7", "#ff6b9d"], requiredLevel: 10 },
+  { id: "forest",   name: "Forest",   emoji: "🌲", preview: ["#0d1f0d", "#4ade80", "#facc15"], requiredLevel: 15 },
+  { id: "neon",     name: "Neon",     emoji: "⚡", preview: ["#050510", "#00ffcc", "#ff00ff"], requiredLevel: 20 },
+];
+
 export default function ProfilePage() {
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -75,31 +85,21 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (status === "authenticated") {
-      fetch("/api/user/profile")
+      fetch("/api/user/profile-full")
         .then((r) => r.json())
         .then((d) => {
           setData(d);
           setAiContext(d.aiContext ?? "");
           setAvatarBase64(d.user?.avatarBase64 ?? null);
-          setLoading(false);
-        });
-      fetch("/api/user/share")
-        .then((r) => r.json())
-        .then((d) => setShareToken(d.token ?? null));
-      fetch("/api/user/achievements")
-        .then((r) => r.ok ? r.json() : { achievements: [] })
-        .then((d) => {
+          setShareToken(d.shareToken ?? null);
+          setCurrentTheme(d.theme ?? "default");
           const list = (d.achievements ?? []) as (Achievement & { unlocked: boolean })[];
           setUnlockedIds(list.filter((a) => a.unlocked).map((a) => a.id));
+          setLoading(false);
         })
         .catch((error) => {
-          console.error("Failed to fetch achievements:", error);
-        });
-      fetch("/api/user/theme")
-        .then((r) => r.json())
-        .then((d) => setCurrentTheme(d.theme ?? "default"))
-        .catch((error) => {
-          console.error("Failed to fetch theme:", error);
+          console.error("Failed to fetch profile:", error);
+          setLoading(false);
         });
     }
   }, [status]);
@@ -269,15 +269,6 @@ export default function ProfilePage() {
 
         {/* MOTYWY */}
         {(() => {
-          const THEMES = [
-            { id: "default", name: "Jasny",    emoji: "☀️", preview: ["#FFFEF0", "#FFE500", "#000000"], requiredLevel: 1  },
-            { id: "coral",   name: "Coral",    emoji: "🪸", preview: ["#fff5f0", "#ff6b6b", "#ffe500"], requiredLevel: 1  },
-            { id: "ocean",   name: "Ocean",    emoji: "🌊", preview: ["#f0f8ff", "#0ea5e9", "#06b6d4"], requiredLevel: 3  },
-            { id: "warm",    name: "Warm",     emoji: "🍂", preview: ["#fdf6ec", "#f59e0b", "#c17f3a"], requiredLevel: 5  },
-            { id: "midnight",name: "Midnight", emoji: "🌙", preview: ["#0f0f1a", "#7c6af7", "#ff6b9d"], requiredLevel: 10 },
-            { id: "forest",  name: "Forest",  emoji: "🌲", preview: ["#0d1f0d", "#4ade80", "#facc15"], requiredLevel: 15 },
-            { id: "neon",    name: "Neon",    emoji: "⚡", preview: ["#050510", "#00ffcc", "#ff00ff"], requiredLevel: 20 },
-          ];
           return (
             <div className="nb-card p-6" style={{ backgroundColor: "var(--card)" }}>
               <div className="flex items-center gap-2 mb-4">
@@ -327,6 +318,7 @@ export default function ProfilePage() {
             </div>
           );
         })()}
+        {/* END MOTYWY */}
 
         {/* ROZMIAR CZCIONKI */}
         <FontSizePicker />
@@ -632,15 +624,6 @@ export default function ProfilePage() {
           )}
         </div>
 
-        {/* TROPHY */}
-        <div className="nb-card p-6 text-center" style={{ backgroundColor: "#FFE500" }}>
-          <Trophy size={32} strokeWidth={2.5} className="mx-auto mb-2" />
-          <p className="font-black text-lg">Poziom {level}</p>
-          <p className="font-medium" style={{ color: "#333" }}>{getLevelTitle(level)}</p>
-          <p className="text-sm font-medium mt-2" style={{ color: "#555" }}>
-            Jeszcze {xpForNext - xpInLevel} XP do następnego poziomu
-          </p>
-        </div>
       </main>
     </div>
   );

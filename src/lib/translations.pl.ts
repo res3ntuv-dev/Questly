@@ -65,6 +65,12 @@ export const pl = {
     done: "Zrobione!",
     tooHard: "Za trudne 🔨",
     xpEarned: "✅ +{xp} XP!",
+    steps: [
+      "Napisz wstęp do eseju",
+      "Zbierz 3 główne argumenty",
+      "Napisz każdy akapit",
+      "Przeczytaj i popraw",
+    ],
   },
 
   socialBar: {
@@ -219,7 +225,11 @@ export const pl = {
     faq: "FAQ",
     pricing: "Cennik",
     changelog: "Co nowego",
+    privacy: "Polityka prywatności",
+    terms: "Regulamin",
+    support: "Wsparcie",
     copyright: "© 2026 Questly. Zbudowane z 🧠 przez kogoś kto też ma ADHD.",
+    tagline: "Narzędzie do zadań zaprojektowane dla mózgu z ADHD.",
   },
 
   language: {

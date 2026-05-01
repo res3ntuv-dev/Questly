@@ -9,7 +9,7 @@ interface UltraFocusProps {
   taskTitle: string;
   completedSteps: number;
   totalSteps: number;
-  onDone: () => void;
+  onDone: (actualSeconds?: number) => void;
   onClose: () => void;
 }
 
@@ -17,17 +17,23 @@ export function UltraFocus({ stepTitle, taskTitle, completedSteps, totalSteps, o
   const [doneAnim, setDoneAnim] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const elapsedRef = useRef(0);
 
   useEffect(() => {
-    intervalRef.current = setInterval(() => setElapsed((s) => s + 1), 1000);
+    intervalRef.current = setInterval(() => setElapsed((s) => {
+      const next = s + 1;
+      elapsedRef.current = next;
+      return next;
+    }), 1000);
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, []);
 
   function handleDone() {
     setDoneAnim(true);
+    const captured = elapsedRef.current > 0 ? elapsedRef.current : undefined;
     if (intervalRef.current) clearInterval(intervalRef.current);
     confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 }, colors: ["#FFE500", "#B8FF57", "#00D4FF"] });
-    setTimeout(() => onDone(), 600);
+    setTimeout(() => onDone(captured), 600);
   }
 
   const mins = Math.floor(elapsed / 60);

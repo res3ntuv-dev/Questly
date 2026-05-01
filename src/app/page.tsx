@@ -9,6 +9,7 @@ import { TestimonialsSection } from "@/components/landing/TestimonialsSection";
 import { InteractiveDemo } from "@/components/landing/InteractiveDemo";
 import { FaqAccordion } from "@/components/landing/FaqAccordion";
 import { CtaFinalSection } from "@/components/landing/CtaFinalSection";
+import { ScrollRevealInit } from "@/components/landing/ScrollRevealInit";
 
 const KOFI_URL = process.env.NEXT_PUBLIC_KOFI_URL ?? "https://ko-fi.com";
 
@@ -30,10 +31,12 @@ export default function Home() {
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>
+      <ScrollRevealInit />
       {/* NAV — client island (needs useSession + useLanguage) */}
       <LandingNav />
 
       {/* HERO */}
+      <div className="reveal">
       <section className="max-w-6xl mx-auto px-6 pt-16 pb-16 overflow-hidden">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           {/* LEFT — static SSR content */}
@@ -80,11 +83,13 @@ export default function Home() {
           <AnimatedHeroMock />
         </div>
       </section>
+      </div>
 
       {/* SOCIAL PROOF BAR — client island (fetches activeToday) */}
       <SocialProofBar />
 
       {/* HOW IT WORKS — static SSR */}
+      <div className="reveal">
       <section id="jak-dziala" className="py-20 max-w-6xl mx-auto px-6">
         <div className="text-center mb-12">
           <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#00D4FF" }}>{t.howItWorks.badge}</div>
@@ -105,8 +110,10 @@ export default function Home() {
           ))}
         </div>
       </section>
+      </div>
 
       {/* PROBLEM vs SOLUTION — static SSR */}
+      <div className="reveal">
       <section style={{ borderTop: "3px solid #000", borderBottom: "3px solid #000" }} className="py-16 overflow-hidden">
         <div className="max-w-6xl mx-auto px-6">
           <div className="grid md:grid-cols-2 gap-0 md:gap-8">
@@ -131,11 +138,15 @@ export default function Home() {
           </div>
         </div>
       </section>
+      </div>
 
       {/* TESTIMONIALS — client island (fetches reviews) */}
+      <div className="reveal">
       <TestimonialsSection />
+      </div>
 
       {/* FEATURES GRID — static SSR */}
+      <div className="reveal">
       <section style={{ borderTop: "3px solid #000", backgroundColor: "#FFFEF0" }} className="py-20">
         <div className="max-w-6xl mx-auto px-6">
           <div className="text-center mb-12">
@@ -163,8 +174,10 @@ export default function Home() {
           </div>
         </div>
       </section>
+      </div>
 
       {/* PRICING — static SSR */}
+      <div className="reveal">
       <section id="cennik" style={{ borderTop: "3px solid #000", backgroundColor: "#FFFEF0" }} className="py-20">
         <div className="max-w-6xl mx-auto px-6">
           <div className="text-center mb-12">
@@ -253,6 +266,8 @@ export default function Home() {
         </div>
       </section>
 
+      </div>
+
       {/* INTERACTIVE DEMO — client island (fetches /api/demo/decompose) */}
       <InteractiveDemo />
 
@@ -263,22 +278,54 @@ export default function Home() {
       <CtaFinalSection />
 
       {/* FOOTER — static SSR */}
-      <footer style={{ borderTop: "3px solid #000", backgroundColor: "#FFFEF0" }} className="py-10">
+      <footer style={{ borderTop: "3px solid #000", backgroundColor: "#FFFEF0" }} className="py-12">
         <div className="max-w-6xl mx-auto px-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
-            <Link href="/" aria-label="Strona główna Questly" style={{ textDecoration: "none", color: "inherit" }}>
-              <QuestlyLogo size="md" />
-            </Link>
-            <div className="flex items-center gap-6 text-sm font-bold" style={{ color: "#555" }}>
-              <Link href="/login">{t.footer.login}</Link>
-              <Link href="/register">{t.footer.register}</Link>
-              <Link href="#faq">{t.footer.faq}</Link>
-              <Link href="#cennik">{t.footer.pricing}</Link>
-              <Link href="/co-nowego">{t.footer.changelog}</Link>
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-8 mb-10">
+            {/* Brand column */}
+            <div className="sm:col-span-1 flex flex-col gap-3">
+              <Link href="/" aria-label="Strona główna Questly" style={{ textDecoration: "none", color: "inherit" }}>
+                <QuestlyLogo size="md" />
+              </Link>
+              <p className="text-sm font-medium" style={{ color: "#666" }}>{t.footer.tagline}</p>
+              {/* Social */}
+              <div className="flex gap-3 mt-1">
+                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="Twitter / X" className="nb-btn nb-btn-ghost" style={{ padding: "6px 10px", fontSize: "0.85rem", fontWeight: 900 }}>𝕏</a>
+                <a href="https://github.com" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="nb-btn nb-btn-ghost" style={{ padding: "6px 10px", fontSize: "0.85rem" }}>GH</a>
+              </div>
+            </div>
+
+            {/* Produkt */}
+            <div className="flex flex-col gap-2">
+              <p className="text-xs font-black uppercase tracking-widest mb-1" style={{ color: "#aaa" }}>Produkt</p>
+              <Link href="/app" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>Aplikacja</Link>
+              <Link href="#jak-dziala" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>Jak to działa</Link>
+              <Link href="#cennik" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.pricing}</Link>
+              <Link href="/co-nowego" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.changelog}</Link>
+            </div>
+
+            {/* Konto */}
+            <div className="flex flex-col gap-2">
+              <p className="text-xs font-black uppercase tracking-widest mb-1" style={{ color: "#aaa" }}>Konto</p>
+              <Link href="/login" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.login}</Link>
+              <Link href="/register" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.register}</Link>
+              <Link href="#faq" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.faq}</Link>
+            </div>
+
+            {/* Prawne */}
+            <div className="flex flex-col gap-2">
+              <p className="text-xs font-black uppercase tracking-widest mb-1" style={{ color: "#aaa" }}>Prawne</p>
+              <Link href="/privacy" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.privacy}</Link>
+              <Link href="/terms" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.terms}</Link>
+              <Link href="/support" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.support}</Link>
             </div>
           </div>
-          <div style={{ borderTop: "2px solid #e0e0e0", color: "#888" }} className="mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm font-medium">
+
+          <div style={{ borderTop: "2px solid #e0e0e0", color: "#888" }} className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm font-medium">
             <p>{t.footer.copyright}</p>
+            <div className="flex items-center gap-4">
+              <Link href="/privacy" className="text-xs font-bold" style={{ color: "#aaa", textDecoration: "none" }}>{t.footer.privacy}</Link>
+              <Link href="/terms" className="text-xs font-bold" style={{ color: "#aaa", textDecoration: "none" }}>{t.footer.terms}</Link>
+            </div>
           </div>
         </div>
       </footer>

@@ -65,6 +65,12 @@ export const en = {
     done: "Done!",
     tooHard: "Too hard 🔨",
     xpEarned: "✅ +{xp} XP!",
+    steps: [
+      "Write the essay introduction",
+      "Collect 3 main arguments",
+      "Write each paragraph",
+      "Read through and revise",
+    ],
   },
 
   socialBar: {
@@ -210,16 +216,19 @@ export const en = {
     subtitle: "No credit card. No commitments. No 50 tasks on the list.",
     button: "Start for free",
     socialProof: "Join {count}+ people who conquered ADHD chaos 🧠",
-    socialProofShort: "Join people who conquered ADHD chaos 🧠",
   },
 
   footer: {
     login: "Log in",
-    register: "Sign up",
+    register: "Register",
     faq: "FAQ",
     pricing: "Pricing",
     changelog: "What's new",
+    privacy: "Privacy Policy",
+    terms: "Terms of Service",
+    support: "Support",
     copyright: "© 2026 Questly. Built with 🧠 by someone who also has ADHD.",
+    tagline: "A task tool designed for the ADHD brain.",
   },
 
   language: {

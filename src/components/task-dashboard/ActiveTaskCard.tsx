@@ -11,7 +11,7 @@ interface ActiveTaskCardProps {
   totalSteps: number;
   xpPop: number | null;
   timeCompare: { actual: number; estimated: number | null } | null;
-  onStepDone: (taskId: string, stepId: string, estimatedMinutes?: number | null) => void;
+  onStepDone: (taskId: string, stepId: string, estimatedMinutes?: number | null, actualSeconds?: number) => void;
   onStepSkip: (stepId: string) => void;
   onSubstep: (stepId: string) => void;
 }
@@ -45,7 +45,7 @@ export function ActiveTaskCard({
 
   const handleDone = () => {
     if (stepTimerRef.current) clearInterval(stepTimerRef.current);
-    onStepDone(task.id, currentStep!.id, currentStep!.estimatedMinutes);
+    onStepDone(task.id, currentStep!.id, currentStep!.estimatedMinutes, stepSeconds);
   };
 
   const handleSubstep = async () => {

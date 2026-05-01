@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Loader2, Zap, CheckCircle2, ChevronLeft, ChevronRight, ArrowLeft } from "lucide-react";
+import { Loader2, Zap, CheckCircle2, ChevronLeft, ChevronRight, ArrowLeft, Search, X } from "lucide-react";
 import Link from "next/link";
 
 type HistoryTask = {
@@ -16,8 +16,8 @@ type HistoryTask = {
   _count: { subtasks: number };
 };
 
-const PRIORITY_COLORS: Record<string, string> = { LOW: "#e0e0e0", NORMAL: "#FFE500", HIGH: "#FF6B6B" };
-const PRIORITY_LABELS: Record<string, string> = { LOW: "Niski", NORMAL: "Normalny", HIGH: "Wysoki" };
+const PRIORITY_COLORS: Record<string, string> = { LOW: "#e0e0e0", NORMAL: "#FFE500", HIGH: "#FFB347", URGENT: "#FF6B6B" };
+const PRIORITY_LABELS: Record<string, string> = { LOW: "Niski", NORMAL: "Normalny", HIGH: "Wysoki", URGENT: "Pilny" };
 
 export default function HistoryPage() {
   const { status } = useSession();
@@ -28,6 +28,9 @@ export default function HistoryPage() {
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [priority, setPriority] = useState("");
+  const [search, setSearch] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -39,13 +42,16 @@ export default function HistoryPage() {
     setLoading(true);
     const params = new URLSearchParams({ page: String(page) });
     if (priority) params.set("priority", priority);
+    if (search.trim()) params.set("search", search.trim());
+    if (dateFrom) params.set("dateFrom", dateFrom);
+    if (dateTo) params.set("dateTo", dateTo);
     const res = await fetch(`/api/user/history?${params}`);
     const data = await res.json();
     setTasks(data.tasks ?? []);
     setTotal(data.total ?? 0);
     setPages(data.pages ?? 1);
     setLoading(false);
-  }, [status, page, priority]);
+  }, [status, page, priority, search, dateFrom, dateTo]);
 
   useEffect(() => { fetchHistory(); }, [fetchHistory]);
 
@@ -68,9 +74,68 @@ export default function HistoryPage() {
       </header>
 
       <main className="max-w-2xl mx-auto px-4 py-6 space-y-4">
-        {/* Filters */}
+        {/* Search */}
+        <div className="relative">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#aaa" }} />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            placeholder="Szukaj po nazwie..."
+            className="nb-input"
+            style={{ paddingLeft: "36px", paddingRight: search ? "36px" : undefined }}
+          />
+          {search && (
+            <button
+              onClick={() => { setSearch(""); setPage(1); }}
+              className="absolute right-3 top-1/2 -translate-y-1/2"
+              style={{ background: "none", border: "none", cursor: "pointer", color: "#aaa" }}
+              aria-label="Wyśczyś wyszukiwanie"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
+
+        {/* Date range */}
+        <div className="flex gap-2 items-center flex-wrap">
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
+            className="nb-input"
+            style={{ width: "auto", fontSize: "0.85rem" }}
+            title="Od daty"
+          />
+          <span className="font-bold text-sm" style={{ color: "#555" }}>—</span>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
+            className="nb-input"
+            style={{ width: "auto", fontSize: "0.85rem" }}
+            title="Do daty"
+          />
+          {(dateFrom || dateTo) && (
+            <button
+              onClick={() => { setDateFrom(""); setDateTo(""); setPage(1); }}
+              className="nb-btn nb-btn-ghost"
+              style={{ padding: "6px 10px", fontSize: "0.8rem" }}
+            >
+              <X size={14} /> Reset
+            </button>
+          )}
+        </div>
+
+        {/* Priority filters */}
         <div className="flex gap-2 flex-wrap">
-          {[["", "Wszystkie"], ["LOW", "Niski"], ["NORMAL", "Normalny"], ["HIGH", "Wysoki"]].map(([val, label]) => (
+          {[
+            ["", "Wszystkie"],
+            ["LOW", "Niski"],
+            ["NORMAL", "Normalny"],
+            ["HIGH", "Wysoki"],
+            ["URGENT", "Pilny"]
+          ].map(([val, label]) => (
             <button
               key={val}
               onClick={() => { setPriority(val); setPage(1); }}

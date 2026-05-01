@@ -195,7 +195,7 @@ export default function CalendarPage() {
                 {selectedTasks.map((t) => (
                   <a
                     key={t.id}
-                    href="/app"
+                    href={`/app?task=${t.id}`}
                     className="nb-card p-4 flex items-center gap-3"
                     style={{ backgroundColor: "#fff", textDecoration: "none", color: "inherit" }}
                   >
