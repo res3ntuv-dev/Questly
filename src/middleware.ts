@@ -1,7 +1,47 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { rateLimit } from "@/lib/rate-limit";
-import { getClientIP } from "@/lib/utils";
+
+// Edge-compatible in-memory rate limiter (no Redis/Node.js deps)
+const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
+
+function edgeRateLimit(
+  key: string,
+  limit: number,
+  windowMs: number
+): { ok: boolean; retryAfterMs: number } {
+  const now = Date.now();
+  const record = rateLimitMap.get(key);
+
+  if (!record || now > record.resetTime) {
+    rateLimitMap.set(key, { count: 1, resetTime: now + windowMs });
+    return { ok: true, retryAfterMs: 0 };
+  }
+
+  if (record.count >= limit) {
+    return { ok: false, retryAfterMs: record.resetTime - now };
+  }
+
+  record.count++;
+  return { ok: true, retryAfterMs: 0 };
+}
+
+// Periodically clean up stale entries
+if (typeof globalThis !== "undefined") {
+  setInterval(() => {
+    const now = Date.now();
+    for (const [k, v] of rateLimitMap.entries()) {
+      if (now > v.resetTime) rateLimitMap.delete(k);
+    }
+  }, 60_000);
+}
+
+function getClientIP(req: NextRequest): string {
+  const xff = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (xff) return xff;
+  const xri = req.headers.get("x-real-ip")?.trim();
+  if (xri) return xri;
+  return "unknown";
+}
 
 const RATE_LIMITS: Record<string, { limit: number; windowMs: number }> = {
   default: { limit: 100, windowMs: 60 * 1000 },
@@ -36,7 +76,7 @@ function getRateLimitConfig(pathname: string): { limit: number; windowMs: number
   return RATE_LIMITS.default;
 }
 
-export async function middleware(req: NextRequest) {
+export function middleware(req: NextRequest) {
   const pathname = req.nextUrl.pathname;
 
   // Skip for static files and health checks
@@ -68,13 +108,13 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  // Rate limiting for API routes only (Redis-based, shared across all instances)
+  // Rate limiting for API routes only (in-memory, Edge-compatible)
   if (pathname.startsWith("/api/")) {
     const ip = getClientIP(req);
     const config = getRateLimitConfig(pathname);
     const key = `${pathname}:${ip}`;
 
-    const { ok, retryAfterMs } = await rateLimit(key, config.limit, config.windowMs);
+    const { ok, retryAfterMs } = edgeRateLimit(key, config.limit, config.windowMs);
 
     if (!ok) {
       const retryAfter = Math.ceil(retryAfterMs / 1000);
