@@ -3,6 +3,7 @@ import { Space_Grotesk } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { MobileNav } from "@/components/MobileNav";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { CookieConsent } from "@/components/CookieConsent";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -62,14 +63,38 @@ export default function RootLayout({
     <html lang="pl" className={spaceGrotesk.variable}>
       <head>
         {/* Preconnect to external resources for faster loading */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://cdn.pixabay.com" />
         <link rel="dns-prefetch" href="https://cdn.pixabay.com" />
       </head>
       <body className="min-h-screen flex flex-col pb-20 md:pb-0">
         <ErrorBoundary>
-          <Providers>{children}</Providers>
-          <MobileNav />
+          <Providers>
+            {children}
+            <CookieConsent />
+            <MobileNav />
+          </Providers>
         </ErrorBoundary>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebApplication",
+              name: "Questly",
+              url: APP_URL,
+              description: "Task management app designed for the ADHD brain. AI breaks tasks into small steps, gamification provides motivation.",
+              applicationCategory: "ProductivityApplication",
+              operatingSystem: "Web",
+              offers: {
+                "@type": "Offer",
+                price: "0",
+                priceCurrency: "USD",
+              },
+            }),
+          }}
+        />
       </body>
     </html>
   );

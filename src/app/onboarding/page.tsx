@@ -4,19 +4,19 @@ import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2, Sparkles, Bell, CheckCircle2 } from "lucide-react";
+import { useLanguage } from "@/lib/language-context";
+import { QuestlyLogo } from "@/components/QuestlyLogo";
 
-const PERSONAS = [
-  { id: "student_school", emoji: "🎒", label: "Uczeń / licealista", hint: "Prace domowe, sprawdziany, projekty" },
-  { id: "student_uni", emoji: "🎓", label: "Student", hint: "Egzaminy, praca dyplomowa, zaliczenia" },
-  { id: "adult_work", emoji: "💼", label: "Dorosły / pracujący", hint: "Projekty, maile, terminy" },
-  { id: "other", emoji: "✨", label: "Inne", hint: "Własne cele i projekty" },
-];
+const PERSONA_IDS = ["student_school", "student_uni", "adult_work", "other"] as const;
+const PERSONA_EMOJIS = ["🎒", "🎓", "💼", "✨"];
 
 type Step = "persona" | "context" | "done";
 
 export default function OnboardingPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const { t } = useLanguage();
+  const getText = (key: string): string => t(key) as string;
 
   const [step, setStep] = useState<Step>("persona");
   const [persona, setPersona] = useState("");
@@ -28,24 +28,29 @@ export default function OnboardingPage() {
     if (status === "unauthenticated") router.push("/login");
   }, [status, router]);
 
+  const PERSONAS = PERSONA_IDS.map((id, i) => {
+    const labelKey = `onboarding.persona${id.charAt(0).toUpperCase() + id.slice(1).replace(/_([a-z])/g, (_, c) => c.toUpperCase())}` as string;
+    const hintKey = `${labelKey}Hint`;
+    return { id, emoji: PERSONA_EMOJIS[i], label: getText(labelKey), hint: getText(hintKey) };
+  });
+
   async function handleFinish() {
     setSaving(true);
 
+    const selectedPersona = PERSONAS.find((p) => p.id === persona);
     const aiContextText = [
-      persona ? `Kim jestem: ${PERSONAS.find((p) => p.id === persona)?.label}` : "",
-      context.trim() ? `Moje projekty i kontekst: ${context.trim()}` : "",
-    ].filter(Boolean).join("\n");
+      persona ? `${getText("onboarding.aiContextPrefix")} ${selectedPersona?.label}` : "",
+      context.trim() ? `${getText("onboarding.aiContextProjectsPrefix")} ${context.trim()}` : "",
+    ].filter(Boolean).join("\n") || "onboarding_done";
 
-    if (aiContextText) {
-      await fetch("/api/user/ai-context", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ context: aiContextText }),
-      });
-    }
+    await fetch("/api/user/ai-context", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ context: aiContextText }),
+    });
 
     setSaving(false);
-    router.push("/app");
+    setStep("done");
   }
 
   async function enableNotifications() {
@@ -74,7 +79,7 @@ export default function OnboardingPage() {
 
   if (status === "loading") {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#FFFEF0" }}>
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 size={40} className="animate-spin" />
       </div>
     );
@@ -83,18 +88,12 @@ export default function OnboardingPage() {
   const userName = session?.user?.name?.split(" ")[0] ?? "Hej";
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12" style={{ backgroundColor: "#FFFEF0" }}>
+    <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-background">
       <div className="w-full max-w-lg">
 
         {/* Logo */}
-        <div className="flex items-center justify-center gap-2 mb-6">
-          <div
-            className="w-10 h-10 rounded-lg flex items-center justify-center font-black text-xl"
-            style={{ backgroundColor: "#FFE500", border: "3px solid #000", boxShadow: "3px 3px 0px #000" }}
-          >
-            Q
-          </div>
-          <span className="font-black text-2xl">Questly</span>
+        <div className="flex items-center justify-center mb-6">
+          <QuestlyLogo size="lg" />
         </div>
 
         {/* Progress dots */}
@@ -118,9 +117,9 @@ export default function OnboardingPage() {
           {/* KROK 1 — PERSONA */}
           {step === "persona" && (
             <>
-              <h1 className="text-3xl font-black mb-1">Cześć, {userName}! 👋</h1>
+              <h1 className="text-3xl font-black mb-1">{getText("onboarding.personaTitle").replace("{name}", userName)}</h1>
               <p className="font-medium mb-7" style={{ color: "#555" }}>
-                Kim jesteś? AI dostosuje zadania do Twojego stylu życia.
+                {getText("onboarding.personaSubtitle")}
               </p>
               <div className="grid grid-cols-2 gap-3 mb-7">
                 {PERSONAS.map((p) => (
@@ -147,32 +146,48 @@ export default function OnboardingPage() {
                 className="nb-btn nb-btn-primary w-full justify-center text-lg"
                 style={{ padding: "14px" }}
               >
-                Dalej <ArrowRight size={20} />
+                {getText("onboarding.next")} <ArrowRight size={20} />
               </button>
               <button
                 onClick={() => { setPersona("other"); setStep("context"); }}
                 className="w-full text-center mt-3 text-sm font-medium"
                 style={{ color: "#aaa" }}
               >
-                Pomiń
+                {getText("onboarding.skip")}
               </button>
             </>
+          )}
+
+          {/* KROK DONE */}
+          {step === "done" && (
+            <div className="text-center py-6">
+              <div className="text-6xl mb-5">🚀</div>
+              <h2 className="text-3xl font-black mb-2">{getText("onboarding.doneTitle")}</h2>
+              <p className="font-medium mb-8" style={{ color: "#555" }}>{getText("onboarding.doneSubtitle")}</p>
+              <button
+                onClick={() => router.push("/app")}
+                className="nb-btn nb-btn-primary w-full justify-center text-lg"
+                style={{ padding: "14px" }}
+              >
+                {getText("onboarding.doneButton")} <ArrowRight size={20} />
+              </button>
+            </div>
           )}
 
           {/* KROK 2 — KONTEKST AI */}
           {step === "context" && (
             <>
               <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#B8FF57" }}>
-                <Sparkles size={13} /> Pamięć AI
+                <Sparkles size={13} /> {getText("onboarding.contextBadge")}
               </div>
-              <h2 className="text-2xl font-black mb-1">Powiedz AI o sobie</h2>
+              <h2 className="text-2xl font-black mb-1">{getText("onboarding.contextTitle")}</h2>
               <p className="font-medium mb-5" style={{ color: "#555" }}>
-                AI użyje tego przy rozbijaniu zadań i sugerowaniu priorytetów. Możesz to zmienić później w profilu.
+                {getText("onboarding.contextSubtitle")}
               </p>
               <textarea
                 value={context}
                 onChange={(e) => setContext(e.target.value)}
-                placeholder={`np. Mam egzamin z matematyki 20 maja\nPiszę pracę dyplomową o AI\nMam problem z rozpoczynaniem zadań wieczorem\nPracuję nad startupu SaaS`}
+                placeholder={getText("onboarding.contextPlaceholder")}
                 rows={5}
                 className="nb-input mb-5"
                 style={{ resize: "none", fontFamily: "inherit", fontSize: "0.9rem" }}
@@ -185,14 +200,14 @@ export default function OnboardingPage() {
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-black text-sm">🔔 Codzienne przypomnienia</p>
+                    <p className="font-black text-sm">🔔 {getText("onboarding.notificationsTitle")}</p>
                     <p className="text-xs font-medium mt-0.5" style={{ color: "#777" }}>
-                      Przypomnimy Ci o 20:00 jeśli nie zrobiłeś kroku
+                      {getText("onboarding.notificationsSubtitle")}
                     </p>
                   </div>
                   {notifEnabled ? (
                     <div className="nb-badge" style={{ backgroundColor: "#B8FF57" }}>
-                      <CheckCircle2 size={12} /> Włączone
+                      <CheckCircle2 size={12} /> {getText("onboarding.notificationsEnabled")}
                     </div>
                   ) : (
                     <button
@@ -200,7 +215,7 @@ export default function OnboardingPage() {
                       className="nb-btn nb-btn-ghost"
                       style={{ padding: "6px 12px", fontSize: "0.8rem" }}
                     >
-                      <Bell size={14} /> Włącz
+                      <Bell size={14} /> {getText("onboarding.notificationsEnable")}
                     </button>
                   )}
                 </div>
@@ -212,7 +227,7 @@ export default function OnboardingPage() {
                   className="nb-btn nb-btn-ghost"
                   style={{ padding: "12px 20px" }}
                 >
-                  Wróć
+                  {getText("onboarding.back")}
                 </button>
                 <button
                   onClick={handleFinish}
@@ -222,7 +237,7 @@ export default function OnboardingPage() {
                 >
                   {saving
                     ? <Loader2 size={20} className="animate-spin" />
-                    : <>Zaczynam! 🚀</>}
+                    : <>{getText("onboarding.finish")}</>}
                 </button>
               </div>
             </>

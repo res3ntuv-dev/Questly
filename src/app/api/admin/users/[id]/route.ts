@@ -1,30 +1,19 @@
-import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/admin";
 
-const VALID_PLANS = ["FREE", "SUPPORTER"] as const;
+const VALID_PLANS = ["FREE", "PRO", "FAMILY", "SUPPORTER"] as const;
 const VALID_STATUSES = ["ACTIVE", "INACTIVE", "CANCELLED"] as const;
-
-function isAdmin(email: string | null | undefined) {
-  const adminEmail = process.env.ADMIN_EMAIL;
-  return !!adminEmail && email === adminEmail;
-}
 
 // DELETE - Delete user and all related data
 export async function DELETE(
   _: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!isAdmin(session?.user?.email)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
 
   const { id } = await params;
 
-  // Prevent self-deletion
-  if (session?.user?.id === id) {
-    return Response.json({ error: "Cannot delete yourself" }, { status: 400 });
-  }
 
   try {
     await db.user.delete({ where: { id } });
@@ -40,10 +29,8 @@ export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!isAdmin(session?.user?.email)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
 
   const { id } = await params;
   const body = await req.json();

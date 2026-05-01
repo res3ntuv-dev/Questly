@@ -1,13 +1,22 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { CHANGELOG } from "@/lib/changelog";
+import { useLanguage } from "@/lib/language-context";
+import { useSession } from "next-auth/react";
 
 export default function ChangelogPage() {
+  const { t } = useLanguage();
+  const getText = (key: string): string => t(key) as string;
+  const { status } = useSession();
+  const backHref = status === "authenticated" ? "/app" : "/";
+
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>
+    <div className="min-h-screen bg-background">
       <div className="max-w-2xl mx-auto px-6 py-12">
-        <Link href="/" className="inline-flex items-center gap-2 font-bold mb-8" style={{ color: "#555" }}>
-          <ArrowLeft size={18} /> Strona główna
+        <Link href={backHref} className="inline-flex items-center gap-2 font-bold mb-8" style={{ color: "#555" }}>
+          <ArrowLeft size={18} /> {getText("changelog.back")}
         </Link>
 
         <div className="mb-10">
@@ -15,11 +24,11 @@ export default function ChangelogPage() {
             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg font-black text-sm mb-4"
             style={{ backgroundColor: "#B8FF57", border: "2px solid #000", boxShadow: "2px 2px 0px #000" }}
           >
-            📋 Co nowego
+            {getText("changelog.badge")}
           </div>
-          <h1 className="text-4xl font-black mb-2">Changelog</h1>
+          <h1 className="text-4xl font-black mb-2">{getText("changelog.title")}</h1>
           <p className="font-medium" style={{ color: "#555" }}>
-            Historia aktualizacji Questly — aplikacja stale się rozwija.
+            {getText("changelog.subtitle")}
           </p>
         </div>
 
@@ -54,22 +63,22 @@ export default function ChangelogPage() {
         </div>
 
         <div className="mt-12 nb-card p-6 text-center" style={{ backgroundColor: "#FFE500" }}>
-          <p className="font-black text-lg mb-1">Masz pomysł na nową funkcję?</p>
-          <p className="font-medium mb-5" style={{ color: "#555" }}>Napisz do nas — najlepsze sugestie trafiają do kolejnego release.</p>
+          <p className="font-black text-lg mb-1">{getText("changelog.feedbackTitle")}</p>
+          <p className="font-medium mb-5" style={{ color: "#555" }}>{getText("changelog.feedbackSubtitle")}</p>
           <div className="flex gap-3 justify-center flex-wrap">
             <Link
               href="/support"
               className="nb-btn nb-btn-dark"
               style={{ padding: "12px 28px" }}
             >
-              Wyślij feedback →
+              {getText("changelog.feedbackCta")}
             </Link>
             <Link
-              href="/app"
+              href={backHref}
               className="nb-btn nb-btn-ghost"
               style={{ padding: "12px 28px" }}
             >
-              Otwórz aplikację
+              {getText("changelog.openApp")}
             </Link>
           </div>
         </div>

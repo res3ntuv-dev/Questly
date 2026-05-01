@@ -26,7 +26,7 @@ export const createTaskSchema = z.object({
   })).optional(),
   projectId: z.string().cuid("Nieprawidłowe ID projektu").optional().nullable(),
   dueDate: z.string().datetime("Nieprawidłowa data").optional().nullable(),
-  priority: z.enum(["LOW", "NORMAL", "MEDIUM", "HIGH", "URGENT"]).optional(),
+  priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]).optional(),
   tag: z.string().max(50, "Tag zbyt długi").optional(),
   recurringRule: z.string().max(200, "Zasada powtarzania zbyt długa").optional(),
 });
@@ -34,7 +34,7 @@ export const createTaskSchema = z.object({
 export const updateTaskSchema = z.object({
   title: z.string().min(1, "Tytuł jest wymagany").max(500, "Tytuł zbyt długi").optional(),
   status: z.enum(["PENDING", "IN_PROGRESS", "DONE", "SKIPPED"]).optional(),
-  priority: z.enum(["LOW", "NORMAL", "MEDIUM", "HIGH", "URGENT"]).optional(),
+  priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]).optional(),
   dueDate: z.string().datetime("Nieprawidłowa data").optional().nullable(),
   notes: z.string().max(2000, "Notatki zbyt długie").optional(),
 });

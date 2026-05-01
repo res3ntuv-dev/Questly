@@ -79,6 +79,19 @@ export default function ProfilePage() {
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<string | null>(null);
 
+  const [editingName, setEditingName] = useState(false);
+  const [nameInput, setNameInput] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [nameSaved, setNameSaved] = useState(false);
+
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSuccess, setPasswordSuccess] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+
   useEffect(() => {
     if (status === "unauthenticated") router.push("/login");
   }, [status, router]);
@@ -136,6 +149,45 @@ export default function ProfilePage() {
     setSavingTheme(false);
   }
 
+  async function saveName() {
+    if (!nameInput.trim()) return;
+    setSavingName(true);
+    const res = await fetch("/api/user/update-name", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: nameInput.trim() }),
+    });
+    if (res.ok) {
+      setData((prev) => prev ? { ...prev, user: { ...prev.user, name: nameInput.trim() } } : prev);
+      setNameSaved(true);
+      setEditingName(false);
+      setTimeout(() => setNameSaved(false), 2000);
+    }
+    setSavingName(false);
+  }
+
+  async function changePassword() {
+    setPasswordError("");
+    if (newPassword.length < 8) { setPasswordError("Hasło musi mieć min. 8 znaków"); return; }
+    if (newPassword !== confirmNewPassword) { setPasswordError("Hasła nie są identyczne"); return; }
+    setSavingPassword(true);
+    const res = await fetch("/api/user/change-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    if (res.ok) {
+      setPasswordSuccess(true);
+      setCurrentPassword(""); setNewPassword(""); setConfirmNewPassword("");
+      setShowChangePassword(false);
+      setTimeout(() => setPasswordSuccess(false), 3000);
+    } else {
+      const d = await res.json();
+      setPasswordError(d.error ?? "Błąd zmiany hasła");
+    }
+    setSavingPassword(false);
+  }
+
   async function saveContext() {
     setSavingContext(true);
     await fetch("/api/user/ai-context", {
@@ -159,7 +211,7 @@ export default function ProfilePage() {
   const level = getLevel(data.stats.totalXP);
   const xpForNext = getXPForNextLevel(level);
   const xpInLevel = getXPInCurrentLevel(data.stats.totalXP);
-  const xpProgress = xpInLevel;
+  const xpProgress = xpForNext > 0 ? Math.min(100, Math.round((xpInLevel / xpForNext) * 100)) : 0;
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>
@@ -223,6 +275,90 @@ export default function ProfilePage() {
                 name={data.user.name ?? data.user.email}
                 onSave={(v) => { setAvatarBase64(v); setShowAvatarEditor(false); }}
               />
+            </div>
+          )}
+
+          {/* Edit name */}
+          {editingName ? (
+            <div className="mb-4 flex gap-2 items-center">
+              <input
+                className="nb-input flex-1"
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                placeholder="Nowe imię / nick"
+                maxLength={50}
+                autoFocus
+              />
+              <button onClick={saveName} disabled={savingName} className="nb-btn nb-btn-primary" style={{ padding: "8px 14px" }}>
+                {savingName ? <Loader2 size={14} className="animate-spin" /> : "Zapisz"}
+              </button>
+              <button onClick={() => setEditingName(false)} className="nb-btn nb-btn-ghost" style={{ padding: "8px 12px" }}>Anuluj</button>
+            </div>
+          ) : (
+            <div className="mb-4 flex gap-2 flex-wrap">
+              <button
+                onClick={() => { setNameInput(data.user.name ?? ""); setEditingName(true); }}
+                className="nb-btn nb-btn-ghost"
+                style={{ padding: "6px 12px", fontSize: "0.8rem" }}
+              >
+                ✏️ Zmień imię
+              </button>
+              <button
+                onClick={() => setShowChangePassword((v) => !v)}
+                className="nb-btn nb-btn-ghost"
+                style={{ padding: "6px 12px", fontSize: "0.8rem" }}
+              >
+                🔑 Zmień hasło
+              </button>
+            </div>
+          )}
+
+          {nameSaved && (
+            <div className="mb-3 p-3 rounded-lg text-sm font-bold" style={{ backgroundColor: "#B8FF57", border: "2px solid #000" }}>
+              ✓ Imię zaktualizowane!
+            </div>
+          )}
+
+          {passwordSuccess && (
+            <div className="mb-3 p-3 rounded-lg text-sm font-bold" style={{ backgroundColor: "#B8FF57", border: "2px solid #000" }}>
+              ✓ Hasło zmienione!
+            </div>
+          )}
+
+          {/* Change password panel */}
+          {showChangePassword && (
+            <div className="mb-4 p-4 space-y-3" style={{ backgroundColor: "#f9f8e8", border: "2px solid #000", borderRadius: "8px" }}>
+              <p className="font-black text-sm">Zmień hasło</p>
+              <input
+                type="password"
+                className="nb-input"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Aktualne hasło"
+              />
+              <input
+                type="password"
+                className="nb-input"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Nowe hasło (min. 8 znaków)"
+              />
+              <input
+                type="password"
+                className="nb-input"
+                value={confirmNewPassword}
+                onChange={(e) => setConfirmNewPassword(e.target.value)}
+                placeholder="Powtórz nowe hasło"
+              />
+              {passwordError && (
+                <p className="text-sm font-bold" style={{ color: "#FF6B6B" }}>{passwordError}</p>
+              )}
+              <div className="flex gap-2">
+                <button onClick={changePassword} disabled={savingPassword} className="nb-btn nb-btn-primary" style={{ padding: "8px 14px" }}>
+                  {savingPassword ? <Loader2 size={14} className="animate-spin" /> : "Zapisz hasło"}
+                </button>
+                <button onClick={() => { setShowChangePassword(false); setPasswordError(""); }} className="nb-btn nb-btn-ghost" style={{ padding: "8px 12px" }}>Anuluj</button>
+              </div>
             </div>
           )}
 

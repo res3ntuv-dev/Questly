@@ -17,7 +17,7 @@ test.describe("Landing page", () => {
 
   test("FAQ accordion toggles", async ({ page }) => {
     await page.goto("/");
-    const firstQuestion = page.locator(".nb-card").filter({ hasText: "Czy to działa" }).first();
+    const firstQuestion = page.locator(".nb-card").filter({ hasText: "Czy muszę mieć zdiagnozowane ADHD" }).first();
     await firstQuestion.click();
     await expect(firstQuestion).toBeVisible();
   });

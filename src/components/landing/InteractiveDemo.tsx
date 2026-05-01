@@ -66,6 +66,18 @@ export function InteractiveDemo() {
             </button>
           </div>
 
+          {demoLoading && (
+            <div className="space-y-2 mb-4 animate-pulse">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center gap-3 p-3 rounded-xl" style={{ backgroundColor: "#f8f8f0", border: "2px solid #e0e0e0" }}>
+                  <div className="w-7 h-7 rounded-lg flex-shrink-0" style={{ backgroundColor: "#e0e0e0" }} />
+                  <div className="flex-1 h-4 rounded" style={{ backgroundColor: "#e0e0e0" }} />
+                  <div className="w-12 h-3 rounded" style={{ backgroundColor: "#e0e0e0" }} />
+                </div>
+              ))}
+            </div>
+          )}
+
           {demoError && (
             <div className="p-3 rounded-lg font-bold text-sm mb-3" style={{ backgroundColor: "#FF6B6B", border: "2px solid #000" }}>
               {demoError}

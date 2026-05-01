@@ -1,16 +1,19 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
-export async function GET() {
+export async function GET(req: Request) {
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const userId = session.user.id as string;
+  const { searchParams } = new URL(req.url);
+  const rawDays = parseInt(searchParams.get("days") ?? "30");
+  const days = [7, 30, 90].includes(rawDays) ? rawDays : 30;
 
   const thirtyDaysAgo = new Date();
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - days);
 
   const [doneTasks, checkins, stats, distractions] = await Promise.all([
     db.task.findMany({
@@ -54,7 +57,7 @@ export async function GET() {
   // Tasks per day (last 30 days)
   const byDay: Record<string, number> = {};
   const xpByDay: Record<string, number> = {};
-  for (let i = 29; i >= 0; i--) {
+  for (let i = days - 1; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
     const key = d.toISOString().split("T")[0];

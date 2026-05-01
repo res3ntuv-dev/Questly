@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react";
 import confetti from "canvas-confetti";
 
 // Hooks
+import { useLanguage } from "@/lib/language-context";
 import { useTimer } from "@/hooks/useTimer";
 import { useTaskManager } from "@/hooks/useTaskManager";
 import { useUserStats } from "@/hooks/useUserStats";
@@ -83,6 +84,7 @@ export default function AppPage() {
   const [timeCompare, setTimeCompare] = useState<{ actual: number; estimated: number | null } | null>(null);
 
   // Derived state
+  const { t } = useLanguage();
   const activeTask = taskState.tasks.find((t: Task) => t.status !== "DONE" && t.status !== "SKIPPED");
   const currentStep = activeTask?.subtasks.find((s: Step) => s.status === "PENDING");
   const completedSteps = activeTask?.subtasks.filter((s: Step) => s.status === "DONE").length ?? 0;
@@ -124,8 +126,7 @@ export default function AppPage() {
           setTimeout(() => setHighlightedTaskId(null), 3000);
         }, 800);
       }
-      if (action === "new") { // keep original block structure — already handled above
-      } else if (action === "crisis") {
+      if (action === "crisis") {
         setTimeout(() => setShowCrisis(true), 500);
       } else if (!checkinDismissedRef.current) {
         fetch("/api/user/checkin")
@@ -247,7 +248,7 @@ export default function AppPage() {
       }
 
       if (e.key === "?") { e.preventDefault(); setShowShortcuts((v) => !v); }
-      if (e.key === "Escape") { setShowShortcuts(false); }
+      if (e.key === "Escape") { setShowShortcuts(false); setAllTasksDone(false); }
     }
 
     window.addEventListener("keydown", onKey);
@@ -488,9 +489,9 @@ export default function AppPage() {
         >
           <div className="nb-card p-8 text-center max-w-md" style={{ backgroundColor: "#B8FF57" }} onClick={(e) => e.stopPropagation()}>
             <div className="text-6xl mb-4">🎉</div>
-            <h2 className="text-2xl font-black mb-2">Wszystko zrobione!</h2>
-            <p className="font-medium mb-6">Absolutnie znakomita robota!</p>
-            <button onClick={() => setAllTasksDone(false)} className="nb-btn nb-btn-primary">Kontynuuj</button>
+            <h2 className="text-2xl font-black mb-2">{t("app.allDone.title") as string}</h2>
+            <p className="font-medium mb-6">{t("app.allDone.subtitle") as string}</p>
+            <button onClick={() => setAllTasksDone(false)} className="nb-btn nb-btn-primary">{t("app.allDone.button") as string}</button>
           </div>
         </div>
       )}

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { Loader2, Users, Zap, CheckCircle2, TrendingUp, Activity, Star, MessageSquare, Shield, Crown, Trash2, Send } from "lucide-react";
+import { Loader2, Users, Zap, CheckCircle2, TrendingUp, Activity, Star, Trash2, Crown } from "lucide-react";
 
 type Overview = {
   totalUsers: number;
@@ -23,6 +23,7 @@ type UserRow = {
   streakDays: number;
   tasksCompleted: number;
   lastActive: string | null;
+  plan?: string;
 };
 
 type ReviewStats = {
@@ -30,6 +31,8 @@ type ReviewStats = {
   pending: number;
   approved: number;
 };
+
+type SignupPoint = { date: string; count: number };
 
 export default function AdminPage() {
   const { status } = useSession();
@@ -42,7 +45,7 @@ export default function AdminPage() {
   const [sort, setSort] = useState<"createdAt" | "totalXP" | "tasksCompleted">("createdAt");
   const [deleting, setDeleting] = useState<string | null>(null);
   const [upgrading, setUpgrading] = useState<string | null>(null);
-  const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
+  const [signupsChart, setSignupsChart] = useState<SignupPoint[]>([]);
 
   async function deleteUser(id: string, name: string) {
     if (!confirm(`Na pewno usunąć użytkownika ${name}?\n\nTa operacja jest nieodwracalna!`)) return;
@@ -71,20 +74,17 @@ export default function AdminPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ plan: "PRO", status: "ACTIVE" }),
       });
-      if (!res.ok) alert("Błąd aktualizacji");
+      if (res.ok) {
+        setUsers(prev => prev.map(u => u.id === id ? { ...u, plan: "PRO" } : u));
+      } else {
+        alert("Błąd aktualizacji");
+      }
     } catch {
       alert("Błąd połączenia");
     } finally {
       setUpgrading(null);
     }
   }
-
-  useEffect(() => {
-    fetch("/api/pro-waitlist")
-      .then(r => r.ok ? r.json() : null)
-      .then(d => { if (d?.count !== undefined) setWaitlistCount(d.count); })
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     if (status === "loading") return;
@@ -108,6 +108,7 @@ export default function AdminPage() {
       .then(([statsData, reviewsData]) => {
         setOverview(statsData.overview);
         setUsers(statsData.users);
+        if (Array.isArray(statsData.signupsChart)) setSignupsChart(statsData.signupsChart);
         const pending = reviewsData.filter((r: {approved: boolean}) => !r.approved).length;
         const approved = reviewsData.filter((r: {approved: boolean}) => r.approved).length;
         setReviewStats({ total: reviewsData.length, pending, approved });
@@ -117,13 +118,13 @@ export default function AdminPage() {
   }, [status]);
 
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#FFFEF0" }}>
+    <div className="flex items-center justify-center py-32">
       <Loader2 size={40} className="animate-spin" />
     </div>
   );
 
   if (error) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#FFFEF0" }}>
+    <div className="flex items-center justify-center py-32">
       <div className="nb-card p-8 text-center">
         <div className="text-4xl mb-3">🚫</div>
         <h1 className="text-2xl font-black mb-2">Brak dostępu</h1>
@@ -131,13 +132,6 @@ export default function AdminPage() {
       </div>
     </div>
   );
-
-  const navItems = [
-    { label: "Statystyki", href: "/admin", icon: TrendingUp, active: true },
-    { label: "Opinie", href: "/admin/reviews", icon: MessageSquare, active: false, badge: reviewStats?.pending },
-    { label: "Feedback", href: "/admin/feedback", icon: Send, active: false },
-    { label: "Pro Waitlist", href: "/admin/pro-waitlist", icon: Crown, active: false, badge: waitlistCount },
-  ];
 
   const filtered = users
     .filter((u) => u.name.toLowerCase().includes(search.toLowerCase()) || u.email.toLowerCase().includes(search.toLowerCase()))
@@ -147,45 +141,7 @@ export default function AdminPage() {
     });
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>
-      <header style={{ borderBottom: "3px solid #000", backgroundColor: "#000" }} className="py-4">
-        <div className="max-w-6xl mx-auto px-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center font-black" style={{ backgroundColor: "#FFE500", border: "2px solid #FFE500" }}>Q</div>
-            <span className="font-black text-lg" style={{ color: "#fff" }}>Admin Panel</span>
-            <span className="ml-2 px-2 py-0.5 rounded text-xs font-black" style={{ backgroundColor: "#FF6B6B", color: "#fff" }}>
-              <Shield size={10} className="inline mr-1" />ADMIN
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            {navItems.map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-sm transition-all"
-                style={{
-                  backgroundColor: item.active ? "#FFE500" : "transparent",
-                  color: item.active ? "#000" : "#fff",
-                  border: item.active ? "2px solid #FFE500" : "2px solid transparent",
-                }}
-              >
-                <item.icon size={14} />
-                {item.label}
-                {item.badge && item.badge > 0 && (
-                  <span className="ml-1 px-1.5 py-0.5 rounded-full text-xs font-black" style={{ backgroundColor: "#FF6B6B", color: "#fff" }}>
-                    {item.badge}
-                  </span>
-                )}
-              </a>
-            ))}
-            <div style={{ width: "1px", height: "20px", backgroundColor: "#444", margin: "0 8px" }} />
-            <a href="/app" className="nb-btn" style={{ backgroundColor: "#FFE500", padding: "6px 14px", fontSize: "0.85rem" }}>
-              ← App
-            </a>
-          </div>
-        </div>
-      </header>
-
+    <>
       <main className="max-w-6xl mx-auto px-4 py-8 space-y-6">
         {/* REVIEW ALERT */}
         {reviewStats && reviewStats.pending > 0 && (
@@ -247,6 +203,9 @@ export default function AdminPage() {
           </div>
         )}
 
+        {/* SIGNUPS CHART */}
+        {signupsChart.length > 0 && <SignupsChart data={signupsChart} />}
+
         {/* USERS TABLE */}
         <div className="nb-card p-6" style={{ backgroundColor: "#fff" }}>
           <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
@@ -277,7 +236,7 @@ export default function AdminPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ borderBottom: "2px solid #000" }}>
-                  {["Użytkownik", "Email", "XP", "Streak", "Zadania", "Ostatnia aktywność", "Dołączył", "Akcje"].map((h) => (
+                  {["Użytkownik", "Email", "Plan", "XP", "Streak", "Zadania", "Ostatnia aktywność", "Dołączył", "Akcje"].map((h) => (
                     <th key={h} className="text-left py-2 pr-4 font-black text-xs" style={{ color: "#555" }}>{h}</th>
                   ))}
                 </tr>
@@ -287,6 +246,17 @@ export default function AdminPage() {
                   <tr key={u.id} style={{ borderBottom: "1px solid #f0f0f0" }} className="hover:bg-yellow-50">
                     <td className="py-3 pr-4 font-bold">{u.name}</td>
                     <td className="py-3 pr-4 font-medium" style={{ color: "#555", fontSize: "0.8rem" }}>{u.email}</td>
+                    <td className="py-3 pr-4">
+                      <span
+                        className="nb-badge"
+                        style={{
+                          backgroundColor: u.plan === "PRO" ? "#FFE500" : u.plan === "SUPPORTER" ? "#00D4FF" : "#e0e0e0",
+                          fontSize: "0.7rem",
+                        }}
+                      >
+                        {u.plan ?? "FREE"}
+                      </span>
+                    </td>
                     <td className="py-3 pr-4">
                       <span className="nb-badge" style={{ backgroundColor: "#FFE500", fontSize: "0.75rem" }}>
                         <Zap size={10} /> {u.totalXP}
@@ -306,10 +276,10 @@ export default function AdminPage() {
                       <div className="flex gap-1">
                         <button
                           onClick={() => upgradeToPro(u.id)}
-                          disabled={upgrading === u.id}
+                          disabled={upgrading === u.id || u.plan === "PRO"}
                           className="nb-btn"
-                          style={{ padding: "4px 8px", fontSize: "0.7rem", backgroundColor: "#FFE500" }}
-                          title="Ustaw PRO"
+                          style={{ padding: "4px 8px", fontSize: "0.7rem", backgroundColor: u.plan === "PRO" ? "#B8FF57" : "#FFE500", opacity: u.plan === "PRO" ? 0.6 : 1 }}
+                          title={u.plan === "PRO" ? "Już PRO" : "Ustaw PRO"}
                         >
                           {upgrading === u.id ? <Loader2 size={12} className="animate-spin" /> : <Crown size={12} />}
                         </button>
@@ -323,6 +293,7 @@ export default function AdminPage() {
                           {deleting === u.id ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                         </button>
                       </div>
+
                     </td>
                   </tr>
                 ))}
@@ -334,6 +305,54 @@ export default function AdminPage() {
           </div>
         </div>
       </main>
+    </>
+  );
+}
+
+function SignupsChart({ data }: { data: SignupPoint[] }) {
+  const W = 600;
+  const H = 80;
+  const pad = { l: 4, r: 4, t: 8, b: 20 };
+  const maxVal = Math.max(...data.map(d => d.count), 1);
+  const innerW = W - pad.l - pad.r;
+  const innerH = H - pad.t - pad.b;
+  const step = innerW / Math.max(data.length - 1, 1);
+
+  const pts = data.map((d, i) => ({
+    x: pad.l + i * step,
+    y: pad.t + innerH - (d.count / maxVal) * innerH,
+    count: d.count,
+    date: d.date,
+  }));
+
+  const polyline = pts.map(p => `${p.x},${p.y}`).join(" ");
+  const area = `M${pts[0].x},${pad.t + innerH} ` +
+    pts.map(p => `L${p.x},${p.y}`).join(" ") +
+    ` L${pts[pts.length - 1].x},${pad.t + innerH} Z`;
+
+  const labelStep = Math.ceil(data.length / 6);
+
+  return (
+    <div className="nb-card p-5" style={{ backgroundColor: "#fff" }}>
+      <h3 className="text-sm font-black mb-3" style={{ color: "#555" }}>Rejestracje — ostatnie 30 dni</h3>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: "80px" }}>
+        <defs>
+          <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FFE500" stopOpacity="0.5" />
+            <stop offset="100%" stopColor="#FFE500" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={area} fill="url(#sg)" />
+        <polyline points={polyline} fill="none" stroke="#000" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        {pts.map((p, i) => p.count > 0 && (
+          <circle key={i} cx={p.x} cy={p.y} r="3" fill="#FFE500" stroke="#000" strokeWidth="1.5" />
+        ))}
+        {pts.filter((_, i) => i % labelStep === 0 || i === pts.length - 1).map((p, i) => (
+          <text key={i} x={p.x} y={H - 4} textAnchor="middle" fontSize="8" fill="#888" fontFamily="sans-serif">
+            {p.date.slice(5)}
+          </text>
+        ))}
+      </svg>
     </div>
   );
 }

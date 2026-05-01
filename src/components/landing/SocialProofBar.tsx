@@ -1,19 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { useLanguage } from "@/lib/language-context";
+import { useLandingStats } from "@/hooks/useLandingStats";
 
 export function SocialProofBar() {
   const { t } = useLanguage();
   const getText = (key: string) => t(key) as string;
-  const [activeToday, setActiveToday] = useState<number | null>(null);
-
-  useEffect(() => {
-    fetch("/api/stats/users")
-      .then((r) => r.ok ? r.json() : null)
-      .then((d) => { if (d?.activeToday) setActiveToday(d.activeToday); })
-      .catch(() => {});
-  }, []);
+  const { activeToday } = useLandingStats();
 
   return (
     <div style={{ borderTop: "3px solid #000", borderBottom: "3px solid #000", backgroundColor: "#000" }} className="py-3">

@@ -31,6 +31,7 @@ export default function LeaderboardPage() {
   const [data, setData] = useState<LeaderboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
+  const [mode, setMode] = useState<"weekly" | "alltime">("alltime");
 
   useEffect(() => {
     if (status === "unauthenticated") router.push("/login");
@@ -38,11 +39,12 @@ export default function LeaderboardPage() {
 
   useEffect(() => {
     if (status === "authenticated") {
-      fetch("/api/leaderboard")
+      setLoading(true);
+      fetch(`/api/leaderboard?mode=${mode}`)
         .then((r) => r.json())
         .then((d) => { setData(d); setLoading(false); });
     }
-  }, [status]);
+  }, [status, mode]);
 
   async function toggleOptIn() {
     if (!data) return;
@@ -55,7 +57,7 @@ export default function LeaderboardPage() {
     const d = await res.json();
     setData((prev) => prev ? { ...prev, optIn: d.optIn } : prev);
     // Odśwież listę
-    const lb = await fetch("/api/leaderboard").then((r) => r.json());
+    const lb = await fetch(`/api/leaderboard?mode=${mode}`).then((r) => r.json());
     setData(lb);
     setToggling(false);
   }
@@ -88,6 +90,26 @@ export default function LeaderboardPage() {
           </button>
         </div>
       </header>
+
+      {/* Mode switcher */}
+      <div className="max-w-2xl mx-auto px-4 pt-5 flex gap-2">
+        {([["alltime", "🏆 All-time"], ["weekly", "📅 Ten tydzień"]] as const).map(([val, label]) => (
+          <button
+            key={val}
+            onClick={() => setMode(val)}
+            className="nb-btn flex-1 justify-center"
+            style={{
+              padding: "8px",
+              backgroundColor: mode === val ? "#000" : "#fff",
+              color: mode === val ? "#FFE500" : "#000",
+              fontWeight: mode === val ? 900 : 600,
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
 
       <main className="max-w-2xl mx-auto px-4 py-8">
         {!data?.optIn && (

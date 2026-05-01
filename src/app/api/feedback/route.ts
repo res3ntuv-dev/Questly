@@ -42,14 +42,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Save feedback to database (using reviews table as temporary solution)
-    const savedFeedback = await db.review.create({
+    const savedFeedback = await db.feedback.create({
       data: {
-        text: feedback.trim(),
-        name: email.trim(), // Using name field to store email
+        content: feedback.trim(),
+        email: email.trim(),
         userId: userId || null,
-        approved: false, // Will use approved field as status indicator
-        stars: 0, // Not used for feedback
+        status: "new",
       },
     });
 

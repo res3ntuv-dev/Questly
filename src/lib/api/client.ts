@@ -12,7 +12,6 @@ interface RequestConfig {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   headers?: Record<string, string>;
-  skipAuth?: boolean;
 }
 
 // API Error class
@@ -141,6 +140,10 @@ export const tasksApi = {
   /** Restore from trash */
   restore: (id: string) => 
     apiRequest<void>(`/tasks/${id}/restore`, { method: 'POST' }),
+
+  /** Break a step into sub-steps via AI */
+  substep: (stepId: string) =>
+    apiRequest<void>('/substep', { method: 'POST', body: { stepId } }),
 };
 
 /**

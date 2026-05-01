@@ -55,7 +55,9 @@ export default function Home() {
               </span>
             </h1>
             <p className="text-xl font-medium mb-8" style={{ color: "#333", lineHeight: "1.7" }}>
-              {t.hero.subtitle.replace(/\*\*/g, "")}
+              {t.hero.subtitle.split("**").map((part, i) =>
+                i % 2 === 1 ? <strong key={i}>{part}</strong> : <span key={i}>{part}</span>
+              )}
             </p>
             <div className="flex flex-wrap gap-4 mb-4">
               <Link href="/register" className="nb-btn nb-btn-primary text-lg" style={{ padding: "14px 32px" }}>
@@ -143,6 +145,32 @@ export default function Home() {
       {/* TESTIMONIALS — client island (fetches reviews) */}
       <div className="reveal">
       <TestimonialsSection />
+      <div className="text-center mt-4 mb-8">
+        <Link href="/submit-review" className="text-sm font-bold" style={{ color: "#555" }}>
+          {t.footer.leaveReview} →
+        </Link>
+      </div>
+      </div>
+
+      {/* PERSONAS — static SSR */}
+      <div className="reveal">
+      <section style={{ borderTop: "3px solid #000", backgroundColor: "#FFFEF0" }} className="py-20">
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="text-center mb-12">
+            <div className="nb-badge mb-4 inline-flex" style={{ backgroundColor: "#FFE500" }}>{t.personas.badge}</div>
+            <h2 className="text-4xl font-black">{t.personas.title}</h2>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {t.personas.items.map((p) => (
+              <div key={p.label} className="nb-card p-6 text-center">
+                <div className="text-4xl mb-3">{p.emoji}</div>
+                <h3 className="text-lg font-black mb-2">{p.label}</h3>
+                <p className="text-sm font-medium" style={{ color: "#555", lineHeight: "1.6" }}>{p.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
       </div>
 
       {/* FEATURES GRID — static SSR */}
@@ -263,6 +291,33 @@ export default function Home() {
               </a>
             </p>
           </div>
+
+          {/* Comparison table */}
+          <div className="mt-12">
+            <h3 className="text-xl font-black text-center mb-6">{t.pricing.comparisonTitle}</h3>
+            <div className="nb-card overflow-hidden" style={{ backgroundColor: "#fff" }}>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr style={{ borderBottom: "3px solid #000" }}>
+                    <th className="text-left font-black p-3" style={{ width: "40%" }}></th>
+                    <th className="font-black p-3 text-center">Free</th>
+                    <th className="font-black p-3 text-center" style={{ backgroundColor: "#00D4FF" }}>Basic</th>
+                    <th className="font-black p-3 text-center" style={{ backgroundColor: "#FFE500" }}>Unlimited</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {t.pricing.comparisonRows.map((row, i) => (
+                    <tr key={i} style={{ borderBottom: "1px solid #e0e0e0" }}>
+                      <td className="p-3 font-bold" style={{ color: "#333" }}>{row.feature}</td>
+                      <td className="p-3 text-center font-bold">{row.free}</td>
+                      <td className="p-3 text-center font-bold">{row.basic}</td>
+                      <td className="p-3 text-center font-bold">{row.premium}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -289,23 +344,23 @@ export default function Home() {
               <p className="text-sm font-medium" style={{ color: "#666" }}>{t.footer.tagline}</p>
               {/* Social */}
               <div className="flex gap-3 mt-1">
-                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="Twitter / X" className="nb-btn nb-btn-ghost" style={{ padding: "6px 10px", fontSize: "0.85rem", fontWeight: 900 }}>𝕏</a>
-                <a href="https://github.com" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="nb-btn nb-btn-ghost" style={{ padding: "6px 10px", fontSize: "0.85rem" }}>GH</a>
+                <a href="https://twitter.com/QuestlyApp" target="_blank" rel="noopener noreferrer" aria-label="Twitter / X" className="nb-btn nb-btn-ghost" style={{ padding: "6px 10px", fontSize: "0.85rem", fontWeight: 900 }}>𝕏</a>
+                <a href="https://github.com/QuestlyApp" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="nb-btn nb-btn-ghost" style={{ padding: "6px 10px", fontSize: "0.85rem" }}>GH</a>
               </div>
             </div>
 
             {/* Produkt */}
             <div className="flex flex-col gap-2">
-              <p className="text-xs font-black uppercase tracking-widest mb-1" style={{ color: "#aaa" }}>Produkt</p>
-              <Link href="/app" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>Aplikacja</Link>
-              <Link href="#jak-dziala" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>Jak to działa</Link>
+              <p className="text-xs font-black uppercase tracking-widest mb-1" style={{ color: "#aaa" }}>{t.footer.product}</p>
+              <Link href="/app" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.app}</Link>
+              <Link href="#jak-dziala" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.howItWorks}</Link>
               <Link href="#cennik" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.pricing}</Link>
               <Link href="/co-nowego" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.changelog}</Link>
             </div>
 
             {/* Konto */}
             <div className="flex flex-col gap-2">
-              <p className="text-xs font-black uppercase tracking-widest mb-1" style={{ color: "#aaa" }}>Konto</p>
+              <p className="text-xs font-black uppercase tracking-widest mb-1" style={{ color: "#aaa" }}>{t.footer.account}</p>
               <Link href="/login" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.login}</Link>
               <Link href="/register" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.register}</Link>
               <Link href="#faq" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.faq}</Link>
@@ -313,7 +368,7 @@ export default function Home() {
 
             {/* Prawne */}
             <div className="flex flex-col gap-2">
-              <p className="text-xs font-black uppercase tracking-widest mb-1" style={{ color: "#aaa" }}>Prawne</p>
+              <p className="text-xs font-black uppercase tracking-widest mb-1" style={{ color: "#aaa" }}>{t.footer.legal}</p>
               <Link href="/privacy" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.privacy}</Link>
               <Link href="/terms" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.terms}</Link>
               <Link href="/support" className="text-sm font-bold" style={{ color: "#555", textDecoration: "none" }}>{t.footer.support}</Link>

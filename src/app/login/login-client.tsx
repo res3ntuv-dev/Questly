@@ -6,6 +6,7 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, ArrowRight, Loader2 } from "lucide-react";
 import { useLanguage } from "@/lib/language-context";
+import { QuestlyLogo } from "@/components/QuestlyLogo";
 
 export default function LoginClient() {
   return (
@@ -27,10 +28,15 @@ function LoginContent() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [registeredSuccess, setRegisteredSuccess] = useState(false);
+
   useEffect(() => {
     const errorParam = searchParams.get("error");
     if (errorParam) {
       setError(getText("login.errorInvalid"));
+    }
+    if (searchParams.get("registered") === "1") {
+      setRegisteredSuccess(true);
     }
   }, [searchParams, getText]);
 
@@ -63,23 +69,26 @@ function LoginContent() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: "#FFFEF0" }}>
+    <div className="min-h-screen flex items-center justify-center px-4 bg-background">
       <div className="w-full max-w-md">
         {/* Logo */}
-        <div className="flex items-center justify-center gap-2 mb-8">
-          <div
-            className="w-10 h-10 rounded-lg flex items-center justify-center font-black text-xl"
-            style={{ backgroundColor: "#FFE500", border: "3px solid #000", boxShadow: "3px 3px 0px #000" }}
-          >
-            Q
-          </div>
-          <span className="font-black text-2xl">Questly</span>
+        <div className="flex items-center justify-center mb-8">
+          <QuestlyLogo size="lg" />
         </div>
 
         {/* Card */}
         <div className="nb-card p-8" style={{ backgroundColor: "#fff" }}>
           <h1 className="text-3xl font-black mb-2">{getText("login.title")}</h1>
           <p className="font-medium mb-8" style={{ color: "#555" }}>{getText("login.subtitle")}</p>
+
+          {registeredSuccess && (
+            <div
+              className="mb-4 p-4 rounded-lg font-bold text-sm"
+              style={{ backgroundColor: "#B8FF57", border: "3px solid #000", boxShadow: "3px 3px 0px #000" }}
+            >
+              {getText("login.registeredSuccess")}
+            </div>
+          )}
 
           {error && (
             <div
@@ -116,6 +125,7 @@ function LoginContent() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={getText("login.emailPlaceholder")}
                 required
+                autoFocus
                 className="nb-input"
               />
             </div>

@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
   }
 
   const priorityMap: Record<string, Priority> = {
-    LOW: "LOW", NORMAL: "NORMAL", MEDIUM: "NORMAL", HIGH: "HIGH", URGENT: "URGENT",
+    LOW: "LOW", NORMAL: "NORMAL", HIGH: "HIGH", URGENT: "URGENT",
   };
   const resolvedPriority = priorityMap[priority?.toUpperCase() ?? ""] ?? "NORMAL";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Trash2, X, TrendingUp, MessageSquare, Shield, Star, AlertCircle, CheckCircle2, Crown } from "lucide-react";
+import { Check, Trash2, X, Star, AlertCircle, CheckCircle2 } from "lucide-react";
 
 type Review = {
   id: string;
@@ -47,28 +47,17 @@ export default function AdminReviewsPage() {
     setReviews((prev) => prev.filter((r) => r.id !== id));
   }
 
-  const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    fetch("/api/pro-waitlist")
-      .then(r => r.ok ? r.json() : null)
-      .then(d => { if (d?.count !== undefined) setWaitlistCount(d.count); })
-      .catch(() => {});
-  }, []);
-
-  const navItems = [
-    { label: "Statystyki", href: "/admin", icon: TrendingUp, active: false },
-    { label: "Opinie", href: "/admin/reviews", icon: MessageSquare, active: true, badge: reviews.filter(r => !r.approved).length },
-    { label: "Pro Waitlist", href: "/admin/pro-waitlist", icon: Crown, active: false, badge: waitlistCount },
-  ];
-
   const pending = reviews.filter((r) => !r.approved);
   const approved = reviews.filter((r) => r.approved);
 
   const filteredReviews = filter === "all" ? reviews : filter === "pending" ? pending : approved;
 
+  const avgStars = approved.length > 0
+    ? (approved.reduce((sum, r) => sum + r.stars, 0) / approved.length).toFixed(1)
+    : null;
+
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#FFFEF0" }}>
+    <div className="flex items-center justify-center py-32">
       <div className="flex items-center gap-2 font-bold" style={{ color: "#555" }}>
         <span className="animate-pulse">Ładowanie opinii…</span>
       </div>
@@ -76,49 +65,10 @@ export default function AdminReviewsPage() {
   );
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>
-      {/* Header */}
-      <header style={{ borderBottom: "3px solid #000", backgroundColor: "#000" }} className="py-4">
-        <div className="max-w-6xl mx-auto px-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center font-black" style={{ backgroundColor: "#FFE500", border: "2px solid #FFE500" }}>Q</div>
-            <span className="font-black text-lg" style={{ color: "#fff" }}>Admin Panel</span>
-            <span className="ml-2 px-2 py-0.5 rounded text-xs font-black" style={{ backgroundColor: "#FF6B6B", color: "#fff" }}>
-              <Shield size={10} className="inline mr-1" />ADMIN
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            {navItems.map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-sm transition-all"
-                style={{
-                  backgroundColor: item.active ? "#FFE500" : "transparent",
-                  color: item.active ? "#000" : "#fff",
-                  border: item.active ? "2px solid #FFE500" : "2px solid transparent",
-                }}
-              >
-                <item.icon size={14} />
-                {item.label}
-                {item.badge && item.badge > 0 && (
-                  <span className="ml-1 px-1.5 py-0.5 rounded-full text-xs font-black" style={{ backgroundColor: "#FF6B6B", color: "#fff" }}>
-                    {item.badge}
-                  </span>
-                )}
-              </a>
-            ))}
-            <div style={{ width: "1px", height: "20px", backgroundColor: "#444", margin: "0 8px" }} />
-            <a href="/app" className="nb-btn" style={{ backgroundColor: "#FFE500", padding: "6px 14px", fontSize: "0.85rem" }}>
-              ← App
-            </a>
-          </div>
-        </div>
-      </header>
-
+    <>
       <main className="max-w-4xl mx-auto px-4 py-8">
         {/* Stats Cards */}
-        <div className="grid grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
           <div className="nb-card p-4 text-center" style={{ backgroundColor: "#FFB347" }}>
             <Star size={20} className="mx-auto mb-2" />
             <p className="text-2xl font-black">{reviews.length}</p>
@@ -133,6 +83,11 @@ export default function AdminReviewsPage() {
             <CheckCircle2 size={20} className="mx-auto mb-2" />
             <p className="text-2xl font-black">{approved.length}</p>
             <p className="text-xs font-bold">Zatwierdzone</p>
+          </div>
+          <div className="nb-card p-4 text-center" style={{ backgroundColor: "#FFE500" }}>
+            <Star size={20} className="mx-auto mb-2" fill="currentColor" />
+            <p className="text-2xl font-black">{avgStars ?? "—"}</p>
+            <p className="text-xs font-bold">Średnia ocena</p>
           </div>
         </div>
 
@@ -190,7 +145,7 @@ export default function AdminReviewsPage() {
           {filteredReviews.map((r) => <ReviewCard key={r.id} review={r} onApprove={approve} onDelete={remove} />)}
         </div>
       </main>
-    </div>
+    </>
   );
 }
 

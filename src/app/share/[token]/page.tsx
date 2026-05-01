@@ -1,5 +1,8 @@
 import { Trophy, Flame, Zap, CheckCircle2, Clock } from "lucide-react";
 import { getXPForNextLevel, getXPInCurrentLevel } from "@/lib/levels";
+import { translations } from "@/lib/translations";
+
+const t = translations.pl;
 
 const STATUS_COLORS: Record<string, string> = {
   DONE: "#B8FF57",
@@ -9,10 +12,10 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 const STATUS_LABELS: Record<string, string> = {
-  DONE: "Zrobione ✓",
-  PENDING: "W kolejce",
-  IN_PROGRESS: "W toku",
-  SKIPPED: "Pominięte",
+  DONE: t.share.statusDone,
+  PENDING: t.share.statusPending,
+  IN_PROGRESS: t.share.statusInProgress,
+  SKIPPED: t.share.statusSkipped,
 };
 
 type Task = {
@@ -54,12 +57,12 @@ export default async function SharePage({
 
   if (!data) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#FFFEF0" }}>
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="nb-card p-10 text-center max-w-sm">
           <div className="text-5xl mb-4">😵</div>
-          <h1 className="text-2xl font-black mb-2">Link nieaktywny</h1>
+          <h1 className="text-2xl font-black mb-2">{t.share.expired}</h1>
           <p className="font-medium" style={{ color: "#555" }}>
-            Ten link udostępniania wygasł lub został usunięty.
+            {t.share.expiredMessage}
           </p>
         </div>
       </div>
@@ -71,7 +74,7 @@ export default async function SharePage({
   const xpProgress = xpInLevel;
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>
+    <div className="min-h-screen bg-background">
       {/* HEADER */}
       <header style={{ borderBottom: "3px solid #000", backgroundColor: "#FFE500" }} className="py-4">
         <div className="max-w-2xl mx-auto px-4 flex items-center justify-between">
@@ -85,7 +88,7 @@ export default async function SharePage({
             <span className="font-black">Questly</span>
           </div>
           <span className="nb-badge" style={{ backgroundColor: "#000", color: "#FFE500" }}>
-            Widok publiczny
+            {t.share.publicView}
           </span>
         </div>
       </header>
@@ -102,13 +105,13 @@ export default async function SharePage({
             </div>
             <div>
               <h1 className="text-2xl font-black">{data.name}</h1>
-              <p className="font-bold" style={{ color: "#555" }}>Poziom {data.level} — {data.levelTitle}</p>
+              <p className="font-bold" style={{ color: "#555" }}>{t.share.level} {data.level} — {data.levelTitle}</p>
             </div>
           </div>
 
           {/* XP Bar */}
           <div className="mb-2 flex justify-between">
-            <span className="text-sm font-bold">Postęp do poziomu {data.level + 1}</span>
+            <span className="text-sm font-bold">{t.share.progressToLevel.replace("{level}", String(data.level + 1))}</span>
             <span className="text-sm font-bold">{xpInLevel}/{xpForNext} XP</span>
           </div>
           <div className="w-full rounded-full" style={{ height: "14px", backgroundColor: "#e0e0e0", border: "3px solid #000", boxShadow: "2px 2px 0px #000" }}>
@@ -122,9 +125,9 @@ export default async function SharePage({
         {/* STATS */}
         <div className="grid grid-cols-3 gap-4">
           {[
-            { icon: Zap, label: "Łączne XP", value: data.totalXP, color: "#FFE500" },
-            { icon: Flame, label: "Streak", value: `${data.streakDays}d`, color: "#FF6B6B" },
-            { icon: Trophy, label: "Poziom", value: data.level, color: "#B8FF57" },
+            { icon: Zap, label: t.share.totalXP, value: data.totalXP, color: "#FFE500" },
+            { icon: Flame, label: t.share.streak, value: `${data.streakDays}d`, color: "#FF6B6B" },
+            { icon: Trophy, label: t.share.levelLabel, value: data.level, color: "#B8FF57" },
           ].map((stat) => (
             <div key={stat.label} className="nb-card p-4 text-center" style={{ backgroundColor: stat.color }}>
               <stat.icon size={20} strokeWidth={2.5} className="mx-auto mb-1" />
@@ -137,7 +140,7 @@ export default async function SharePage({
         {/* RECENT TASKS */}
         {data.recentTasks.length > 0 && (
           <div className="nb-card p-6" style={{ backgroundColor: "#fff" }}>
-            <h2 className="text-lg font-black mb-4">Ostatnie aktywności</h2>
+            <h2 className="text-lg font-black mb-4">{t.share.recentActivity}</h2>
             <div className="space-y-3">
               {data.recentTasks.map((task) => (
                 <div key={task.id} className="p-4 rounded-xl" style={{ backgroundColor: "#f9f8e8", border: "2px solid #000" }}>
@@ -175,16 +178,16 @@ export default async function SharePage({
 
         {/* CTA */}
         <div className="nb-card p-6 text-center" style={{ backgroundColor: "#000" }}>
-          <p className="font-black text-lg mb-1" style={{ color: "#FFE500" }}>Też masz ADHD chaos?</p>
+          <p className="font-black text-lg mb-1" style={{ color: "#FFE500" }}>{t.share.ctaTitle}</p>
           <p className="text-sm font-medium mb-4" style={{ color: "#aaa" }}>
-            Questly pomaga ogarnąć zadania krok po kroku.
+            {t.share.ctaSubtitle}
           </p>
           <a
             href="/register"
             className="nb-btn nb-btn-primary"
             style={{ display: "inline-flex" }}
           >
-            Zacznij za darmo <CheckCircle2 size={16} />
+            {t.share.ctaButton} <CheckCircle2 size={16} />
           </a>
         </div>
       </main>

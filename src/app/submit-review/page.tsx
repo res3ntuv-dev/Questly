@@ -5,12 +5,16 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Loader2, Send } from "lucide-react";
+import { useLanguage } from "@/lib/language-context";
 
 const STAR_COLORS = ["#FF6B6B", "#FF6B6B", "#FFE500", "#B8FF57", "#B8FF57"];
 
 export default function SubmitReviewPage() {
   const { status } = useSession();
   const router = useRouter();
+  const { t } = useLanguage();
+  const getText = (key: string): string => t(key) as string;
+  const starLabels = (t("submitReview.starLabels") as unknown as string[]) || ["", "Bad", "Meh", "OK", "Good", "Amazing!"];
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -42,7 +46,7 @@ export default function SubmitReviewPage() {
       setDone(true);
     } else {
       const d = await res.json();
-      setError(d.error ?? "Coś poszło nie tak");
+      setError(d.error ?? getText("submitReview.error"));
     }
   }
 
@@ -50,43 +54,43 @@ export default function SubmitReviewPage() {
 
   if (status === "loading" || status === "unauthenticated") {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#FFFEF0" }}>
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 size={40} className="animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: "#FFFEF0" }}>
+    <div className="min-h-screen flex items-center justify-center px-4 bg-background">
       <div className="w-full max-w-lg">
         <Link href="/" className="nb-btn nb-btn-ghost mb-6 inline-flex" style={{ padding: "6px 12px" }}>
-          <ArrowLeft size={16} /> Wróć
+          <ArrowLeft size={16} /> {getText("submitReview.back")}
         </Link>
 
         <div className="nb-card p-8" style={{ backgroundColor: "#fff" }}>
           {done ? (
             <div className="text-center py-6">
               <div className="text-6xl mb-4">🙏</div>
-              <h2 className="text-2xl font-black mb-2">Dziękujemy!</h2>
+              <h2 className="text-2xl font-black mb-2">{getText("submitReview.successTitle")}</h2>
               <p className="font-medium mb-6" style={{ color: "#555" }}>
-                Twoja opinia trafiła do nas. Sprawdzimy ją i opublikujemy na stronie.
-                <br />Wysłaliśmy Ci maila z podziękowaniem.
+                {getText("submitReview.successMessage")}
+                <br />{getText("submitReview.successEmailNote")}
               </p>
               <Link href="/app" className="nb-btn nb-btn-primary">
-                Wróć do Questly →
+                {getText("submitReview.successCta")}
               </Link>
             </div>
           ) : (
             <>
-              <h1 className="text-2xl font-black mb-1">Napisz opinię</h1>
+              <h1 className="text-2xl font-black mb-1">{getText("submitReview.title")}</h1>
               <p className="text-sm font-medium mb-6" style={{ color: "#555" }}>
-                Twoja historia może pomóc komuś z podobnym mózgiem.
+                {getText("submitReview.subtitle")}
               </p>
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 {/* Stars */}
                 <div>
-                  <label className="text-sm font-bold block mb-2">Ocena</label>
+                  <label className="text-sm font-bold block mb-2">{getText("submitReview.starsLabel")}</label>
                   <div className="flex gap-2">
                     {[1, 2, 3, 4, 5].map((s) => (
                       <button
@@ -101,20 +105,20 @@ export default function SubmitReviewPage() {
                       </button>
                     ))}
                     <span className="ml-2 font-black self-center" style={{ color: STAR_COLORS[displayStars - 1] }}>
-                      {["", "Słabo", "Ujdzie", "OK", "Dobrze", "Świetnie!"][displayStars]}
+                      {starLabels[displayStars]}
                     </span>
                   </div>
                 </div>
 
                 {/* Name */}
                 <div>
-                  <label className="text-sm font-bold block mb-1">Imię i wiek <span style={{ color: "#FF6B6B" }}>*</span></label>
+                  <label className="text-sm font-bold block mb-1">{getText("submitReview.nameLabel")} <span style={{ color: "#FF6B6B" }}>*</span></label>
                   <div className="flex gap-2">
                     <input
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="np. Kacper"
+                      placeholder={getText("submitReview.namePlaceholder")}
                       required
                       className="nb-input flex-1"
                     />
@@ -122,7 +126,7 @@ export default function SubmitReviewPage() {
                       type="text"
                       value={age}
                       onChange={(e) => setAge(e.target.value)}
-                      placeholder="wiek (opcja)"
+                      placeholder={getText("submitReview.agePlaceholder")}
                       className="nb-input"
                       style={{ width: "100px" }}
                     />
@@ -131,12 +135,12 @@ export default function SubmitReviewPage() {
 
                 {/* Tag */}
                 <div>
-                  <label className="text-sm font-bold block mb-1">Kim jesteś? (opcjonalnie)</label>
+                  <label className="text-sm font-bold block mb-1">{getText("submitReview.tagLabel")}</label>
                   <input
                     type="text"
                     value={tag}
                     onChange={(e) => setTag(e.target.value)}
-                    placeholder="np. Studentka, ADHD, technikum..."
+                    placeholder={getText("submitReview.tagPlaceholder")}
                     className="nb-input w-full"
                   />
                 </div>
@@ -144,12 +148,12 @@ export default function SubmitReviewPage() {
                 {/* Text */}
                 <div>
                   <label className="text-sm font-bold block mb-1">
-                    Twoja opinia <span style={{ color: "#FF6B6B" }}>*</span>
+                    {getText("submitReview.textLabel")} <span style={{ color: "#FF6B6B" }}>*</span>
                   </label>
                   <textarea
                     value={text}
                     onChange={(e) => setText(e.target.value)}
-                    placeholder="Co zmieniło się od kiedy używasz Questly? Jak pomogło w konkretnej sytuacji?"
+                    placeholder={getText("submitReview.textPlaceholder")}
                     required
                     rows={4}
                     maxLength={500}
@@ -172,11 +176,11 @@ export default function SubmitReviewPage() {
                   style={{ padding: "14px" }}
                 >
                   {loading ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
-                  {loading ? "Wysyłanie…" : "Wyślij opinię"}
+                  {loading ? getText("submitReview.submitting") : getText("submitReview.submit")}
                 </button>
 
                 <p className="text-xs text-center" style={{ color: "#aaa" }}>
-                  Opinie są moderowane — pojawią się po zatwierdzeniu.
+                  {getText("submitReview.modNote")}
                 </p>
               </form>
             </>

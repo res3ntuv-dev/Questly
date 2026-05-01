@@ -58,6 +58,7 @@ export default function StatsPage() {
   const router = useRouter();
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [days, setDays] = useState(30);
 
   useEffect(() => {
     if (status === "unauthenticated") router.push("/login");
@@ -65,11 +66,12 @@ export default function StatsPage() {
 
   useEffect(() => {
     if (status === "authenticated") {
-      fetch("/api/user/analytics")
+      setLoading(true);
+      fetch(`/api/user/analytics?days=${days}`)
         .then((r) => r.json())
         .then((d) => { setData(d); setLoading(false); });
     }
-  }, [status]);
+  }, [status, days]);
 
   if (loading || !data) {
     return (
@@ -106,16 +108,31 @@ export default function StatsPage() {
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>
-      {/* HEADER */}
+      {/* Days switcher sticky */}
       <header style={{ borderBottom: "3px solid #000", backgroundColor: "#FFFEF0" }} className="sticky top-0 z-40">
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
           <Link href="/app" className="nb-btn nb-btn-ghost" style={{ padding: "6px 12px" }}>
             <ArrowLeft size={18} /> Wróć
           </Link>
           <span className="font-black text-lg">Statystyki</span>
-          <Link href="/profile" className="nb-btn nb-btn-ghost" style={{ padding: "6px 12px", fontSize: "0.85rem" }}>
-            Profil
-          </Link>
+          <div className="flex gap-1">
+            {[7, 30, 90].map((d) => (
+              <button
+                key={d}
+                onClick={() => setDays(d)}
+                className="nb-btn"
+                style={{
+                  padding: "5px 10px",
+                  fontSize: "0.8rem",
+                  backgroundColor: days === d ? "#000" : "#fff",
+                  color: days === d ? "#FFE500" : "#000",
+                  fontWeight: days === d ? 900 : 600,
+                }}
+              >
+                {d}d
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 

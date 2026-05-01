@@ -51,6 +51,7 @@ export function LandingNav() {
 
         {/* Desktop nav */}
         <div className="hidden sm:flex items-center gap-3">
+          <Link href="#jak-dziala" className="font-bold text-sm" style={{ color: "#555" }}>{getText("nav.howItWorks")}</Link>
           <Link href="#faq" className="font-bold text-sm" style={{ color: "#555" }}>{getText("nav.faq")}</Link>
           <Link href="#cennik" className="font-bold text-sm" style={{ color: "#555" }}>{getText("nav.pricing")}</Link>
           <LanguageSwitcher variant="nav" />
@@ -106,6 +107,15 @@ export function LandingNav() {
           className="sm:hidden"
         >
           <div className="max-w-6xl mx-auto px-6 py-4 flex flex-col gap-1">
+            <Link
+              href="#jak-dziala"
+              role="menuitem"
+              onClick={close}
+              className="font-bold text-sm py-3 border-b"
+              style={{ color: "#333", borderColor: "#e0e0e0" }}
+            >
+              {getText("nav.howItWorks")}
+            </Link>
             <Link
               href="#faq"
               role="menuitem"

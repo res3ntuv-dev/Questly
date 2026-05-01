@@ -1,10 +1,5 @@
-import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-
-function isAdmin(email: string | null | undefined) {
-  const adminEmail = process.env.ADMIN_EMAIL;
-  return adminEmail && email === adminEmail;
-}
+import { requireAdmin } from "@/lib/admin";
 
 function maskEmail(email: string): string {
   const [localPart, domain] = email.split("@");
@@ -17,15 +12,17 @@ function maskEmail(email: string): string {
 }
 
 export async function GET() {
-  const session = await auth();
-  if (!isAdmin(session?.user?.email)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
 
   const now = new Date();
   const todayStart = new Date(now); todayStart.setHours(0, 0, 0, 0);
   const monthStart = new Date(now); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
   const weekStart = new Date(now); weekStart.setDate(now.getDate() - 7); weekStart.setHours(0, 0, 0, 0);
+
+  const thirtyDaysAgo = new Date(now);
+  thirtyDaysAgo.setDate(now.getDate() - 29);
+  thirtyDaysAgo.setHours(0, 0, 0, 0);
 
   const [
     totalUsers,
@@ -36,6 +33,7 @@ export async function GET() {
     totalTasksDone,
     tasksDoneToday,
     users,
+    recentSignups,
   ] = await Promise.all([
     db.user.count(),
     db.user.count({ where: { createdAt: { gte: todayStart } } }),
@@ -54,9 +52,10 @@ export async function GET() {
     db.task.count({ where: { status: "DONE", deletedAt: null, updatedAt: { gte: todayStart } } }),
     db.user.findMany({
       orderBy: { createdAt: "desc" },
-      take: 50,
+      take: 200,
       include: {
         stats: { select: { totalXP: true, streakDays: true } },
+        subscription: { select: { plan: true } },
         _count: { select: { tasks: { where: { status: "DONE", deletedAt: null } } } },
         tasks: {
           where: { status: "DONE", deletedAt: null },
@@ -66,7 +65,25 @@ export async function GET() {
         },
       },
     }),
+    db.user.findMany({
+      where: { createdAt: { gte: thirtyDaysAgo } },
+      select: { createdAt: true },
+      orderBy: { createdAt: "asc" },
+    }),
   ]);
+
+  // Build 30-day signup chart
+  const signupsByDay: Record<string, number> = {};
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(thirtyDaysAgo);
+    d.setDate(thirtyDaysAgo.getDate() + i);
+    signupsByDay[d.toISOString().split("T")[0]] = 0;
+  }
+  for (const u of recentSignups) {
+    const key = new Date(u.createdAt).toISOString().split("T")[0];
+    if (key in signupsByDay) signupsByDay[key] = (signupsByDay[key] ?? 0) + 1;
+  }
+  const signupsChart = Object.entries(signupsByDay).map(([date, count]) => ({ date, count }));
 
   return Response.json({
     overview: {
@@ -78,6 +95,7 @@ export async function GET() {
       totalTasksDone,
       tasksDoneToday,
     },
+    signupsChart,
     users: users.map((u: typeof users[number]) => ({
       id: u.id,
       name: u.name ?? "—",
@@ -87,6 +105,7 @@ export async function GET() {
       streakDays: u.stats?.streakDays ?? 0,
       tasksCompleted: u._count?.tasks ?? 0,
       lastActive: u.tasks[0]?.updatedAt ?? null,
+      plan: u.subscription?.plan ?? "FREE",
     })),
   });
 }

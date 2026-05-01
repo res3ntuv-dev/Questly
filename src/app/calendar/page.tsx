@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Plus, ArrowRight } from "lucide-react";
 
 type Task = {
   id: string;
@@ -43,6 +43,9 @@ export default function CalendarPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Date | null>(null);
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [quickTitle, setQuickTitle] = useState("");
+  const [addingTask, setAddingTask] = useState(false);
 
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getFullYear());
@@ -79,6 +82,23 @@ export default function CalendarPage() {
   function tasksOnDay(date: Date): Task[] {
     const key = date.toISOString().split("T")[0];
     return tasks.filter((t) => t.dueDate?.startsWith(key));
+  }
+
+  async function quickAddTask() {
+    if (!quickTitle.trim() || !selected) return;
+    setAddingTask(true);
+    const dueDate = selected.toISOString().split("T")[0];
+    const res = await fetch("/api/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: quickTitle.trim(), dueDate, mood: "ok" }),
+    });
+    if (res.ok) {
+      await fetchTasks();
+      setQuickTitle("");
+      setShowQuickAdd(false);
+    }
+    setAddingTask(false);
   }
 
   const selectedTasks = selected ? tasksOnDay(selected) : [];
@@ -188,7 +208,14 @@ export default function CalendarPage() {
             </h3>
             {selectedTasks.length === 0 ? (
               <div className="nb-card p-6 text-center" style={{ backgroundColor: "#fff" }}>
-                <p className="font-medium" style={{ color: "#555" }}>Brak zadań z terminem na ten dzień.</p>
+                <p className="font-medium mb-3" style={{ color: "#555" }}>Brak zadań z terminem na ten dzień.</p>
+                <button
+                  onClick={() => setShowQuickAdd(true)}
+                  className="nb-btn nb-btn-primary"
+                  style={{ padding: "8px 16px" }}
+                >
+                  <Plus size={16} /> Dodaj zadanie
+                </button>
               </div>
             ) : (
               <div className="flex flex-col gap-3">
@@ -220,6 +247,34 @@ export default function CalendarPage() {
                     </span>
                   </a>
                 ))}
+                <button
+                  onClick={() => setShowQuickAdd(true)}
+                  className="nb-btn nb-btn-ghost"
+                  style={{ padding: "8px", fontSize: "0.85rem" }}
+                >
+                  <Plus size={14} /> Dodaj zadanie na ten dzień
+                </button>
+              </div>
+            )}
+
+            {/* Quick-add form */}
+            {showQuickAdd && (
+              <div className="mt-3 nb-card p-4" style={{ backgroundColor: "#f9f8e8" }}>
+                <p className="font-black text-sm mb-2">Nowe zadanie na {selected?.toLocaleDateString("pl-PL", { day: "numeric", month: "long" })}</p>
+                <div className="flex gap-2">
+                  <input
+                    className="nb-input flex-1"
+                    value={quickTitle}
+                    onChange={(e) => setQuickTitle(e.target.value)}
+                    placeholder="Tytuł zadania…"
+                    onKeyDown={(e) => { if (e.key === "Enter") quickAddTask(); if (e.key === "Escape") setShowQuickAdd(false); }}
+                    autoFocus
+                  />
+                  <button onClick={quickAddTask} disabled={addingTask || !quickTitle.trim()} className="nb-btn nb-btn-primary" style={{ padding: "8px 12px" }}>
+                    {addingTask ? <Loader2 size={14} className="animate-spin" /> : <ArrowRight size={14} />}
+                  </button>
+                  <button onClick={() => setShowQuickAdd(false)} className="nb-btn nb-btn-ghost" style={{ padding: "8px 10px" }}>✕</button>
+                </div>
               </div>
             )}
           </div>

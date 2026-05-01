@@ -33,13 +33,31 @@ export default function WeeklyReportPage() {
     if (status === "unauthenticated") router.push("/login");
   }, [status, router]);
 
-  async function fetchReport() {
+  const CACHE_KEY = "questly_weekly_report";
+  const CACHE_TTL = 60 * 60 * 1000; // 1 hour
+
+  async function fetchReport(force = false) {
+    if (!force) {
+      try {
+        const cached = localStorage.getItem(CACHE_KEY);
+        if (cached) {
+          const { ts, payload } = JSON.parse(cached);
+          if (Date.now() - ts < CACHE_TTL) {
+            setData(payload);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch { /* ignore */ }
+    }
     setLoading(true);
     setError(false);
     try {
       const res = await fetch("/api/user/weekly-report");
       if (!res.ok) throw new Error();
-      setData(await res.json());
+      const payload = await res.json();
+      setData(payload);
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), payload })); } catch { /* ignore */ }
     } catch {
       setError(true);
     } finally {
@@ -57,7 +75,7 @@ export default function WeeklyReportPage() {
             <ArrowLeft size={18} /> Wróć
           </Link>
           <span className="font-black text-lg">Raport tygodniowy</span>
-          <button onClick={fetchReport} className="nb-btn nb-btn-ghost" style={{ padding: "6px 10px" }} title="Odśwież">
+          <button onClick={() => fetchReport(true)} className="nb-btn nb-btn-ghost" style={{ padding: "6px 10px" }} title="Odśwież">
             <RefreshCw size={16} />
           </button>
         </div>
@@ -74,7 +92,7 @@ export default function WeeklyReportPage() {
         {error && !loading && (
           <div className="nb-card p-8 text-center" style={{ backgroundColor: "#FF6B6B" }}>
             <p className="font-black text-lg mb-2">Błąd generowania raportu</p>
-            <button onClick={fetchReport} className="nb-btn nb-btn-dark">Spróbuj ponownie</button>
+            <button onClick={() => fetchReport(true)} className="nb-btn nb-btn-dark">Spróbuj ponownie</button>
           </div>
         )}
 

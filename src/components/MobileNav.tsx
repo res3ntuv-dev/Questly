@@ -4,18 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { CheckSquare, User, Clock, Trophy } from "lucide-react";
+import { useLanguage } from "@/lib/language-context";
 
-const NAV_ITEMS = [
-  { label: "Zadania", href: "/app", icon: <CheckSquare size={22} aria-hidden="true" /> },
-  { label: "Profil", href: "/profile", icon: <User size={22} aria-hidden="true" /> },
-  { label: "Historia", href: "/history", icon: <Clock size={22} aria-hidden="true" /> },
-  { label: "Ranking", href: "/leaderboard", icon: <Trophy size={22} aria-hidden="true" /> },
+const NAV_LINKS = [
+  { labelKey: "nav.tasks", href: "/app", icon: <CheckSquare size={22} aria-hidden="true" /> },
+  { labelKey: "nav.profile", href: "/profile", icon: <User size={22} aria-hidden="true" /> },
+  { labelKey: "nav.history", href: "/history", icon: <Clock size={22} aria-hidden="true" /> },
+  { labelKey: "nav.leaderboard", href: "/leaderboard", icon: <Trophy size={22} aria-hidden="true" /> },
 ];
 
 const APP_PATHS = ["/app", "/profile", "/history", "/leaderboard", "/stats", "/habits", "/calendar", "/weekly-report", "/onboarding"];
 
 export function MobileNav() {
   const pathname = usePathname();
+  const { t } = useLanguage();
   const [visible, setVisible] = useState(true);
   const lastScrollY = useRef(0);
 
@@ -54,8 +56,9 @@ export function MobileNav() {
       }}
     >
       <div className="flex items-stretch">
-        {NAV_ITEMS.map(({ label, href, icon }) => {
+        {NAV_LINKS.map(({ labelKey, href, icon }) => {
           const active = pathname === href || (href !== "/" && pathname.startsWith(href));
+          const label = t(labelKey) as string;
           return (
             <Link
               key={href}

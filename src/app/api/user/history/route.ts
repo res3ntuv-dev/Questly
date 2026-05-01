@@ -18,7 +18,17 @@ export async function GET(req: NextRequest) {
   const search = searchParams.get("search")?.trim() ?? "";
   const dateFrom = searchParams.get("dateFrom");
   const dateTo = searchParams.get("dateTo");
-  const limit = 20;
+  const sortParam = searchParams.get("sort") ?? "date_desc";
+  const rawLimit = parseInt(searchParams.get("limit") ?? "20");
+  const limit = rawLimit > 20 ? Math.min(rawLimit, 5000) : 20;
+
+  const SORT_MAP: Record<string, object> = {
+    date_desc: { updatedAt: "desc" },
+    date_asc:  { updatedAt: "asc" },
+    xp_desc:   { xpValue: "desc" },
+    xp_asc:    { xpValue: "asc" },
+  };
+  const orderBy = SORT_MAP[sortParam] ?? { updatedAt: "desc" };
 
   const where = {
     userId,
@@ -37,7 +47,7 @@ export async function GET(req: NextRequest) {
   const [tasks, total] = await Promise.all([
     db.task.findMany({
       where,
-      orderBy: { updatedAt: "desc" },
+      orderBy,
       skip: (page - 1) * limit,
       take: limit,
       select: {

@@ -31,6 +31,7 @@ export default function HistoryPage() {
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [sort, setSort] = useState("date_desc");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -45,17 +46,52 @@ export default function HistoryPage() {
     if (search.trim()) params.set("search", search.trim());
     if (dateFrom) params.set("dateFrom", dateFrom);
     if (dateTo) params.set("dateTo", dateTo);
+    if (sort) params.set("sort", sort);
     const res = await fetch(`/api/user/history?${params}`);
     const data = await res.json();
     setTasks(data.tasks ?? []);
     setTotal(data.total ?? 0);
     setPages(data.pages ?? 1);
     setLoading(false);
-  }, [status, page, priority, search, dateFrom, dateTo]);
+  }, [status, page, priority, search, dateFrom, dateTo, sort]);
 
   useEffect(() => { fetchHistory(); }, [fetchHistory]);
 
   const totalXP = tasks.reduce((s, t) => s + t.xpValue, 0);
+
+  const [exportingAll, setExportingAll] = useState(false);
+
+  async function exportAllCSV() {
+    setExportingAll(true);
+    const params = new URLSearchParams({ page: "1", limit: "9999" });
+    if (priority) params.set("priority", priority);
+    if (search.trim()) params.set("search", search.trim());
+    if (dateFrom) params.set("dateFrom", dateFrom);
+    if (dateTo) params.set("dateTo", dateTo);
+    if (sort) params.set("sort", sort);
+    const res = await fetch(`/api/user/history?${params}`);
+    const data = await res.json();
+    const allTasks: HistoryTask[] = data.tasks ?? [];
+    const header = ["Tytuł", "Priorytet", "XP", "Kroki", "Ukończono"].join(",");
+    const rows = allTasks.map((t) =>
+      [
+        `"${t.title.replace(/"/g, '""')}"`,
+        PRIORITY_LABELS[t.priority] ?? t.priority,
+        t.xpValue,
+        t._count.subtasks,
+        new Date(t.updatedAt).toLocaleDateString("pl-PL"),
+      ].join(",")
+    );
+    const csv = [header, ...rows].join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `questly-historia-pelna-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setExportingAll(false);
+  }
 
   function exportCSV() {
     const header = ["Tytuł", "Priorytet", "XP", "Kroki", "Ukończono"].join(",");
@@ -96,9 +132,20 @@ export default function HistoryPage() {
               onClick={exportCSV}
               className="nb-btn nb-btn-ghost"
               style={{ padding: "6px 10px", fontSize: "0.8rem" }}
-              title="Eksportuj do CSV"
+              title="Eksportuj bieżącą stronę do CSV"
             >
-              <Download size={15} /> CSV
+              <Download size={15} /> CSV (strona)
+            </button>
+          )}
+          {total > 0 && (
+            <button
+              onClick={exportAllCSV}
+              disabled={exportingAll}
+              className="nb-btn nb-btn-ghost"
+              style={{ padding: "6px 10px", fontSize: "0.8rem", color: "#B8FF57", border: "2px solid #000" }}
+              title="Eksportuj całą historię do CSV"
+            >
+              {exportingAll ? <Loader2 size={14} className="animate-spin" /> : <Download size={15} />} CSV (wszystko)
             </button>
           )}
         </div>
@@ -121,7 +168,7 @@ export default function HistoryPage() {
               onClick={() => { setSearch(""); setPage(1); }}
               className="absolute right-3 top-1/2 -translate-y-1/2"
               style={{ background: "none", border: "none", cursor: "pointer", color: "#aaa" }}
-              aria-label="Wyśczyś wyszukiwanie"
+              aria-label="Wyczyść wyszukiwanie"
             >
               <X size={14} />
             </button>
@@ -156,6 +203,32 @@ export default function HistoryPage() {
               <X size={14} /> Reset
             </button>
           )}
+        </div>
+
+        {/* Sort */}
+        <div className="flex gap-2 flex-wrap items-center">
+          <span className="text-xs font-black" style={{ color: "#888" }}>SORTUJ:</span>
+          {[
+            ["date_desc", "Najnowsze"],
+            ["date_asc", "Najstarsze"],
+            ["xp_desc", "XP ↓"],
+            ["xp_asc", "XP ↑"],
+          ].map(([val, label]) => (
+            <button
+              key={val}
+              onClick={() => { setSort(val); setPage(1); }}
+              className="nb-btn"
+              style={{
+                padding: "5px 12px",
+                fontSize: "0.8rem",
+                backgroundColor: sort === val ? "#000" : "#fff",
+                color: sort === val ? "#FFE500" : "#000",
+                fontWeight: sort === val ? 900 : 600,
+              }}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         {/* Priority filters */}

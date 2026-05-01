@@ -6,16 +6,19 @@ import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Eye, EyeOff, ArrowRight, Loader2, CheckCircle2 } from "lucide-react";
 import { useLanguage } from "@/lib/language-context";
+import { QuestlyLogo } from "@/components/QuestlyLogo";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const getText = (key: string): string => t(key) as string;
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -24,7 +27,12 @@ export default function RegisterPage() {
     setError("");
 
     if (password.length < 8) {
-      setError(lang === "pl" ? "Hasło musi mieć co najmniej 8 znaków." : "Password must be at least 8 characters.");
+      setError(getText("register.errorPasswordShort"));
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError(getText("register.errorPasswordMismatch"));
       return;
     }
 
@@ -48,20 +56,14 @@ export default function RegisterPage() {
 
   const passwordStrength = password.length === 0 ? 0 : password.length < 8 ? 1 : password.length < 12 ? 2 : 3;
   const strengthColors = ["#f0f0f0", "#FF6B6B", "#FFE500", "#B8FF57"];
-  const strengthLabels = lang === "pl" ? ["", "Za krótkie", "Średnie", "Silne"] : ["", "Too short", "Medium", "Strong"];
+  const strengthLabels = [getText("register.strengthEmpty"), getText("register.strengthShort"), getText("register.strengthMedium"), getText("register.strengthStrong")];
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12" style={{ backgroundColor: "#FFFEF0" }}>
+    <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-background">
       <div className="w-full max-w-md">
         {/* Logo */}
-        <div className="flex items-center justify-center gap-2 mb-8">
-          <div
-            className="w-10 h-10 rounded-lg flex items-center justify-center font-black text-xl"
-            style={{ backgroundColor: "#FFE500", border: "3px solid #000", boxShadow: "3px 3px 0px #000" }}
-          >
-            Q
-          </div>
-          <span className="font-black text-2xl">Questly</span>
+        <div className="flex items-center justify-center mb-8">
+          <QuestlyLogo size="lg" />
         </div>
 
         {/* Card */}
@@ -103,6 +105,7 @@ export default function RegisterPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={getText("register.namePlaceholder")}
+                required
                 className="nb-input"
               />
             </div>
@@ -162,6 +165,29 @@ export default function RegisterPage() {
               )}
             </div>
 
+            <div>
+              <label className="block font-bold mb-2 text-sm">{getText("register.confirmPassword")}</label>
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder={getText("register.confirmPasswordPlaceholder")}
+                  required
+                  className="nb-input"
+                  style={{ paddingRight: "48px" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2"
+                  style={{ color: "#555" }}
+                >
+                  {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
+              </div>
+            </div>
+
             <button
               type="submit"
               disabled={loading}
@@ -176,12 +202,19 @@ export default function RegisterPage() {
             </button>
           </form>
 
+          <p className="text-xs font-medium mt-3 text-center" style={{ color: "#888" }}>
+            {getText("register.tosPrefix")}{" "}
+            <Link href="/terms" className="underline font-bold" style={{ color: "#555" }}>{getText("register.tosLink")}</Link>
+            {" "}{getText("register.tosAnd")}{" "}
+            <Link href="/privacy" className="underline font-bold" style={{ color: "#555" }}>{getText("register.privacyLink")}</Link>.
+          </p>
+
           {/* Perks */}
           <div className="mt-6 pt-6" style={{ borderTop: "2px solid #eee" }}>
             {[
-              lang === "pl" ? "Bez karty kredytowej" : "No credit card required",
-              "Free forever plan",
-              lang === "pl" ? "Anuluj kiedy chcesz" : "Cancel anytime"
+              getText("register.perkNoCreditCard"),
+              getText("register.perkFreeForever"),
+              getText("register.perkCancelAnytime"),
             ].map((perk) => (
               <div key={perk} className="flex items-center gap-2 mb-2">
                 <CheckCircle2 size={16} strokeWidth={2.5} style={{ color: "#B8FF57", flexShrink: 0 }} />

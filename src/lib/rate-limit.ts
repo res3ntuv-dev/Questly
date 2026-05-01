@@ -37,6 +37,20 @@ async function getRedis() {
   return redis;
 }
 
+// Lua script: atomically increment and set TTL only on first call.
+// Prevents the race condition where INCR succeeds but EXPIRE never runs.
+const RATE_LIMIT_SCRIPT = `
+local key = KEYS[1]
+local limit = tonumber(ARGV[1])
+local window = tonumber(ARGV[2])
+local count = redis.call('INCR', key)
+if count == 1 then
+  redis.call('EXPIRE', key, window)
+end
+local ttl = redis.call('TTL', key)
+return {count, ttl}
+`;
+
 export async function rateLimit(
   key: string,
   limit: number,
@@ -49,14 +63,11 @@ export async function rateLimit(
     const windowSec = Math.ceil(windowMs / 1000);
     const redisKey = `rl:${key}`;
 
-    const count = await redis.incr(redisKey);
-    if (count === 1) {
-      await redis.expire(redisKey, windowSec);
-    }
+    const result = await redis.eval(RATE_LIMIT_SCRIPT, 1, redisKey, limit, windowSec) as [number, number];
+    const [count, ttl] = result;
 
     if (count > limit) {
-      const ttl = await redis.ttl(redisKey);
-      return { ok: false, retryAfterMs: ttl * 1000 };
+      return { ok: false, retryAfterMs: Math.max(ttl, 0) * 1000 };
     }
 
     return { ok: true, retryAfterMs: 0 };

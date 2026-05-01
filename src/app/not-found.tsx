@@ -1,26 +1,34 @@
+"use client";
+
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { useLanguage } from "@/lib/language-context";
 
 export default function NotFound() {
+  const { t } = useLanguage();
+  const getText = (key: string): string => t(key) as string;
+
   return (
-    <div className="min-h-screen flex items-center justify-center px-6" style={{ backgroundColor: "#FFFEF0" }}>
-      <div className="text-center max-w-md">
-        <div
-          className="w-24 h-24 rounded-2xl flex items-center justify-center text-5xl font-black mx-auto mb-6"
-          style={{ backgroundColor: "#FFE500", border: "4px solid #000", boxShadow: "6px 6px 0px #000" }}
-        >
-          404
-        </div>
-        <h1 className="text-4xl font-black mb-3">Strona nie istnieje</h1>
-        <p className="font-medium mb-8" style={{ color: "#555" }}>
-          Hej, może ten krok się zgubił? Wróćmy na właściwy tor.
+    <div className="min-h-screen flex items-center justify-center px-4 bg-background">
+      <div className="nb-card p-10 text-center max-w-md" style={{ backgroundColor: "#fff" }}>
+        <div className="text-6xl mb-4">🗺️</div>
+        <h1 className="text-3xl font-black mb-2">{getText("notFound.title")}</h1>
+        <p className="font-medium mb-6" style={{ color: "#555" }}>
+          {getText("notFound.subtitle")}
         </p>
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Link href="/" className="nb-btn nb-btn-primary justify-center" style={{ padding: "12px 28px" }}>
-            <ArrowLeft size={18} /> Strona główna
+        <div className="flex gap-3 justify-center flex-wrap">
+          <Link
+            href="/"
+            className="nb-btn nb-btn-primary"
+            style={{ padding: "12px 24px" }}
+          >
+            {getText("notFound.home")}
           </Link>
-          <Link href="/app" className="nb-btn nb-btn-ghost justify-center" style={{ padding: "12px 28px" }}>
-            Otwórz aplikację
+          <Link
+            href="/app"
+            className="nb-btn nb-btn-dark"
+            style={{ padding: "12px 24px" }}
+          >
+            {getText("notFound.openApp")}
           </Link>
         </div>
       </div>

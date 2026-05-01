@@ -1,3 +1,5 @@
+import * as Sentry from "@sentry/nextjs";
+
 type LogLevel = "error" | "warn" | "info" | "debug";
 
 interface LogEntry {
@@ -37,11 +39,12 @@ class Logger {
     if (this.isDevelopment) {
       console.error(this.formatMessage(entry));
     } else {
-      // In production, send to logging service (Sentry, etc.)
-      if (typeof window === "undefined") {
-        // Server-side: could integrate with external logging service
-        console.error(JSON.stringify(entry));
-      }
+      console.error(JSON.stringify(entry));
+      Sentry.captureMessage(message, {
+        level: "error",
+        extra: context,
+        user: userId ? { id: userId } : undefined,
+      });
     }
   }
 

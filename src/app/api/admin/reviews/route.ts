@@ -1,15 +1,11 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/admin";
 import { adminReviewPatchSchema, adminReviewDeleteSchema, validateRequest } from "@/lib/validations";
 
-function isAdmin(email: string | null | undefined) {
-  return email === process.env.ADMIN_EMAIL;
-}
-
 export async function GET() {
-  const session = await auth();
-  if (!isAdmin(session?.user?.email)) return Response.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
 
   const reviews = await db.review.findMany({
     orderBy: { createdAt: "desc" },
@@ -19,8 +15,8 @@ export async function GET() {
 }
 
 export async function PATCH(req: NextRequest) {
-  const session = await auth();
-  if (!isAdmin(session?.user?.email)) return Response.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
 
   const validation = await validateRequest(req, adminReviewPatchSchema);
   if (validation.error) {
@@ -34,8 +30,8 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const session = await auth();
-  if (!isAdmin(session?.user?.email)) return Response.json({ error: "Forbidden" }, { status: 403 });
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
 
   const validation = await validateRequest(req, adminReviewDeleteSchema);
   if (validation.error) {

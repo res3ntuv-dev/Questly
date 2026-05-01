@@ -179,11 +179,7 @@ export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
 
   const substepStep = useCallback(async (stepId: string) => {
     try {
-      await fetch(`/api/substep`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stepId }),
-      });
+      await api.tasks.substep(stepId);
       await fetchTasks();
     } catch (error) {
       console.error("Failed to substep:", error);

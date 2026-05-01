@@ -45,7 +45,12 @@ export default function HabitsPage() {
   const [newEmoji, setNewEmoji] = useState("✅");
   const [newColor, setNewColor] = useState("#FFE500");
   const [adding, setAdding] = useState(false);
-  const [togging, setTogging] = useState<string | null>(null);
+  const [toggling, setToggling] = useState<string | null>(null);
+  const [editingHabit, setEditingHabit] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmoji, setEditEmoji] = useState("");
+  const [editColor, setEditColor] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   useEffect(() => {
@@ -63,10 +68,23 @@ export default function HabitsPage() {
   }, [status, fetchHabits]);
 
   async function toggleLog(habitId: string) {
-    setTogging(habitId);
+    setToggling(habitId);
     await fetch(`/api/habits/${habitId}/log`, { method: "POST" });
     await fetchHabits();
-    setTogging(null);
+    setToggling(null);
+  }
+
+  async function saveEditHabit(habitId: string) {
+    if (!editName.trim()) return;
+    setSavingEdit(true);
+    await fetch(`/api/habits/${habitId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: editName.trim(), emoji: editEmoji, color: editColor }),
+    });
+    await fetchHabits();
+    setEditingHabit(null);
+    setSavingEdit(false);
   }
 
   async function addHabit(e: React.FormEvent) {
@@ -235,7 +253,7 @@ export default function HabitsPage() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => toggleLog(habit.id)}
-                      disabled={togging === habit.id}
+                      disabled={toggling === habit.id}
                       className="nb-btn font-black"
                       style={{
                         padding: "10px 18px",
@@ -245,7 +263,7 @@ export default function HabitsPage() {
                         fontSize: "1rem",
                       }}
                     >
-                      {togging === habit.id ? <Loader2 size={16} className="animate-spin" /> : loggedToday ? "✓ Zrobione" : "Zrób dziś"}
+                      {toggling === habit.id ? <Loader2 size={16} className="animate-spin" /> : loggedToday ? "✓ Zrobione" : "Zrób dziś"}
                     </button>
                     {confirmDelete === habit.id ? (
                       <div className="flex items-center gap-1">
@@ -265,17 +283,57 @@ export default function HabitsPage() {
                         </button>
                       </div>
                     ) : (
-                      <button
-                        onClick={() => setConfirmDelete(habit.id)}
-                        className="nb-btn nb-btn-ghost"
-                        style={{ padding: "8px", color: "#ccc" }}
-                        title="Usuń nawyk"
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                      <div className="flex gap-1">
+                        <button
+                          onClick={() => { setEditingHabit(habit.id); setEditName(habit.name); setEditEmoji(habit.emoji); setEditColor(habit.color); }}
+                          className="nb-btn nb-btn-ghost"
+                          style={{ padding: "8px", color: "#aaa" }}
+                          title="Edytuj nawyk"
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          onClick={() => setConfirmDelete(habit.id)}
+                          className="nb-btn nb-btn-ghost"
+                          style={{ padding: "8px", color: "#ccc" }}
+                          title="Usuń nawyk"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
+
+                {/* Inline edit panel */}
+                {editingHabit === habit.id && (
+                  <div className="mt-3 p-3 rounded-lg flex gap-2 flex-wrap items-center" style={{ backgroundColor: "#f9f8e8", border: "2px solid #000" }}>
+                    <input
+                      className="nb-input flex-1"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      placeholder="Nazwa nawyku"
+                      style={{ minWidth: "120px" }}
+                    />
+                    <input
+                      className="nb-input"
+                      value={editEmoji}
+                      onChange={(e) => setEditEmoji(e.target.value)}
+                      placeholder="Emoji"
+                      style={{ width: "64px", textAlign: "center", fontSize: "1.2rem" }}
+                    />
+                    <input
+                      type="color"
+                      value={editColor}
+                      onChange={(e) => setEditColor(e.target.value)}
+                      style={{ width: "40px", height: "36px", border: "2px solid #000", borderRadius: "6px", cursor: "pointer", padding: "2px" }}
+                    />
+                    <button onClick={() => saveEditHabit(habit.id)} disabled={savingEdit} className="nb-btn nb-btn-primary" style={{ padding: "8px 12px" }}>
+                      {savingEdit ? <Loader2 size={14} className="animate-spin" /> : "Zapisz"}
+                    </button>
+                    <button onClick={() => setEditingHabit(null)} className="nb-btn nb-btn-ghost" style={{ padding: "8px 10px" }}>Anuluj</button>
+                  </div>
+                )}
 
                 {/* Heatmap — 7 or 30 day view */}
                 {viewDays === 7 ? (

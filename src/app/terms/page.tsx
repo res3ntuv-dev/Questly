@@ -1,90 +1,82 @@
-import Link from "next/link";
-import { QuestlyLogo } from "@/components/QuestlyLogo";
+"use client";
 
-export const metadata = {
-  title: "Regulamin | Questly",
-  description: "Warunki korzystania z aplikacji Questly.",
-};
+import Link from "next/link";
+import { useLanguage } from "@/lib/language-context";
 
 export default function TermsPage() {
+  const { t } = useLanguage();
+  const getText = (key: string): string => t(key) as string;
+  const section2Items = t("terms.section2Items") as unknown as string[];
+  const section3Items = t("terms.section3Items") as unknown as string[];
+
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>
-      <header style={{ borderBottom: "3px solid #000", backgroundColor: "#fff" }} className="sticky top-0 z-10 py-4">
-        <div className="max-w-3xl mx-auto px-6 flex items-center gap-4">
-          <Link href="/" style={{ textDecoration: "none", color: "inherit" }}>
-            <QuestlyLogo size="sm" />
-          </Link>
-          <span className="font-black text-lg">Regulamin</span>
-        </div>
-      </header>
+    <div className="min-h-screen bg-background">
+      <div className="max-w-2xl mx-auto px-6 py-12">
+        <h1 className="text-3xl font-black mb-2">{getText("terms.title")}</h1>
+        <p className="font-medium mb-8" style={{ color: "#555" }}>
+          {getText("terms.lastUpdated")}
+        </p>
 
-      <main className="max-w-3xl mx-auto px-6 py-12 space-y-8">
-        <div className="nb-card p-8" style={{ backgroundColor: "#fff" }}>
-          <p className="text-sm font-medium mb-8" style={{ color: "#888" }}>Ostatnia aktualizacja: maj 2026</p>
-
-          <section className="space-y-4 mb-8">
-            <h2 className="text-xl font-black">1. Kto świadczy usługę</h2>
-            <p className="font-medium" style={{ color: "#444" }}>
-              Questly to aplikacja webowa do zarządzania zadaniami, dostępna pod adresem questly.app, prowadzona jako projekt indie.
+        <div className="space-y-8">
+          <section>
+            <h2 className="text-xl font-black mb-3">{getText("terms.section1Title")}</h2>
+            <p className="font-medium text-sm" style={{ color: "#555" }}>
+              {getText("terms.section1Text")}
             </p>
           </section>
 
-          <section className="space-y-4 mb-8">
-            <h2 className="text-xl font-black">2. Warunki korzystania</h2>
-            <ul className="space-y-2 font-medium" style={{ color: "#444" }}>
-              <li>• Musisz mieć ukończone 13 lat, aby korzystać z Questly</li>
-              <li>• Jeden użytkownik = jedno konto</li>
-              <li>• Nie wolno używać aplikacji do przesyłania treści nielegalnych, szkodliwych lub spamu</li>
-              <li>• Nie wolno próbować złamać zabezpieczeń ani przeciążać serwerów</li>
+          <section>
+            <h2 className="text-xl font-black mb-3">{getText("terms.section2Title")}</h2>
+            <ul className="space-y-2">
+              {Array.isArray(section2Items) && section2Items.map((item: string, i: number) => (
+                <li key={i} className="font-medium text-sm" style={{ color: "#555" }}>• {item}</li>
+              ))}
             </ul>
           </section>
 
-          <section className="space-y-4 mb-8">
-            <h2 className="text-xl font-black">3. Plan Free i płatny</h2>
-            <ul className="space-y-2 font-medium" style={{ color: "#444" }}>
-              <li>• Plan Free jest dostępny bezterminowo z limitami (5 zadań, 3× AI dziennie)</li>
-              <li>• Płatny Membership jest realizowany przez Ko-fi i podlega ich regulaminowi</li>
-              <li>• Możemy zmienić limity planów z 30-dniowym wyprzedzeniem</li>
+          <section>
+            <h2 className="text-xl font-black mb-3">{getText("terms.section3Title")}</h2>
+            <ul className="space-y-2">
+              {Array.isArray(section3Items) && section3Items.map((item: string, i: number) => (
+                <li key={i} className="font-medium text-sm" style={{ color: "#555" }}>• {item}</li>
+              ))}
             </ul>
           </section>
 
-          <section className="space-y-4 mb-8">
-            <h2 className="text-xl font-black">4. Dostępność usługi</h2>
-            <p className="font-medium" style={{ color: "#444" }}>
-              Staramy się zapewnić ciągłość działania, ale nie gwarantujemy 100% uptime. Możemy czasowo wyłączyć usługę w celu konserwacji.
-              Projekt indie — brak SLA.
+          <section>
+            <h2 className="text-xl font-black mb-3">{getText("terms.section4Title")}</h2>
+            <p className="font-medium text-sm" style={{ color: "#555" }}>
+              {getText("terms.section4Text")}
             </p>
           </section>
 
-          <section className="space-y-4 mb-8">
-            <h2 className="text-xl font-black">5. Własność treści</h2>
-            <p className="font-medium" style={{ color: "#444" }}>
-              Twoje zadania i dane należą do Ciebie. Questly nie rości sobie żadnych praw do Twoich treści.
-              Możesz je wyeksportować lub usunąć w dowolnym momencie.
+          <section>
+            <h2 className="text-xl font-black mb-3">{getText("terms.section5Title")}</h2>
+            <p className="font-medium text-sm" style={{ color: "#555" }}>
+              {getText("terms.section5Text")}
             </p>
           </section>
 
-          <section className="space-y-4 mb-8">
-            <h2 className="text-xl font-black">6. Ograniczenie odpowiedzialności</h2>
-            <p className="font-medium" style={{ color: "#444" }}>
-              Questly jest dostarczany &quot;tak jak jest&quot;. Nie ponosimy odpowiedzialności za utratę danych
-              spowodowaną błędem technicznym, jednak robimy regularne kopie zapasowe.
+          <section>
+            <h2 className="text-xl font-black mb-3">{getText("terms.section6Title")}</h2>
+            <p className="font-medium text-sm" style={{ color: "#555" }}>
+              {getText("terms.section6Text")}
             </p>
           </section>
 
-          <section className="space-y-4">
-            <h2 className="text-xl font-black">7. Zmiany regulaminu</h2>
-            <p className="font-medium" style={{ color: "#444" }}>
-              O istotnych zmianach poinformujemy emailem lub przez komunikat w aplikacji z 14-dniowym wyprzedzeniem.
+          <section>
+            <h2 className="text-xl font-black mb-3">{getText("terms.section7Title")}</h2>
+            <p className="font-medium text-sm" style={{ color: "#555" }}>
+              {getText("terms.section7Text")}
             </p>
           </section>
         </div>
 
-        <div className="flex gap-4 justify-center">
-          <Link href="/" className="nb-btn nb-btn-ghost" style={{ padding: "10px 20px" }}>← Strona główna</Link>
-          <Link href="/privacy" className="nb-btn nb-btn-ghost" style={{ padding: "10px 20px" }}>Polityka prywatności →</Link>
+        <div className="flex justify-between mt-12">
+          <Link href="/" className="nb-btn nb-btn-ghost" style={{ padding: "8px 16px" }}>{getText("terms.backHome")}</Link>
+          <Link href="/privacy" className="nb-btn nb-btn-ghost" style={{ padding: "8px 16px" }}>{getText("terms.toPrivacy")}</Link>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

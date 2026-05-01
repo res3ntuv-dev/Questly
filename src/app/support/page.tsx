@@ -36,7 +36,7 @@ const oneTimeBenefits = [
 
 export default function SupportPage() {
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "#FFFCF0" }}>
+    <div className="min-h-screen bg-background">
       {/* Hero */}
       <section className="py-16 px-6 text-center">
         <div className="max-w-2xl mx-auto">

@@ -26,7 +26,15 @@ export async function DELETE(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { taskId } = await req.json();
+  const body = await req.json();
+  const { taskId, all } = body;
+
+  if (all) {
+    await db.task.deleteMany({
+      where: { userId: session.user.id, deletedAt: { not: null } },
+    });
+    return Response.json({ ok: true });
+  }
 
   if (taskId) {
     await db.task.deleteMany({

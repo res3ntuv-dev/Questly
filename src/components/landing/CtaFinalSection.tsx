@@ -2,20 +2,13 @@
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { useState, useEffect } from "react";
 import { useLanguage } from "@/lib/language-context";
+import { useLandingStats } from "@/hooks/useLandingStats";
 
 export function CtaFinalSection() {
   const { t, lang } = useLanguage();
   const getText = (key: string) => t(key) as string;
-  const [userCount, setUserCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    fetch("/api/stats/users")
-      .then((r) => r.ok ? r.json() : null)
-      .then((d) => { if (d?.count) setUserCount(d.count); })
-      .catch(() => {});
-  }, []);
+  const { count: userCount } = useLandingStats();
 
   return (
     <section style={{ borderTop: "3px solid #000", backgroundColor: "#000" }} className="py-24">

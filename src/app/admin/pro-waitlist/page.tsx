@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Loader2, Users, Mail, ArrowLeft, TrendingUp, MessageSquare, Shield, Crown, Trash2, Download } from "lucide-react";
+import { Loader2, Users, Mail, ArrowLeft, Crown, Trash2, Download } from "lucide-react";
 
 type WaitlistEntry = {
   id: string;
@@ -95,7 +95,7 @@ export default function AdminProWaitlistPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#FFFEF0" }}>
+      <div className="flex items-center justify-center py-32">
         <Loader2 size={40} className="animate-spin" />
       </div>
     );
@@ -103,7 +103,7 @@ export default function AdminProWaitlistPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#FFFEF0" }}>
+      <div className="flex items-center justify-center py-32">
         <div className="nb-card p-8 text-center">
           <div className="text-4xl mb-3">🚫</div>
           <h1 className="text-2xl font-black mb-2">Brak dostępu</h1>
@@ -113,53 +113,8 @@ export default function AdminProWaitlistPage() {
     );
   }
 
-  const navItems = [
-    { label: "Statystyki", href: "/admin", icon: TrendingUp, active: false },
-    { label: "Opinie", href: "/admin/reviews", icon: MessageSquare, active: false },
-    { label: "Pro Waitlist", href: "/admin/pro-waitlist", icon: Crown, active: true, badge: data?.total },
-  ];
-
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>
-      {/* Header */}
-      <header style={{ borderBottom: "3px solid #000", backgroundColor: "#000" }} className="py-4">
-        <div className="max-w-6xl mx-auto px-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center font-black" style={{ backgroundColor: "#FFE500", border: "2px solid #FFE500" }}>Q</div>
-            <span className="font-black text-lg" style={{ color: "#fff" }}>Admin Panel</span>
-            <span className="ml-2 px-2 py-0.5 rounded text-xs font-black" style={{ backgroundColor: "#FF6B6B", color: "#fff" }}>
-              <Shield size={10} className="inline mr-1" />ADMIN
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            {navItems.map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-sm transition-all"
-                style={{
-                  backgroundColor: item.active ? "#FFE500" : "transparent",
-                  color: item.active ? "#000" : "#fff",
-                  border: item.active ? "2px solid #FFE500" : "2px solid transparent",
-                }}
-              >
-                <item.icon size={14} />
-                {item.label}
-                {item.badge !== undefined && item.badge > 0 && (
-                  <span className="ml-1 px-1.5 py-0.5 rounded-full text-xs font-black" style={{ backgroundColor: "#FF6B6B", color: "#fff" }}>
-                    {item.badge}
-                  </span>
-                )}
-              </a>
-            ))}
-            <div style={{ width: "1px", height: "20px", backgroundColor: "#444", margin: "0 8px" }} />
-            <a href="/app" className="nb-btn" style={{ backgroundColor: "#FFE500", padding: "6px 14px", fontSize: "0.85rem" }}>
-              ← App
-            </a>
-          </div>
-        </div>
-      </header>
-
+    <>
       <main className="max-w-6xl mx-auto px-4 py-8">
         {/* Stats Card */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -269,6 +224,6 @@ export default function AdminProWaitlistPage() {
           )}
         </div>
       </main>
-    </div>
+    </>
   );
 }

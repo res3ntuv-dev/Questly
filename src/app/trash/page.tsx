@@ -14,6 +14,8 @@ export default function TrashPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState<string | null>(null);
+  const [emptyConfirm, setEmptyConfirm] = useState(false);
+  const [emptying, setEmptying] = useState(false);
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/login");
@@ -53,16 +55,54 @@ export default function TrashPage() {
     setActing(null);
   }
 
+  async function emptyTrash() {
+    setEmptying(true);
+    await fetch("/api/tasks/trash", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ all: true }),
+    });
+    setTasks([]);
+    setEmptyConfirm(false);
+    setEmptying(false);
+  }
+
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#FFFEF0" }}>
-      <div className="max-w-2xl mx-auto px-4 py-8">
-        <div className="flex items-center gap-3 mb-8">
+      <header style={{ borderBottom: "3px solid #000", backgroundColor: "#FFFEF0" }} className="sticky top-0 z-40">
+        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
           <Link href="/app" className="nb-btn nb-btn-ghost" style={{ padding: "8px" }}>
             <ArrowLeft size={20} />
           </Link>
-          <h1 className="text-2xl font-black">Kosz zadań</h1>
+          <h1 className="text-xl font-black flex-1">Kosz zadań</h1>
           <span className="nb-badge" style={{ backgroundColor: "#FF6B6B" }}>{tasks.length}</span>
+          {tasks.length > 0 && (
+            emptyConfirm ? (
+              <div className="flex gap-2 items-center">
+                <span className="text-xs font-bold" style={{ color: "#555" }}>Na pewno?</span>
+                <button
+                  onClick={emptyTrash}
+                  disabled={emptying}
+                  className="nb-btn"
+                  style={{ padding: "5px 10px", fontSize: "0.8rem", backgroundColor: "#FF6B6B", border: "2px solid #000", fontWeight: 900 }}
+                >
+                  {emptying ? <Loader2 size={12} className="animate-spin" /> : "Tak, opróżnij"}
+                </button>
+                <button onClick={() => setEmptyConfirm(false)} className="nb-btn nb-btn-ghost" style={{ padding: "5px 8px", fontSize: "0.8rem" }}>Anuluj</button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setEmptyConfirm(true)}
+                className="nb-btn nb-btn-ghost"
+                style={{ padding: "6px 10px", fontSize: "0.8rem", color: "#FF6B6B" }}
+              >
+                <Trash2 size={14} /> Opróżnij kosz
+              </button>
+            )
+          )}
         </div>
+      </header>
+      <div className="max-w-2xl mx-auto px-4 py-8">
 
         {loading && (
           <div className="text-center py-16">
