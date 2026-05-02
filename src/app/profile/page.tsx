@@ -78,6 +78,8 @@ export default function ProfilePage() {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<string | null>(null);
+  const [emailOptOut, setEmailOptOut] = useState(false);
+  const [savingEmailOptOut, setSavingEmailOptOut] = useState(false);
 
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState("");
@@ -98,6 +100,10 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (status === "authenticated") {
+      fetch("/api/user/email-optout")
+        .then((r) => r.json())
+        .then((d) => setEmailOptOut(d.emailOptOut ?? false))
+        .catch(() => {});
       fetch("/api/user/profile-full")
         .then((r) => r.json())
         .then((d) => {
@@ -584,6 +590,57 @@ export default function ProfilePage() {
 
         {/* PUSH NOTIFICATIONS */}
         <PushNotifications />
+
+        {/* EMAIL OPT-OUT */}
+        <div className="nb-card p-6" style={{ backgroundColor: "#fff" }}>
+          <div className="flex items-center gap-2 mb-3">
+            <div
+              className="w-8 h-8 rounded-lg flex items-center justify-center"
+              style={{ backgroundColor: "#e0e0e0", border: "2px solid #000", boxShadow: "2px 2px 0px #000" }}
+            >
+              <span style={{ fontSize: "16px" }}>✉️</span>
+            </div>
+            <h3 className="text-lg font-black">Powiadomienia email</h3>
+          </div>
+          <p className="text-sm font-medium mb-4" style={{ color: "#555" }}>
+            Kontroluj, czy Questly może wysyłać Ci przypomnienia o passie i tygodniowe raporty.
+          </p>
+          <label className="flex items-center gap-3 cursor-pointer select-none">
+            <div
+              onClick={async () => {
+                setSavingEmailOptOut(true);
+                const next = !emailOptOut;
+                setEmailOptOut(next);
+                await fetch("/api/user/email-optout", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ emailOptOut: next }),
+                });
+                setSavingEmailOptOut(false);
+              }}
+              className="relative flex-shrink-0"
+              style={{
+                width: "44px", height: "24px",
+                backgroundColor: emailOptOut ? "#e0e0e0" : "#B8FF57",
+                border: "2px solid #000", borderRadius: "999px",
+                boxShadow: "2px 2px 0 #000",
+                cursor: savingEmailOptOut ? "wait" : "pointer",
+                transition: "background 0.2s",
+              }}
+            >
+              <div style={{
+                position: "absolute", top: "2px",
+                left: emailOptOut ? "2px" : "20px",
+                width: "16px", height: "16px",
+                backgroundColor: "#000", borderRadius: "50%",
+                transition: "left 0.2s",
+              }} />
+            </div>
+            <span className="font-bold text-sm">
+              {emailOptOut ? "Emaile wyłączone (opt-out)" : "Emaile włączone"}
+            </span>
+          </label>
+        </div>
 
         {/* SHARE */}
         <div className="nb-card p-6" style={{ backgroundColor: "#fff" }}>

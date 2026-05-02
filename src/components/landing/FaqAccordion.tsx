@@ -5,8 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { useLanguage } from "@/lib/language-context";
 
 export function FaqAccordion() {
-  const { t } = useLanguage();
-  const getText = (key: string) => t(key) as string;
+  const { tString: getText, t } = useLanguage();
   const faqs = (t("faq.items") as unknown as Array<{ q: string; a: string }>) || [];
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 

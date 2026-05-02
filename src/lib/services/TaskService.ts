@@ -114,14 +114,15 @@ export class TaskService {
       throw new Error("Task not found");
     }
 
-    // Mark any remaining subtasks as done
-    for (const subtask of task.subtasks) {
-      if (subtask.status !== "DONE") {
-        await db.task.update({
-          where: { id: subtask.id },
-          data: { status: "DONE" },
-        });
-      }
+    // Mark any remaining subtasks as done (single query instead of N+1)
+    const incompleteIds = task.subtasks
+      .filter((s) => s.status !== "DONE")
+      .map((s) => s.id);
+    if (incompleteIds.length > 0) {
+      await db.task.updateMany({
+        where: { id: { in: incompleteIds } },
+        data: { status: "DONE" },
+      });
     }
 
     // Mark task as done
@@ -205,22 +206,42 @@ export class TaskService {
     });
   }
 
-  private transformTask(prismaTask: any): Task {
+  private transformTask(prismaTask: {
+    id: string;
+    title: string;
+    status: string;
+    priority: string;
+    dueDate: Date | null;
+    tags: string[];
+    projectId: string | null;
+    notes: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+    subtasks?: {
+      id: string;
+      title: string;
+      estimatedMinutes: number | null;
+      status: string;
+      order: number;
+      notes: string | null;
+    }[];
+  }): Task {
     return {
       id: prismaTask.id,
       title: prismaTask.title,
-      status: prismaTask.status,
-      priority: prismaTask.priority,
+      status: prismaTask.status as Task["status"],
+      priority: prismaTask.priority as Task["priority"],
       dueDate: prismaTask.dueDate?.toISOString() ?? null,
       tags: prismaTask.tags ?? [],
-      subtasks: (prismaTask.subtasks ?? []).map((s: any) => ({
+      subtasks: (prismaTask.subtasks ?? []).map((s) => ({
         id: s.id,
         title: s.title,
         estimatedMinutes: s.estimatedMinutes,
-        status: s.status,
+        status: s.status as import("@/types/entities").StepStatus,
         order: s.order,
         notes: s.notes,
       })),
+      notes: prismaTask.notes,
       projectId: prismaTask.projectId,
       createdAt: prismaTask.createdAt.toISOString(),
       updatedAt: prismaTask.updatedAt.toISOString(),

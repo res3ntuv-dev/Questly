@@ -1,0 +1,2 @@
+-- AlterTable: add emailOptOut to User
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "emailOptOut" BOOLEAN NOT NULL DEFAULT false;

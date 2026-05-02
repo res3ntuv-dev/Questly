@@ -9,7 +9,8 @@ export const registerSchema = z.object({
     .max(100, "Hasło zbyt długie")
     .regex(/[a-z]/, "Hasło musi zawierać małą literę")
     .regex(/[A-Z]/, "Hasło musi zawierać wielką literę")
-    .regex(/[0-9]/, "Hasło musi zawierać cyfrę"),
+    .regex(/[0-9]/, "Hasło musi zawierać cyfrę")
+    .regex(/[^A-Za-z0-9]/, "Hasło musi zawierać znak specjalny"),
 });
 
 export const loginSchema = z.object({
@@ -29,6 +30,7 @@ export const createTaskSchema = z.object({
   priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]).optional(),
   tag: z.string().max(50, "Tag zbyt długi").optional(),
   recurringRule: z.string().max(200, "Zasada powtarzania zbyt długa").optional(),
+  queue: z.boolean().optional(),
 });
 
 export const updateTaskSchema = z.object({
@@ -164,7 +166,8 @@ export const resetPasswordSchema = z.object({
     .max(100, "Hasło zbyt długie")
     .regex(/[a-z]/, "Hasło musi zawierać małą literę")
     .regex(/[A-Z]/, "Hasło musi zawierać wielką literę")
-    .regex(/[0-9]/, "Hasło musi zawierać cyfrę"),
+    .regex(/[0-9]/, "Hasło musi zawierać cyfrę")
+    .regex(/[^A-Za-z0-9]/, "Hasło musi zawierać znak specjalny"),
 });
 
 // Admin review schemas
@@ -196,13 +199,25 @@ export function sanitizeForAI(input: string): string {
     /<system>/gi,
     /\[system\]/gi,
     /\{system\}/gi,
+    /base64|base_64|b64/gi,
+    /decode|decrypt/gi,
+    /fromCharCode|atob|btoa/gi,
+    /\n\n(system|assistant|user):/gi,
+    /---\s*\n\s*system:/gi,
+    /├/g,
+    /└/g,
+    /[\u200B-\u200D\uFEFF]/g,
+    /[\u202A-\u202E]/g,
   ];
-  
+
   let sanitized = input;
   for (const pattern of dangerousPatterns) {
     sanitized = sanitized.replace(pattern, "[...]");
   }
-  
+
+  // Collapse excessive newlines (chaining attack prevention)
+  sanitized = sanitized.replace(/\n{3,}/g, "\n\n");
+
   // Limit length
   return sanitized.slice(0, 500);
 }

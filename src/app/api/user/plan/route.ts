@@ -1,6 +1,10 @@
 import { auth } from "@/lib/auth";
-import { getUserPlan, getTaskLimit, getAILimit, FREE_TASK_LIMIT, FREE_AI_DAILY_LIMIT } from "@/lib/plan";
 import { db } from "@/lib/db";
+import { PlanService, PLAN_LIMITS } from "@/lib/services/PlanService";
+
+const planService = new PlanService();
+const FREE_TASK_LIMIT = PLAN_LIMITS.FREE.maxActiveTasks;
+const FREE_AI_DAILY_LIMIT = PLAN_LIMITS.FREE.maxAIDecompositionsPerDay;
 
 export async function GET() {
   const session = await auth();
@@ -9,9 +13,9 @@ export async function GET() {
   }
 
   const userId = session.user.id as string;
-  const plan = await getUserPlan(userId);
-  const taskLimit = getTaskLimit(plan);
-  const aiLimit = getAILimit(plan);
+  const plan = await planService.getUserPlan(userId);
+  const taskLimit = PLAN_LIMITS[plan].maxActiveTasks;
+  const aiLimit = PLAN_LIMITS[plan].maxAIDecompositionsPerDay;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const sub = await db.subscription.findUnique({ where: { userId } }) as any;

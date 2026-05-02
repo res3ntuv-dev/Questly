@@ -3,17 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { CheckSquare, User, Clock, Trophy } from "lucide-react";
+import { CheckSquare, User, Inbox, Flame, LayoutList } from "lucide-react";
 import { useLanguage } from "@/lib/language-context";
 
 const NAV_LINKS = [
-  { labelKey: "nav.tasks", href: "/app", icon: <CheckSquare size={22} aria-hidden="true" /> },
-  { labelKey: "nav.profile", href: "/profile", icon: <User size={22} aria-hidden="true" /> },
-  { labelKey: "nav.history", href: "/history", icon: <Clock size={22} aria-hidden="true" /> },
-  { labelKey: "nav.leaderboard", href: "/leaderboard", icon: <Trophy size={22} aria-hidden="true" /> },
+  { labelKey: "nav.tasks", href: "/app", icon: <CheckSquare size={20} aria-hidden="true" /> },
+  { labelKey: "nav.allTasks", href: "/all-tasks", icon: <LayoutList size={20} aria-hidden="true" /> },
+  { labelKey: "nav.inbox", href: "/inbox", icon: <Inbox size={20} aria-hidden="true" /> },
+  { labelKey: "nav.habits", href: "/habits", icon: <Flame size={20} aria-hidden="true" /> },
+  { labelKey: "nav.profile", href: "/profile", icon: <User size={20} aria-hidden="true" /> },
 ];
 
-const APP_PATHS = ["/app", "/profile", "/history", "/leaderboard", "/stats", "/habits", "/calendar", "/weekly-report", "/onboarding"];
+const APP_PATHS = ["/app", "/all-tasks", "/inbox", "/notes", "/projects", "/goals", "/accountability", "/profile", "/history", "/leaderboard", "/achievements", "/stats", "/habits", "/calendar", "/weekly-report", "/onboarding", "/trash"];
 
 export function MobileNav() {
   const pathname = usePathname();
@@ -44,6 +45,8 @@ export function MobileNav() {
   if (!isAppRoute) return null;
 
   return (
+    <>
+    <div className="md:hidden h-20" aria-hidden="true" />
     <nav
       className="md:hidden fixed bottom-0 left-0 right-0 z-50"
       aria-label="Nawigacja mobilna"
@@ -82,5 +85,6 @@ export function MobileNav() {
         })}
       </div>
     </nav>
+    </>
   );
 }

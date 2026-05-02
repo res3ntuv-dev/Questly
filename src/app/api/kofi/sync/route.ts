@@ -1,12 +1,16 @@
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { getUserPlan } from "@/lib/plan";
+import { PlanService } from "@/lib/services/PlanService";
+import { requireAdmin } from "@/lib/admin";
 
 // Debug endpoint to check user's subscription status
 // GET /api/kofi/sync?email=user@example.com
-// Requires admin auth or session
+// Requires admin auth
 
 export async function GET(req: NextRequest) {
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
+
   const { searchParams } = new URL(req.url);
   const email = searchParams.get("email")?.toLowerCase();
 
@@ -26,7 +30,7 @@ export async function GET(req: NextRequest) {
     return Response.json({ error: "User not found" }, { status: 404 });
   }
 
-  const plan = await getUserPlan(user.id);
+  const plan = await new PlanService().getUserPlan(user.id);
 
   return Response.json({
     user: {

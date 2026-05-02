@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import type { Task, Step } from "@/types/entities";
-import { Loader2, CheckCircle2, SkipForward } from "lucide-react";
+import { Loader2, CheckCircle2, SkipForward, Pencil, Check, X } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 
 interface ActiveTaskCardProps {
@@ -15,6 +15,7 @@ interface ActiveTaskCardProps {
   onStepDone: (taskId: string, stepId: string, estimatedMinutes?: number | null, actualSeconds?: number) => void;
   onStepSkip: (stepId: string) => void;
   onSubstep: (stepId: string) => void;
+  onEditTask?: (taskId: string, data: { title?: string; priority?: string; dueDate?: string | null }) => Promise<void>;
 }
 
 export function ActiveTaskCard({
@@ -27,11 +28,29 @@ export function ActiveTaskCard({
   onStepDone,
   onStepSkip,
   onSubstep,
+  onEditTask,
 }: ActiveTaskCardProps) {
   const { t } = useLanguage();
   const [stepSeconds, setStepSeconds] = useState(0);
   const [splitting, setSplitting] = useState(false);
   const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState(task.title);
+  const [editPriority, setEditPriority] = useState<"LOW" | "NORMAL" | "HIGH" | "URGENT">(task.priority ?? "NORMAL");
+  const [editDueDate, setEditDueDate] = useState(task.dueDate ? new Date(task.dueDate).toISOString().split("T")[0] : "");
+  const [saving, setSaving] = useState(false);
+
+  const handleEditSave = async () => {
+    if (!onEditTask || !editTitle.trim()) return;
+    setSaving(true);
+    await onEditTask(task.id, {
+      title: editTitle.trim(),
+      priority: editPriority,
+      dueDate: editDueDate || null,
+    });
+    setSaving(false);
+    setEditing(false);
+  };
 
   // Track time spent on current step
   useEffect(() => {
@@ -114,9 +133,62 @@ export function ActiveTaskCard({
               #{task.tags[0]}
             </span>
           )}
-          <span className="text-sm font-bold flex-1 text-right" style={{ color: "#555" }}>
-            {task.title}
-          </span>
+          <div className="flex items-center gap-1 flex-1 justify-end">
+            {editing ? (
+              <div className="flex flex-col gap-1 w-full">
+                <input
+                  className="nb-input text-sm font-bold"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") handleEditSave(); if (e.key === "Escape") setEditing(false); }}
+                  autoFocus
+                  style={{ fontSize: "0.85rem" }}
+                />
+                <div className="flex gap-1">
+                  <select
+                    className="nb-input text-xs flex-1"
+                    value={editPriority}
+                    onChange={(e) => setEditPriority(e.target.value as "LOW" | "NORMAL" | "HIGH" | "URGENT")}
+                    style={{ fontSize: "0.75rem", padding: "4px 6px" }}
+                  >
+                    <option value="URGENT">⚠️ Pilne</option>
+                    <option value="HIGH">🔴 Wysoki</option>
+                    <option value="NORMAL">🔵 Normalny</option>
+                    <option value="LOW">⚪ Niski</option>
+                  </select>
+                  <input
+                    type="date"
+                    className="nb-input text-xs flex-1"
+                    value={editDueDate}
+                    onChange={(e) => setEditDueDate(e.target.value)}
+                    style={{ fontSize: "0.75rem", padding: "4px 6px" }}
+                  />
+                </div>
+                <div className="flex gap-1">
+                  <button onClick={handleEditSave} disabled={saving} className="nb-btn nb-btn-primary flex-1" style={{ padding: "4px 8px", fontSize: "0.75rem" }}>
+                    {saving ? <Loader2 size={12} className="animate-spin" /> : <><Check size={12} /> Zapisz</>}
+                  </button>
+                  <button onClick={() => setEditing(false)} className="nb-btn nb-btn-ghost" style={{ padding: "4px 8px" }}>
+                    <X size={12} />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <span className="text-sm font-bold" style={{ color: "#555" }}>{task.title}</span>
+                {onEditTask && (
+                  <button
+                    onClick={() => { setEditTitle(task.title); setEditing(true); }}
+                    className="opacity-40 hover:opacity-100 transition-opacity"
+                    title="Edytuj zadanie"
+                    style={{ padding: "2px" }}
+                  >
+                    <Pencil size={12} />
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </div>
 
         {deadline && (

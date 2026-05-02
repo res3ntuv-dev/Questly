@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import bcrypt from "bcryptjs";
+import { z } from "zod";
 
 export async function POST(req: NextRequest) {
   const session = await auth();
@@ -20,8 +21,17 @@ export async function POST(req: NextRequest) {
 
   const { currentPassword, newPassword } = body;
 
-  if (!newPassword || newPassword.length < 8) {
-    return Response.json({ error: "Nowe hasło musi mieć min. 8 znaków" }, { status: 400 });
+  const passwordSchema = z.string()
+    .min(8, "Hasło musi mieć min. 8 znaków")
+    .max(100, "Hasło zbyt długie")
+    .regex(/[a-z]/, "Hasło musi zawierać małą literę")
+    .regex(/[A-Z]/, "Hasło musi zawierać wielką literę")
+    .regex(/[0-9]/, "Hasło musi zawierać cyfrę")
+    .regex(/[^A-Za-z0-9]/, "Hasło musi zawierać znak specjalny");
+
+  const parsed = passwordSchema.safeParse(newPassword);
+  if (!parsed.success) {
+    return Response.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }
 
   const user = await db.user.findUnique({ where: { id: userId }, select: { password: true } });
@@ -40,7 +50,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const hashed = await bcrypt.hash(newPassword, 12);
+  const hashed = await bcrypt.hash(parsed.data, 12);
   await db.user.update({ where: { id: userId }, data: { password: hashed } });
 
   return Response.json({ ok: true });

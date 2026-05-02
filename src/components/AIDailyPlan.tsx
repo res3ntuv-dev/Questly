@@ -45,6 +45,7 @@ export function AIDailyPlan({ onClose, onSelectTask }: AIDailyPlanProps) {
   const [tip, setTip] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activating, setActivating] = useState<string | null>(null);
+  const [preferredSlot, setPreferredSlot] = useState<"rano" | "południe" | "wieczór" | "">("")
 
   async function handleSelectTask(taskId: string) {
     if (activating) return;
@@ -64,7 +65,12 @@ export function AIDailyPlan({ onClose, onSelectTask }: AIDailyPlanProps) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/ai-daily-plan", { method: "POST" });
+      const body = preferredSlot ? JSON.stringify({ preferredSlot }) : undefined;
+      const res = await fetch("/api/ai-daily-plan", {
+        method: "POST",
+        headers: body ? { "Content-Type": "application/json" } : undefined,
+        body,
+      });
       const data = await res.json();
       if (data.error) { setError(data.error); return; }
       setPlan(data.plan);
@@ -96,9 +102,31 @@ export function AIDailyPlan({ onClose, onSelectTask }: AIDailyPlanProps) {
         {!plan && !loading && (
           <div className="text-center py-6">
             <div className="text-5xl mb-4">🧠</div>
-            <p className="font-medium mb-6" style={{ color: "#555" }}>
+            <p className="font-medium mb-5" style={{ color: "#555" }}>
               AI przeanalizuje Twoje zadania i ułoży optymalny plan dnia — biorąc pod uwagę priorytety, deadliny i Twój poziom energii ADHD.
             </p>
+
+            {/* Preferred slot picker */}
+            <div className="mb-5">
+              <p className="font-black text-sm mb-2" style={{ color: "#333" }}>Kiedy zaczynasz pracę?</p>
+              <div className="flex gap-2 justify-center">
+                {(["rano", "południe", "wieczór"] as const).map((slot) => (
+                  <button
+                    key={slot}
+                    onClick={() => setPreferredSlot(preferredSlot === slot ? "" : slot)}
+                    className="nb-badge cursor-pointer font-black"
+                    style={{
+                      backgroundColor: preferredSlot === slot ? "#FFE500" : "#e0e0e0",
+                      border: `2px solid ${preferredSlot === slot ? "#000" : "transparent"}`,
+                      fontSize: "0.8rem", padding: "6px 14px",
+                    }}
+                  >
+                    {SLOT_ICONS[slot]} {slot}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <button
               onClick={fetchPlan}
               className="nb-btn nb-btn-primary w-full justify-center"
@@ -143,7 +171,14 @@ export function AIDailyPlan({ onClose, onSelectTask }: AIDailyPlanProps) {
               </p>
             ) : (
               <div className="flex flex-col gap-3">
-                {plan.map((item, idx) => (
+                {[...plan].sort((a, b) => {
+                  const hour = new Date().getHours();
+                  const currentSlot = hour < 12 ? "rano" : hour < 17 ? "południe" : "wieczór";
+                  const slotOrder: Record<string, number> = { "rano": 0, "południe": 1, "wieczór": 2 };
+                  const aScore = a.slot === currentSlot ? -1 : (slotOrder[a.slot] ?? 99);
+                  const bScore = b.slot === currentSlot ? -1 : (slotOrder[b.slot] ?? 99);
+                  return aScore - bScore;
+                }).map((item, idx) => (
                   <div
                     key={item.id}
                     className="nb-card p-4"

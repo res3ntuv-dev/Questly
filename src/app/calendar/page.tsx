@@ -45,6 +45,7 @@ export default function CalendarPage() {
   const [selected, setSelected] = useState<Date | null>(null);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [quickTitle, setQuickTitle] = useState("");
+  const [quickPriority, setQuickPriority] = useState("NORMAL");
   const [addingTask, setAddingTask] = useState(false);
 
   const today = new Date();
@@ -91,11 +92,12 @@ export default function CalendarPage() {
     const res = await fetch("/api/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: quickTitle.trim(), dueDate, mood: "ok" }),
+      body: JSON.stringify({ title: quickTitle.trim(), dueDate, priority: quickPriority, mood: "ok" }),
     });
     if (res.ok) {
       await fetchTasks();
       setQuickTitle("");
+      setQuickPriority("NORMAL");
       setShowQuickAdd(false);
     }
     setAddingTask(false);
@@ -261,7 +263,7 @@ export default function CalendarPage() {
             {showQuickAdd && (
               <div className="mt-3 nb-card p-4" style={{ backgroundColor: "#f9f8e8" }}>
                 <p className="font-black text-sm mb-2">Nowe zadanie na {selected?.toLocaleDateString("pl-PL", { day: "numeric", month: "long" })}</p>
-                <div className="flex gap-2">
+                <div className="flex gap-2 mb-2">
                   <input
                     className="nb-input flex-1"
                     value={quickTitle}
@@ -275,6 +277,17 @@ export default function CalendarPage() {
                   </button>
                   <button onClick={() => setShowQuickAdd(false)} className="nb-btn nb-btn-ghost" style={{ padding: "8px 10px" }}>✕</button>
                 </div>
+                <select
+                  className="nb-input w-full"
+                  value={quickPriority}
+                  onChange={(e) => setQuickPriority(e.target.value)}
+                  style={{ fontSize: "0.85rem" }}
+                >
+                  <option value="URGENT">⚠️ Pilne</option>
+                  <option value="HIGH">🔴 Wysoki</option>
+                  <option value="NORMAL">🔵 Normalny</option>
+                  <option value="LOW">⚪ Niski</option>
+                </select>
               </div>
             )}
           </div>

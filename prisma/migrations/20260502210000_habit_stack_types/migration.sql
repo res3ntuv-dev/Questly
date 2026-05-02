@@ -1,0 +1,5 @@
+ALTER TABLE "Habit" ADD COLUMN "habitType" TEXT NOT NULL DEFAULT 'boolean';
+ALTER TABLE "Habit" ADD COLUMN "targetValue" INTEGER;
+ALTER TABLE "Habit" ADD COLUMN "stackAfterId" TEXT;
+
+ALTER TABLE "Habit" ADD CONSTRAINT "Habit_stackAfterId_fkey" FOREIGN KEY ("stackAfterId") REFERENCES "Habit"("id") ON DELETE SET NULL ON UPDATE CASCADE;

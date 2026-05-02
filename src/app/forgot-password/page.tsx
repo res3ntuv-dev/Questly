@@ -78,11 +78,18 @@ export default function ForgotPasswordPage() {
                   required
                   className="nb-input w-full"
                   autoFocus
+                  autoComplete="email"
                 />
               </div>
 
               {error && (
-                <p className="text-sm font-bold" style={{ color: "#FF6B6B" }}>{error}</p>
+                <div
+                  role="alert"
+                  className="p-4 rounded-lg font-bold text-sm"
+                  style={{ backgroundColor: "#FF6B6B", border: "3px solid #000", boxShadow: "3px 3px 0px #000" }}
+                >
+                  {error}
+                </div>
               )}
 
               <button

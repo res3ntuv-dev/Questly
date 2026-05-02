@@ -107,9 +107,16 @@ export interface Translations {
   errorHome: string;
 
   // App nav menu
+  navAllTasks: string;
+  navInbox: string;
+  navNotes: string;
+  navProjects: string;
   navHistory: string;
   navStats: string;
   navLeaderboard: string;
+  navAchievements: string;
+  navGoals: string;
+  navAccountability: string;
   navCalendar: string;
   navHabits: string;
   navWeeklyReport: string;
@@ -257,9 +264,16 @@ const translations: Record<Language, Translations> = {
     errorHome: "Przejdź do strony głównej",
 
     // App nav menu
+    navAllTasks: "Wszystkie zadania",
+    navInbox: "Skrzynka",
+    navNotes: "Notatki",
+    navProjects: "Projekty",
     navHistory: "Historia",
     navStats: "Statystyki",
     navLeaderboard: "Ranking",
+    navAchievements: "Osiągnięcia",
+    navGoals: "Cele",
+    navAccountability: "Partner",
     navCalendar: "Kalendarz",
     navHabits: "Nawyki",
     navWeeklyReport: "Raport AI",
@@ -406,9 +420,16 @@ const translations: Record<Language, Translations> = {
     errorHome: "Go to home page",
 
     // App nav menu
+    navAllTasks: "All Tasks",
+    navInbox: "Inbox",
+    navNotes: "Notes",
+    navProjects: "Projects",
     navHistory: "History",
     navStats: "Statistics",
     navLeaderboard: "Leaderboard",
+    navAchievements: "Achievements",
+    navGoals: "Goals",
+    navAccountability: "Accountability",
     navCalendar: "Calendar",
     navHabits: "Habits",
     navWeeklyReport: "AI Report",
@@ -466,16 +487,17 @@ export function useLanguage(): { lang: Language; setLang: (l: Language) => void;
   const [lang, setLangState] = useState<Language>("pl");
 
   useEffect(() => {
-    const saved = (localStorage.getItem("lang") as Language) || "pl";
+    const saved = (localStorage.getItem("questly-lang") as Language) || "pl";
     setLangState(saved);
     document.documentElement.lang = saved;
   }, []);
 
   const setLang = useCallback((l: Language) => {
-    localStorage.setItem("lang", l);
+    localStorage.setItem("questly-lang", l);
+    document.cookie = `questly-lang=${l};path=/;max-age=31536000;SameSite=Lax`;
     document.documentElement.lang = l;
     setLangState(l);
-    window.location.reload(); // Reload to apply all translations
+    window.location.reload();
   }, []);
 
   const t = useMemo(() => getTranslations(lang), [lang]);

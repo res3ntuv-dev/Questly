@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
 
   // Check AI usage limits
   const planService = new PlanService();
-  const reservation = await planService.reserveAIUsage(userId);
+  const reservation = await planService.reserveAIUsage(userId, "reschedule");
   if (!reservation.allowed) {
     return Response.json(
       { error: "ai_limit", message: `Osiągnąłeś dzienny limit ${reservation.limit} użyć AI. Odświeży się jutro.` },

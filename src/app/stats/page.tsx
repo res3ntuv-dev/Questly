@@ -165,13 +165,13 @@ export default function StatsPage() {
           </div>
           <div className="nb-card p-4 text-center" style={{ backgroundColor: "#fff" }}>
             <p className="text-2xl font-black">{totalXPEarned} <span className="text-sm font-bold">XP</span></p>
-            <p className="text-xs font-bold" style={{ color: "#555" }}>XP (30 dni)</p>
+            <p className="text-xs font-bold" style={{ color: "#555" }}>XP ({days} dni)</p>
           </div>
         </div>
 
         {/* HEATMAPA AKTYWNOŚCI */}
         <div className="nb-card p-6" style={{ backgroundColor: "#fff" }}>
-          <h2 className="text-lg font-black mb-1">Aktywność — ostatnie 30 dni</h2>
+          <h2 className="text-lg font-black mb-1">Aktywność — ostatnie {days} dni</h2>
           <p className="text-xs font-medium mb-4" style={{ color: "#555" }}>
             Kolor = liczba ukończonych kroków w danym dniu
           </p>
@@ -280,9 +280,9 @@ export default function StatsPage() {
         <div className="nb-card p-6" style={{ backgroundColor: "#fff" }}>
           <div className="flex items-start justify-between mb-4">
             <div>
-              <h2 className="text-lg font-black mb-1">Ukończone kroki — ostatnie 30 dni</h2>
+              <h2 className="text-lg font-black mb-1">Ukończone kroki — ostatnie {days} dni</h2>
               <p className="text-xs font-medium" style={{ color: "#555" }}>
-                Aktywnych dni: <strong>{data.activeDays}</strong> z 30
+                Aktywnych dni: <strong>{data.activeDays}</strong> z {days}
               </p>
             </div>
             {hasTasks && (
@@ -292,7 +292,7 @@ export default function StatsPage() {
             )}
           </div>
           {!hasTasks ? (
-            <EmptyChart label="Brak ukończonych kroków w ostatnich 30 dniach" />
+            <EmptyChart label={`Brak ukończonych kroków w ostatnich ${days} dniach`} />
           ) : (
             <>
               <div className="flex items-end gap-px" style={{ height: "120px" }}>
@@ -325,14 +325,14 @@ export default function StatsPage() {
         <div className="nb-card p-6" style={{ backgroundColor: "#fff" }}>
           <div className="flex items-start justify-between mb-4">
             <div>
-              <h2 className="text-lg font-black mb-1">XP zdobyte — ostatnie 30 dni</h2>
+              <h2 className="text-lg font-black mb-1">XP zdobyte — ostatnie {days} dni</h2>
               <p className="text-xs font-medium" style={{ color: "#555" }}>
                 Łącznie: <strong>{totalXPEarned} XP</strong> (kumulatywnie: {data.totalXP} XP)
               </p>
             </div>
           </div>
           {!hasTasks ? (
-            <EmptyChart label="Brak danych XP w ostatnich 30 dniach" />
+            <EmptyChart label={`Brak danych XP w ostatnich ${days} dniach`} />
           ) : (
             <>
               <div className="flex items-end gap-px" style={{ height: "120px" }}>
@@ -371,7 +371,7 @@ export default function StatsPage() {
             <div className="nb-card p-6" style={{ backgroundColor: "#fff" }}>
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="text-lg font-black mb-1">Rozproszenia — ostatnie 30 dni</h2>
+                  <h2 className="text-lg font-black mb-1">Rozproszenia — ostatnie {days} dni</h2>
                   <p className="text-xs font-medium" style={{ color: "#555" }}>Łącznie: <strong>{data.totalDistractions}</strong></p>
                 </div>
                 <div className="nb-badge" style={{ backgroundColor: "#FFB347", flexShrink: 0 }}>

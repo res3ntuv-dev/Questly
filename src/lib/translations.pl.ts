@@ -45,6 +45,9 @@ export const pl = {
     startFree: "Zacznij za darmo",
     changelog: "Co nowego",
     tasks: "Zadania",
+    allTasks: "Lista",
+    inbox: "Inbox",
+    habits: "Nawyki",
     profile: "Profil",
     history: "Historia",
     leaderboard: "Ranking",
@@ -174,6 +177,9 @@ export const pl = {
       link: "Zrób jednorazową wpłatę",
     },
     comparisonTitle: "Porównanie planów",
+    colFree: "Free",
+    colBasic: "Basic",
+    colPremium: "Unlimited",
     comparisonRows: [
       { feature: "Aktywne zadania", free: "5", basic: "25", premium: "∞" },
       { feature: "AI dekompozycja / dzień", free: "3", basic: "20", premium: "∞" },
@@ -319,6 +325,8 @@ export const pl = {
     confirmPassword: "Powtórz hasło",
     confirmPasswordPlaceholder: "Powtórz hasło",
     errorPasswordMismatch: "Hasła nie są identyczne.",
+    passwordMatch: "✓ Hasła są identyczne",
+    passwordMismatch: "Hasła się różnią",
     tosPrefix: "Rejestrując się akceptujesz",
     tosLink: "Regulamin",
     tosAnd: "i",
@@ -542,6 +550,11 @@ export const pl = {
     },
     achievement: {
       title: "Osiągnięcie odblokowane!",
+    },
+    achievements: {
+      nextUp: "Następne osiągnięcia",
+      allComplete: "Wszystkie osiągnięcia odblokowane!",
+      showMore: "Pokaż więcej",
     },
   },
 };

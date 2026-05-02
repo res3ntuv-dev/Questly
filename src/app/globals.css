@@ -70,6 +70,7 @@
 
   html {
     font-size: calc(16px * var(--font-scale));
+    scroll-behavior: smooth;
   }
 
   body {
@@ -124,6 +125,11 @@
   .nb-btn:active {
     transform: translate(4px, 4px);
     box-shadow: none;
+  }
+
+  .nb-btn:focus-visible {
+    outline: 3px solid var(--cyan);
+    outline-offset: 2px;
   }
 
   .nb-btn-primary {
@@ -426,5 +432,23 @@ html.theme-warm .nb-badge { border-color: #c17f3a; box-shadow: 2px 2px 0px #c17f
   to   { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
 }
 
-.reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; will-change: opacity, transform; }
 .reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* ===== NOTES RICH EDITOR ===== */
+.notes-editor:empty::before {
+  content: attr(data-placeholder);
+  color: #bbb;
+  pointer-events: none;
+}
+.notes-editor h2 { font-size: 1.25rem; font-weight: 900; margin: 0.75em 0 0.25em; }
+.notes-editor strong { font-weight: 900; }
+.notes-editor em { font-style: italic; }
+.notes-editor s { text-decoration: line-through; color: #888; }
+.notes-editor ul { list-style: disc; padding-left: 1.5em; margin: 0.5em 0; }
+.notes-editor ul li { margin: 0.15em 0; }
+.notes-editor hr { border: none; border-top: 2px solid #e0e0e0; margin: 1em 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { transition: none; opacity: 1; transform: none; }
+}

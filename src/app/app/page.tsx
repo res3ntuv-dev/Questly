@@ -1,14 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef, Suspense } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import dynamic from "next/dynamic";
 import { Loader2 } from "lucide-react";
 import confetti from "canvas-confetti";
-
-// Hooks
-import { useLanguage } from "@/lib/language-context";
 import { useTimer } from "@/hooks/useTimer";
 import { useTaskManager } from "@/hooks/useTaskManager";
 import { useUserStats } from "@/hooks/useUserStats";
@@ -16,6 +12,8 @@ import { useUserPlan } from "@/hooks/useUserPlan";
 
 // Eager-loaded core components (always needed)
 import { GuiltFreeBanner } from "@/components/GuiltFreeBanner";
+import { SmartSuggestions } from "@/components/SmartSuggestions";
+import { AchievementProgressWidget } from "@/components/AchievementProgress";
 import { KofiBanner } from "@/components/KofiBanner";
 import { ADHDTip } from "@/components/ADHDTip";
 import { DailyChallenge } from "@/components/DailyChallenge";
@@ -24,18 +22,10 @@ import { DistractionTracker } from "@/components/DistractionTracker";
 import { TaskQueue } from "@/components/TaskQueue";
 import { Header, LevelBar, ActiveTaskCard, AddTaskModal } from "@/components/task-dashboard";
 
-// Lazy-loaded modals (loaded on demand)
-const LevelUpModal = dynamic(() => import("@/components/LevelUpModal").then(m => ({ default: m.LevelUpModal })), { ssr: false });
-const FocusMode = dynamic(() => import("@/components/FocusMode").then(m => ({ default: m.FocusMode })), { ssr: false });
-const AIDailyPlan = dynamic(() => import("@/components/AIDailyPlan").then(m => ({ default: m.AIDailyPlan })), { ssr: false });
-const BodyDoubling = dynamic(() => import("@/components/BodyDoubling").then(m => ({ default: m.BodyDoubling })), { ssr: false });
-const AIChat = dynamic(() => import("@/components/AIChat").then(m => ({ default: m.AIChat })), { ssr: false });
-const DailyCheckin = dynamic(() => import("@/components/DailyCheckin").then(m => ({ default: m.DailyCheckin })), { ssr: false });
-const CrisisMode = dynamic(() => import("@/components/CrisisMode").then(m => ({ default: m.CrisisMode })), { ssr: false });
-const ShutdownRitual = dynamic(() => import("@/components/ShutdownRitual").then(m => ({ default: m.ShutdownRitual })), { ssr: false });
-const UltraFocus = dynamic(() => import("@/components/UltraFocus").then(m => ({ default: m.UltraFocus })), { ssr: false });
-const OnboardingWizard = dynamic(() => import("@/components/OnboardingWizard").then(m => ({ default: m.OnboardingWizard })), { ssr: false });
-const FeedbackModal = dynamic(() => import("@/components/FeedbackModal").then(m => ({ default: m.FeedbackModal })), { ssr: false });
+// Subkomponenty
+import { ModalOrchestrator } from "./_components/ModalOrchestrator";
+import { ToastManager } from "./_components/ToastManager";
+import { ShortcutsModal } from "./_components/ShortcutsModal";
 
 import type { Task, Step } from "@/types/entities";
 
@@ -69,6 +59,9 @@ export default function AppPage() {
   const [showAIChat, setShowAIChat] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
+  const [showBuddyNudge, setShowBuddyNudge] = useState(false);
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [showBrainMode, setShowBrainMode] = useState(false);
   const [highlightedTaskId, setHighlightedTaskId] = useState<string | null>(null);
 
   // Redirect to submit-review when review button clicked
@@ -84,19 +77,12 @@ export default function AppPage() {
   const [timeCompare, setTimeCompare] = useState<{ actual: number; estimated: number | null } | null>(null);
 
   // Derived state
-  const { t } = useLanguage();
   const activeTask = taskState.tasks.find((t: Task) => t.status !== "DONE" && t.status !== "SKIPPED");
   const currentStep = activeTask?.subtasks.find((s: Step) => s.status === "PENDING");
   const completedSteps = activeTask?.subtasks.filter((s: Step) => s.status === "DONE").length ?? 0;
   const totalSteps = activeTask?.subtasks.length ?? 0;
 
-  // Read sessionStorage on client side only
-  useEffect(() => {
-    onboardingDismissedRef.current = sessionStorage.getItem('onboarding_dismissed') === '1';
-    checkinDismissedRef.current = sessionStorage.getItem('checkin_dismissed') === '1';
-  }, []);
-
-  // Initialize data on auth
+  // Initialize data on auth - refs track dismissal only in current session (no sessionStorage for security)
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/login");
     if (status === "authenticated") {
@@ -104,7 +90,7 @@ export default function AppPage() {
       statsActions.fetchStats();
       statsActions.fetchFreezeStatus();
 
-      if (!hasCheckedOnboardingRef.current && !onboardingDismissedRef.current) {
+      if (!hasCheckedOnboardingRef.current) {
         hasCheckedOnboardingRef.current = true;
         fetch("/api/user/onboarding")
           .then((r) => r.json())
@@ -137,8 +123,8 @@ export default function AppPage() {
   }, [status, router, taskActions, statsActions]);
 
   // Handlers - memoized to prevent child component re-renders
-  const handleStepDone = useCallback(async (taskId: string, stepId: string, estimatedMinutes?: number | null, actualSeconds?: number) => {
-    const result = await taskActions.completeStep(taskId, stepId, actualSeconds ?? 0);
+  const handleStepDone = useCallback(async (taskId: string, stepId: string, estimatedMinutes?: number | null, actualSeconds?: number, note?: string) => {
+    const result = await taskActions.completeStep(taskId, stepId, actualSeconds ?? 0, note);
 
     if (!result) return;
 
@@ -192,8 +178,10 @@ export default function AppPage() {
     projectId?: string;
     steps?: { title: string; estimatedMinutes: number }[];
     tag?: string;
+    queue?: boolean;
+    recurringRule?: string;
   }) => {
-    const success = await taskActions.createTask(data);
+    const success = await taskActions.createTask({ ...data });
     if (success) {
       setShowAddTask(false);
     }
@@ -248,11 +236,21 @@ export default function AppPage() {
       }
 
       if (e.key === "?") { e.preventDefault(); setShowShortcuts((v) => !v); }
-      if (e.key === "Escape") { setShowShortcuts(false); setAllTasksDone(false); }
+      if (e.key === "Escape") { setShowShortcuts(false); setAllTasksDone(false); setShowCommandPalette(false); }
     }
 
+    function onKeyGlobal(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        setShowCommandPalette((v) => !v);
+      }
+    }
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKeyGlobal);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKeyGlobal);
+    };
   }, []); // Empty deps - uses refs for dynamic values
 
   if (status === "loading" || taskState.loading) {
@@ -278,11 +276,13 @@ export default function AppPage() {
         onCheckin={() => setShowCheckin(true)}
         onDailyPlan={() => setShowDailyPlan(true)}
         onBodyDouble={() => setShowBodyDouble(true)}
+        onBuddyNudge={() => setShowBuddyNudge(true)}
         onAIChat={() => setShowAIChat(true)}
         onReview={handleReview}
         onShortcuts={() => setShowShortcuts(true)}
         onFeedback={() => setShowFeedback(true)}
         onShutdown={() => setShowShutdown(true)}
+        onBrainMode={() => setShowBrainMode(true)}
         onFreeze={async () => { await statsActions.activateFreeze(); await statsActions.fetchStats(); }}
         timerActions={{
           setPreset: timerActions.setPreset,
@@ -293,8 +293,26 @@ export default function AppPage() {
       />
 
       <main className="max-w-2xl mx-auto px-4 py-8">
+        {/* ── Error Toast ── */}
+        {taskState.error && (
+          <div className="mb-4 nb-card p-4 bg-red-100 border-red-500 flex items-center justify-between">
+            <span className="font-bold text-red-700">{taskState.error}</span>
+            <button onClick={taskActions.clearError} className="text-red-700 font-black text-lg">×</button>
+          </div>
+        )}
+
         {/* ── CORE: guilt banner + active task first ── */}
         <GuiltFreeBanner daysSince={statsState.daysSinceLastActive} />
+
+        <SmartSuggestions
+          tasksCount={taskState.tasks.filter((t: Task) => t.status !== "DONE" && t.status !== "SKIPPED").length}
+          streakDays={statsState.streakDays}
+          stepsToday={statsState.stepsCompletedToday}
+          onAddTask={() => setShowAddTask(true)}
+          onDailyPlan={() => setShowDailyPlan(true)}
+          onFocusMode={() => setShowFocusMode(true)}
+          onCheckin={() => setShowCheckin(true)}
+        />
 
         {activeTask ? (
           <div
@@ -316,6 +334,7 @@ export default function AppPage() {
               onStepDone={handleStepDone}
               onStepSkip={handleStepSkip}
               onSubstep={taskActions.substepStep}
+              onEditTask={taskActions.updateTask}
             />
           </div>
         ) : (
@@ -335,6 +354,15 @@ export default function AppPage() {
 
         {/* ── PROGRESS ── */}
         <LevelBar stats={statsState} />
+
+        {/* ── ACHIEVEMENT PROGRESS ── */}
+        <AchievementProgressWidget
+          stats={{
+            totalXP: statsState.totalXP,
+            level: statsState.level,
+            streakDays: statsState.streakDays,
+          }}
+        />
 
         {/* ── QUEUE ── */}
         <TaskQueue />
@@ -361,144 +389,64 @@ export default function AppPage() {
         loading={taskState.loading}
       />
 
-      {showFocusMode && currentStep && activeTask && (
-        <FocusMode
-          stepTitle={currentStep.title}
-          stepEstimatedMinutes={currentStep.estimatedMinutes}
-          taskTitle={activeTask.title}
-          completedSteps={completedSteps}
-          totalSteps={totalSteps}
-          onDone={(actualSeconds, _note) => handleStepDone(activeTask.id, currentStep.id, currentStep.estimatedMinutes, actualSeconds)}
-          onSkip={() => handleStepSkip(currentStep.id)}
-          onClose={() => setShowFocusMode(false)}
-        />
-      )}
+      {showShortcuts && <ShortcutsModal onClose={() => setShowShortcuts(false)} />}
 
-      {showUltraFocus && currentStep && activeTask && (
-        <UltraFocus
-          stepTitle={currentStep.title}
-          taskTitle={activeTask.title}
-          completedSteps={completedSteps}
-          totalSteps={totalSteps}
-          onDone={(actualSeconds) => handleStepDone(activeTask.id, currentStep.id, currentStep.estimatedMinutes, actualSeconds)}
-          onClose={() => setShowUltraFocus(false)}
-        />
-      )}
+      <ToastManager
+        achievementToast={achievementToast}
+        allTasksDone={allTasksDone}
+        onAllTasksDoneClose={() => setAllTasksDone(false)}
+      />
 
-      {showCheckin && (
-        <DailyCheckin
-          onClose={() => {
-            checkinDismissedRef.current = true;
-            sessionStorage.setItem('checkin_dismissed', '1');
-            setShowCheckin(false);
-          }}
-          onComplete={() => {
-            checkinDismissedRef.current = true;
-            sessionStorage.setItem('checkin_dismissed', '1');
-            setShowCheckin(false);
-            statsActions.fetchStats();
-          }}
-        />
-      )}
-
-      {showCrisis && (
-        <CrisisMode
-          onClose={() => setShowCrisis(false)}
-          onPlanCreated={(title, steps) => {
-            handleCreateTask({ title, mood: "ok", steps });
-            setShowCrisis(false);
-          }}
-        />
-      )}
-
-      {showShutdown && (
-        <ShutdownRitual onClose={() => setShowShutdown(false)} />
-      )}
-
-      {showDailyPlan && (
-        <AIDailyPlan
-          onClose={() => setShowDailyPlan(false)}
-          onSelectTask={async (taskId) => {
-            await taskActions.fetchTasks();
-            setShowDailyPlan(false);
-            setHighlightedTaskId(taskId);
-            setTimeout(() => {
-              document.getElementById(`task-${taskId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-            }, 300);
-            setTimeout(() => setHighlightedTaskId(null), 2500);
-          }}
-        />
-      )}
-      {showBodyDouble && <BodyDoubling onClose={() => setShowBodyDouble(false)} />}
-      {showAIChat && <AIChat onClose={() => setShowAIChat(false)} />}
-
-      {showOnboarding && (
-        <OnboardingWizard
-          userName={session?.user?.name?.split(" ")[0] || "Przyjacielu"}
-          onComplete={() => {
-            onboardingDismissedRef.current = true;
-            sessionStorage.setItem('onboarding_dismissed', '1');
-            setShowOnboarding(false);
-          }}
-        />
-      )}
-
-      {levelUpData && (
-        <LevelUpModal level={levelUpData} onClose={() => setLevelUpData(null)} />
-      )}
-
-      {showShortcuts && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
-          onClick={() => setShowShortcuts(false)}
-        >
-          <div className="nb-card p-6 w-full max-w-sm" style={{ backgroundColor: "#fff" }} onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-xl font-black mb-4">Skróty klawiszowe</h2>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between"><kbd className="font-bold bg-gray-100 px-2 rounded">N</kbd> <span>Nowe zadanie</span></div>
-              <div className="flex justify-between"><kbd className="font-bold bg-gray-100 px-2 rounded">F</kbd> <span>Focus Mode</span></div>
-              <div className="flex justify-between"><kbd className="font-bold bg-gray-100 px-2 rounded">D</kbd> <span>Zrobione</span></div>
-              <div className="flex justify-between"><kbd className="font-bold bg-gray-100 px-2 rounded">S</kbd> <span>Pomiń krok</span></div>
-              <div className="flex justify-between"><kbd className="font-bold bg-gray-100 px-2 rounded">T</kbd> <span>Timer</span></div>
-              <div className="flex justify-between"><kbd className="font-bold bg-gray-100 px-2 rounded">C</kbd> <span>Check-in</span></div>
-              <div className="flex justify-between"><kbd className="font-bold bg-gray-100 px-2 rounded">?</kbd> <span>Ta pomoc</span></div>
-            </div>
-            <button onClick={() => setShowShortcuts(false)} className="nb-btn nb-btn-primary w-full mt-4">Zamknij</button>
-          </div>
-        </div>
-      )}
-
-      {achievementToast && (
-        <div className="fixed bottom-6 right-6 z-50 nb-card p-4" style={{ backgroundColor: "#FFE500", border: "3px solid #000" }}>
-          <div className="flex items-center gap-3">
-            <span className="text-2xl">{achievementToast.emoji}</span>
-            <div>
-              <p className="font-black text-sm">Osiągnięcie odblokowane!</p>
-              <p className="font-bold">{achievementToast.title}</p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {allTasksDone && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ backgroundColor: "rgba(0,0,0,0.7)" }}
-          onClick={() => setAllTasksDone(false)}
-        >
-          <div className="nb-card p-8 text-center max-w-md" style={{ backgroundColor: "#B8FF57" }} onClick={(e) => e.stopPropagation()}>
-            <div className="text-6xl mb-4">🎉</div>
-            <h2 className="text-2xl font-black mb-2">{t("app.allDone.title") as string}</h2>
-            <p className="font-medium mb-6">{t("app.allDone.subtitle") as string}</p>
-            <button onClick={() => setAllTasksDone(false)} className="nb-btn nb-btn-primary">{t("app.allDone.button") as string}</button>
-          </div>
-        </div>
-      )}
-
-      <FeedbackModal
-        open={showFeedback}
-        onClose={() => setShowFeedback(false)}
+      <ModalOrchestrator
+        session={session}
+        tasks={taskState.tasks}
+        activeTask={activeTask ?? null}
+        currentStep={currentStep ?? null}
+        completedSteps={completedSteps}
+        totalSteps={totalSteps}
+        levelUpData={levelUpData}
+        show={{
+          focusMode: showFocusMode,
+          ultraFocus: showUltraFocus,
+          checkin: showCheckin,
+          crisis: showCrisis,
+          shutdown: showShutdown,
+          dailyPlan: showDailyPlan,
+          bodyDouble: showBodyDouble,
+          aiChat: showAIChat,
+          onboarding: showOnboarding,
+          feedback: showFeedback,
+          buddyNudge: showBuddyNudge,
+          brainMode: showBrainMode,
+          commandPalette: showCommandPalette,
+        }}
+        checkinDismissedRef={checkinDismissedRef}
+        onboardingDismissedRef={onboardingDismissedRef}
+        handlers={{
+          onStepDone: handleStepDone,
+          onStepSkip: handleStepSkip,
+          onCreateTask: handleCreateTask,
+          onFetchTasks: taskActions.fetchTasks,
+          onFetchStats: statsActions.fetchStats,
+        }}
+        setters={{
+          setShowFocusMode,
+          setShowUltraFocus,
+          setShowCheckin,
+          setShowCrisis,
+          setShowShutdown,
+          setShowDailyPlan,
+          setShowBodyDouble,
+          setShowAIChat,
+          setShowOnboarding,
+          setShowFeedback,
+          setShowBuddyNudge,
+          setShowBrainMode,
+          setShowCommandPalette,
+          setLevelUpData,
+          setHighlightedTaskId,
+          setShowAddTask,
+        }}
       />
     </div>
   );

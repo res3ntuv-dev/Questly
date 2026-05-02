@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Space_Grotesk } from "next/font/google";
+import { cookies } from "next/headers";
 import { Providers } from "@/components/providers";
 import { MobileNav } from "@/components/MobileNav";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -54,13 +55,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const lang = cookieStore.get("questly-lang")?.value === "en" ? "en" : "pl";
   return (
-    <html lang="pl" className={spaceGrotesk.variable}>
+    <html lang={lang} className={spaceGrotesk.variable}>
       <head>
         {/* Preconnect to external resources for faster loading */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -68,7 +71,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://cdn.pixabay.com" />
         <link rel="dns-prefetch" href="https://cdn.pixabay.com" />
       </head>
-      <body className="min-h-screen flex flex-col pb-20 md:pb-0">
+      <body className="min-h-screen flex flex-col">
         <ErrorBoundary>
           <Providers>
             {children}

@@ -39,5 +39,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     data: { streakDays: newStreak, bestStreak: newBest, lastLogDate: today },
   });
 
-  return Response.json({ toggled: true, streakDays: newStreak });
+  // Award XP for logging a habit
+  const HABIT_XP = 5;
+  await db.userStats.upsert({
+    where: { userId: session.user.id as string },
+    create: { userId: session.user.id as string, totalXP: HABIT_XP },
+    update: { totalXP: { increment: HABIT_XP } },
+  });
+
+  return Response.json({ toggled: true, streakDays: newStreak, xpGained: HABIT_XP });
 }

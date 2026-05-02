@@ -10,6 +10,7 @@ interface LanguageContextType {
   lang: Language;
   setLang: (lang: Language) => void;
   t: (key: string) => string | string[] | Record<string, string>;
+  tString: (key: string) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
@@ -48,6 +49,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const setLang = (newLang: Language) => {
     localStorage.setItem("questly-lang", newLang);
+    document.cookie = `questly-lang=${newLang};path=/;max-age=31536000;SameSite=Lax`;
     document.documentElement.lang = newLang;
     if (newLang === "en" && !enRef.current) {
       import("./translations.en").then((m) => {
@@ -64,16 +66,23 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return lookup(dict, key);
   };
 
+  const tString = (key: string): string => {
+    const result = t(key);
+    if (typeof result === "string") return result;
+    if (Array.isArray(result)) return result.join(", ");
+    return key; // Fallback for objects
+  };
+
   if (!mounted) {
     return (
-      <LanguageContext.Provider value={{ lang: "pl", setLang: () => {}, t: () => "" }}>
+      <LanguageContext.Provider value={{ lang: "pl", setLang: () => {}, t: () => "", tString: () => "" }}>
         {children}
       </LanguageContext.Provider>
     );
   }
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t }}>
+    <LanguageContext.Provider value={{ lang, setLang, t, tString }}>
       {children}
     </LanguageContext.Provider>
   );

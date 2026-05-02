@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
 
   // Atomic reservation: check limit AND reserve slot in one transaction
   const planService = new PlanService();
-  const reservation = await planService.reserveAIUsage(userId);
+  const reservation = await planService.reserveAIUsage(userId, "decompose");
 
   if (!reservation.allowed) {
     const plan = await planService.getUserPlan(userId);
@@ -78,30 +78,50 @@ Zasady:
 
   const userPrompt = `Zadanie: "${sanitizedTitle}"`;
 
-  try {
-    const completion = await groq.chat.completions.create({
-      model: "llama-3.1-8b-instant",
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-      temperature: 0.4,
-      max_tokens: 800,
-    });
+  // Retry logic with exponential backoff
+  const MAX_RETRIES = 3;
+  const BASE_DELAY = 500;
 
-    const raw = completion.choices[0]?.message?.content || "{}";
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const completion = await groq.chat.completions.create({
+        model: "llama-3.1-8b-instant",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+        temperature: 0.4,
+        max_tokens: 800,
+      });
 
-    let steps: { title: string; estimatedMinutes: number }[] = [];
-    let tag = "inne";
-    const jsonMatch = raw.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      const parsed = JSON.parse(jsonMatch[0]);
-      steps = parsed.steps ?? [];
-      tag = VALID_TAGS.includes(parsed.tag) ? parsed.tag : "inne";
+      const raw = completion.choices[0]?.message?.content || "{}";
+
+      let steps: { title: string; estimatedMinutes: number }[] = [];
+      let tag = "inne";
+      const jsonMatch = raw.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        steps = parsed.steps ?? [];
+        tag = VALID_TAGS.includes(parsed.tag) ? parsed.tag : "inne";
+      }
+
+      return Response.json({ steps, tag, remaining: reservation.remaining });
+    } catch (error) {
+      const isRetryable = error instanceof Error && (
+        error.message?.includes("503") ||
+        error.message?.includes("rate limit") ||
+        error.message?.includes("timeout")
+      );
+
+      if (!isRetryable || attempt === MAX_RETRIES) {
+        return Response.json({ error: "Błąd generowania kroków. Spróbuj ponownie." }, { status: 503 });
+      }
+
+      // Exponential backoff: 500ms, 1000ms, 2000ms
+      await new Promise(resolve => setTimeout(resolve, BASE_DELAY * Math.pow(2, attempt - 1)));
     }
-
-    return Response.json({ steps, tag, remaining: reservation.remaining });
-  } catch {
-    return Response.json({ error: "Błąd generowania kroków. Spróbuj ponownie." }, { status: 503 });
   }
+
+  // Should never reach here, but TypeScript requires it
+  return Response.json({ error: "Błąd generowania kroków. Spróbuj ponownie." }, { status: 503 });
 }

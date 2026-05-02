@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useLanguage } from "@/lib/language-context";
 
 const TESTIMONIAL_COLORS = ["#FFE500", "#B8FF57", "#00D4FF", "#FF6B6B", "#FFE500", "#B8FF57"];
@@ -27,10 +27,12 @@ const FALLBACK_REVIEWS_EN: Review[] = [
 ];
 
 export function TestimonialsSection() {
-  const { t, lang } = useLanguage();
-  const getText = (key: string) => t(key) as string;
+  const { tString: getText, t, lang } = useLanguage();
 
-  const FALLBACK_REVIEWS = lang === "pl" ? FALLBACK_REVIEWS_PL : FALLBACK_REVIEWS_EN;
+  const FALLBACK_REVIEWS = useMemo(
+    () => (lang === "pl" ? FALLBACK_REVIEWS_PL : FALLBACK_REVIEWS_EN),
+    [lang]
+  );
   const [reviews, setReviews] = useState<Review[]>(FALLBACK_REVIEWS);
   const [reviewsLoaded, setReviewsLoaded] = useState(false);
 
@@ -39,8 +41,7 @@ export function TestimonialsSection() {
       .then((r) => r.ok ? r.json() : [])
       .then((d) => { setReviews(Array.isArray(d) && d.length > 0 ? d : FALLBACK_REVIEWS); setReviewsLoaded(true); })
       .catch(() => setReviewsLoaded(true));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang]);
+  }, [lang, FALLBACK_REVIEWS]);
 
   const hasRealReviews = reviewsLoaded && reviews.length > 0 && reviews[0].id !== "demo-1";
 

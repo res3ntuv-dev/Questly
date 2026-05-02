@@ -5,7 +5,7 @@ import Groq from "groq-sdk";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
-export async function POST() {
+export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -13,9 +13,17 @@ export async function POST() {
 
   const userId = session.user.id as string;
 
+  let preferredSlot: string | null = null;
+  try {
+    const body = await req.json().catch(() => null);
+    if (body?.preferredSlot && ["rano", "południe", "wieczór"].includes(body.preferredSlot)) {
+      preferredSlot = body.preferredSlot as string;
+    }
+  } catch { /* ignore */ }
+
   // Check AI usage limits
   const planService = new PlanService();
-  const reservation = await planService.reserveAIUsage(userId);
+  const reservation = await planService.reserveAIUsage(userId, "daily-plan");
   if (!reservation.allowed) {
     return Response.json(
       { error: "ai_limit", message: `Osiągnąłeś dzienny limit ${reservation.limit} użyć AI. Odświeży się jutro.` },
@@ -76,7 +84,8 @@ Kontekst: ${aiCtx?.contextJSON ?? "{}"}
 Poziom użytkownika: ${stats?.level ?? 1}, streak: ${stats?.streakDays ?? 0} dni
 ${energyContext}
 ${latestEnergy && latestEnergy.level <= 2 ? "Energia niska — priorytetyzuj krótkie, łatwe zadania jako pierwsze." : ""}
-${latestEnergy && latestEnergy.level >= 4 ? "Energia wysoka — możesz zaplanować wymagające zadania jako pierwsze." : ""}`;
+${latestEnergy && latestEnergy.level >= 4 ? "Energia wysoka — możesz zaplanować wymagające zadania jako pierwsze." : ""}
+${preferredSlot ? `Użytkownik preferuje pracę porą dnia: ${preferredSlot}. Staraj się przypisywać zadania do tego slotu lub sąsiednich.` : ""}`;
 
   const userPrompt = `Zadania:\n${JSON.stringify(tasksForAI, null, 2)}`;
 

@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import webpush from "web-push";
 import { buddyNudgeSchema, validateRequest } from "@/lib/validations";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
   if (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
@@ -14,6 +15,11 @@ export async function POST(req: NextRequest) {
   }
   const session = await auth();
   if (!session?.user?.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { ok: rlOk } = await rateLimit(`buddy:${session.user.id}`, 5, 60 * 60 * 1000);
+  if (!rlOk) {
+    return Response.json({ error: "Zbyt wiele nudge’ów. Odczekaj godzinę." }, { status: 429 });
+  }
 
   const validation = await validateRequest(req, buddyNudgeSchema);
   if (validation.error) {

@@ -1,5 +1,8 @@
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
+import { z } from "zod";
+
+const idSchema = z.string().cuid();
 
 const VALID_PLANS = ["FREE", "PRO", "FAMILY", "SUPPORTER"] as const;
 const VALID_STATUSES = ["ACTIVE", "INACTIVE", "CANCELLED"] as const;
@@ -13,7 +16,7 @@ export async function DELETE(
   if (!guard.ok) return guard.response;
 
   const { id } = await params;
-
+  if (!idSchema.safeParse(id).success) return Response.json({ error: "Invalid id" }, { status: 400 });
 
   try {
     await db.user.delete({ where: { id } });
@@ -33,6 +36,7 @@ export async function PATCH(
   if (!guard.ok) return guard.response;
 
   const { id } = await params;
+  if (!idSchema.safeParse(id).success) return Response.json({ error: "Invalid id" }, { status: 400 });
   const body = await req.json();
   const { plan, status } = body;
 
@@ -47,13 +51,13 @@ export async function PATCH(
     const subscription = await db.subscription.upsert({
       where: { userId: id },
       update: {
-        plan: plan || undefined,
-        status: status || undefined,
+        ...(plan !== undefined ? { plan } : {}),
+        ...(status !== undefined ? { status } : {}),
       },
       create: {
         userId: id,
-        plan: plan || "FREE",
-        status: status || "ACTIVE",
+        plan: plan ?? "FREE",
+        status: status ?? "ACTIVE",
       },
     });
 

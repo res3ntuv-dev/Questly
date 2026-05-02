@@ -6,8 +6,7 @@ import { useLanguage } from "@/lib/language-context";
 import { useLandingStats } from "@/hooks/useLandingStats";
 
 export function CtaFinalSection() {
-  const { t, lang } = useLanguage();
-  const getText = (key: string) => t(key) as string;
+  const { tString: getText, lang } = useLanguage();
   const { count: userCount } = useLandingStats();
 
   return (

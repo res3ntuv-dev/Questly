@@ -32,15 +32,14 @@ export async function POST(req: NextRequest) {
 
   const VALID_STATUSES = ["PENDING", "IN_PROGRESS", "DONE", "SKIPPED"];
   const VALID_PRIORITIES = ["LOW", "NORMAL", "HIGH", "URGENT"];
+  const VALID_RECURRING = ["daily", "weekly", "workdays"];
 
-  let imported = 0;
-  for (const t of tasks) {
-    if (!t?.title?.trim()) continue;
+  const validTasks = tasks.filter((t) => !!t?.title?.trim());
 
+  const creates = validTasks.map((t) => {
     const status = (VALID_STATUSES.includes(t.status ?? "") ? t.status! : "PENDING") as TaskStatus;
     const priority = (VALID_PRIORITIES.includes(t.priority ?? "") ? t.priority! : "NORMAL") as Priority;
-
-    await db.task.create({
+    return db.task.create({
       data: {
         userId,
         title: t.title.trim().slice(0, 255),
@@ -49,7 +48,7 @@ export async function POST(req: NextRequest) {
         dueDate: t.dueDate ? new Date(t.dueDate) : null,
         tags: Array.isArray(t.tags) ? t.tags.slice(0, 5).map((tag) => String(tag).slice(0, 50)) : [],
         notes: typeof t.notes === "string" ? t.notes.slice(0, 5000) : null,
-        recurringRule: typeof t.recurringRule === "string" ? t.recurringRule.slice(0, 200) : null,
+        recurringRule: typeof t.recurringRule === "string" && VALID_RECURRING.includes(t.recurringRule) ? t.recurringRule : null,
         subtasks: t.subtasks?.length
           ? {
               create: t.subtasks.slice(0, 50).map((s, i) => ({
@@ -63,8 +62,9 @@ export async function POST(req: NextRequest) {
           : undefined,
       },
     });
-    imported++;
-  }
+  });
 
-  return Response.json({ ok: true, imported });
+  await db.$transaction(creates);
+
+  return Response.json({ ok: true, imported: validTasks.length });
 }

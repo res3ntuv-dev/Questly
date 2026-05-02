@@ -40,7 +40,7 @@ export class XPService {
       bonuses.push("Świeży start! +5 XP");
     }
 
-    // Streak bonus
+    // Streak bonus (read-only — streak is managed by TaskCompletionService)
     const stats = await this.getOrCreateUserStats(userId);
     if (stats.streakDays > 0) {
       const streakBonus = Math.floor(xp * stats.streakDays * this.STREAK_BONUS_MULTIPLIER);
@@ -48,12 +48,11 @@ export class XPService {
       bonuses.push(`Pasa ${stats.streakDays}d! +${streakBonus} XP`);
     }
 
-    // Update stats
+    // Update XP only — do NOT update streak here (handled by TaskCompletionService)
     await db.userStats.update({
       where: { userId },
       data: {
         totalXP: { increment: xp },
-        lastActiveDate: new Date(),
       },
     });
 
@@ -75,47 +74,6 @@ export class XPService {
       },
     });
     return this.TASK_COMPLETION_XP;
-  }
-
-  /**
-   * Update user streak based on last activity
-   */
-  async updateStreak(userId: string): Promise<boolean> {
-    const stats = await this.getOrCreateUserStats(userId);
-    const now = new Date();
-    const lastActive = stats.lastActiveDate;
-
-    if (!lastActive) {
-      await db.userStats.update({
-        where: { userId },
-        data: { streakDays: 1 },
-      });
-      return true;
-    }
-
-    const lastActiveDate = new Date(lastActive);
-    lastActiveDate.setHours(0, 0, 0, 0);
-    const today = new Date(now);
-    today.setHours(0, 0, 0, 0);
-
-    const diffMs = today.getTime() - lastActiveDate.getTime();
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-
-    if (diffDays === 0) {
-      return false;
-    } else if (diffDays === 1) {
-      await db.userStats.update({
-        where: { userId },
-        data: { streakDays: { increment: 1 } },
-      });
-      return true;
-    } else {
-      await db.userStats.update({
-        where: { userId },
-        data: { streakDays: 1 },
-      });
-      return true;
-    }
   }
 
   /**
@@ -188,14 +146,21 @@ export class XPService {
   async checkAchievements(userId: string, alreadyUnlocked: string[] = []) {
     const stats = await this.getOrCreateUserStats(userId);
 
+    const [tasksCompleted, stepsCompleted, checkinsCount, crisisUsed] = await Promise.all([
+      db.task.count({ where: { userId, parentTaskId: null, status: "DONE", deletedAt: null } }),
+      db.task.count({ where: { userId, parentTaskId: { not: null }, status: "DONE" } }),
+      db.dailyCheckin.count({ where: { userId } }),
+      db.aIUsageLog.count({ where: { userId } }),
+    ]);
+
     const achievementStats = {
       totalXP: stats.totalXP,
       level: getLevel(stats.totalXP),
       streakDays: stats.streakDays,
-      tasksCompleted: 0, // Not tracked in current schema
-      stepsCompleted: Math.floor(stats.totalXP / 10), // Estimate
-      crisisUsed: 0, // Not tracked
-      checkinsCount: 0, // Not tracked
+      tasksCompleted,
+      stepsCompleted,
+      crisisUsed,
+      checkinsCount,
     };
 
     const newAchievements = ACHIEVEMENTS.filter(

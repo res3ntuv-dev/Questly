@@ -27,6 +27,17 @@ export async function POST(req: Request) {
       },
     });
 
+    // Move carried-over tasks to tomorrow
+    if (carriedOverIds.length > 0) {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(9, 0, 0, 0);
+      await db.task.updateMany({
+        where: { id: { in: carriedOverIds }, userId: session.user.id as string },
+        data: { dueDate: tomorrow },
+      });
+    }
+
     return Response.json({ success: true });
   } catch (error) {
     console.error("Shutdown API error:", error);

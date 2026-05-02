@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { timingSafeEqual } from "crypto";
 import { db } from "@/lib/db";
 
 // Payment event types from Ko-fi
@@ -25,16 +26,19 @@ interface KofiPayload {
 
 export async function POST(req: NextRequest) {
   const secret = process.env.KOFI_WEBHOOK_SECRET;
-  
-  // Log all webhooks for debugging
   const timestamp = new Date().toISOString();
+
+  if (!secret) {
+    console.error(`[${timestamp}] KOFI_WEBHOOK_SECRET is not configured`);
+    return Response.json({ error: "Webhook not configured" }, { status: 500 });
+  }
+
   console.log(`[${timestamp}] Ko-fi webhook received`);
 
   let body: URLSearchParams;
   try {
     const text = await req.text();
     body = new URLSearchParams(text);
-    console.log(`[${timestamp}] Raw body received`);
   } catch (e) {
     console.error(`[${timestamp}] Failed to parse body:`, e);
     return Response.json({ error: "Invalid body" }, { status: 400 });
@@ -50,27 +54,30 @@ export async function POST(req: NextRequest) {
 
   try {
     payload = JSON.parse(dataParam);
-    console.log(`[${timestamp}] Parsed payload:`, {
-      type: payload.type,
-      email: payload.email,
-      is_subscription_payment: payload.is_subscription_payment,
-      tier_name: payload.tier_name,
-      transaction_id: payload.kofi_transaction_id,
-    });
   } catch (e) {
     console.error(`[${timestamp}] Invalid JSON in data:`, e);
     return Response.json({ error: "Invalid JSON in data" }, { status: 400 });
   }
 
-  if (!secret) {
-    console.error(`[${timestamp}] KOFI_WEBHOOK_SECRET is not configured`);
-    return Response.json({ error: "Webhook not configured" }, { status: 500 });
-  }
-
-  if (payload.verification_token !== secret) {
+  const tokenValid = !!payload.verification_token && (() => {
+    try {
+      const a = Buffer.from(payload.verification_token!);
+      const b = Buffer.from(secret);
+      return a.length === b.length && timingSafeEqual(a, b);
+    } catch { return false; }
+  })();
+  if (!tokenValid) {
     console.error(`[${timestamp}] Invalid verification token`);
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  console.log(`[${timestamp}] Verified payload:`, {
+    type: payload.type,
+    email: payload.email,
+    is_subscription_payment: payload.is_subscription_payment,
+    tier_name: payload.tier_name,
+    transaction_id: payload.kofi_transaction_id,
+  });
 
   // Idempotency check: prevent duplicate processing
   const existingLog = await db.kofiPaymentLog.findUnique({

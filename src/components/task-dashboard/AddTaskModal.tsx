@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { X, Loader2, Sparkles, CheckCircle2 } from "lucide-react";
+import { X, Loader2, Sparkles, CheckCircle2, Plus, Trash2 } from "lucide-react";
 import type { Project } from "@/types/entities";
 import { TASK_TEMPLATES } from "@/lib/task-templates";
 import { KofiBanner } from "@/components/KofiBanner";
@@ -31,6 +31,8 @@ interface AddTaskModalProps {
     projectId?: string;
     steps?: { title: string; estimatedMinutes: number }[];
     tag?: string;
+    queue?: boolean;
+    recurringRule?: string;
   }) => void;
   onDecompose: (title: string, mood: "great" | "ok" | "bad", dueDate?: string) => Promise<{
     steps: { title: string; estimatedMinutes: number }[];
@@ -61,6 +63,8 @@ export function AddTaskModal({
   const [editingStep, setEditingStep] = useState<number | null>(null);
   const [previewTag, setPreviewTag] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [recurringRule, setRecurringRule] = useState("");
+  const [newStepTitle, setNewStepTitle] = useState("");
 
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -73,6 +77,8 @@ export function AddTaskModal({
       setProjectId(null);
       setPreviewSteps([]);
       setPreviewTag(null);
+      setRecurringRule("");
+      setNewStepTitle("");
       setTimeout(() => inputRef.current?.focus(), 100);
 
       // Fetch projects
@@ -95,7 +101,7 @@ export function AddTaskModal({
     setDecomposing(false);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = (queue?: boolean) => {
     onSubmit({
       title: title.trim(),
       mood,
@@ -104,7 +110,19 @@ export function AddTaskModal({
       projectId: projectId || undefined,
       steps: previewSteps.length > 0 ? previewSteps : undefined,
       tag: previewTag || undefined,
+      queue: queue ?? false,
+      recurringRule: recurringRule || undefined,
     });
+  };
+
+  const handleAddStep = () => {
+    if (!newStepTitle.trim()) return;
+    setPreviewSteps((prev) => [...prev, { title: newStepTitle.trim(), estimatedMinutes: 15 }]);
+    setNewStepTitle("");
+  };
+
+  const handleRemoveStep = (i: number) => {
+    setPreviewSteps((prev) => prev.filter((_, idx) => idx !== i));
   };
 
   const handleTemplateSelect = (templateTitle: string) => {
@@ -273,10 +291,24 @@ export function AddTaskModal({
               </>
             )}
 
+            {/* Recurring rule */}
+            <label className="block font-bold mb-2 text-sm">Powtarzanie</label>
+            <select
+              value={recurringRule}
+              onChange={(e) => setRecurringRule(e.target.value)}
+              className="nb-input mb-5"
+            >
+              <option value="">Jednorazowe</option>
+              <option value="daily">Codziennie</option>
+              <option value="weekdays">Dni robocze (pon–pt)</option>
+              <option value="weekly">Co tydzień</option>
+              <option value="monthly">Co miesiąc</option>
+            </select>
+
             {/* Actions */}
             <div className="flex gap-3">
               <button
-                onClick={() => onSubmit({ title: title.trim(), mood, dueDate: dueDate || undefined, priority: priority || undefined })}
+                onClick={() => onSubmit({ title: title.trim(), mood, dueDate: dueDate || undefined, priority: priority || undefined, recurringRule: recurringRule || undefined, queue: false })}
                 disabled={!title.trim() || decomposing || loading}
                 className="nb-btn nb-btn-ghost flex-1"
               >
@@ -329,6 +361,15 @@ export function AddTaskModal({
                   >
                     {i + 1}
                   </span>
+                  <button
+                    onClick={() => handleRemoveStep(i)}
+                    className="ml-auto flex-shrink-0"
+                    style={{ background: "none", border: "none", cursor: "pointer", color: "#FF6B6B", padding: "2px 4px" }}
+                    title="Usuń krok"
+                    aria-label={`Usuń krok ${i + 1}`}
+                  >
+                    <Trash2 size={14} />
+                  </button>
                   {editingStep === i ? (
                     <div className="flex-1 flex flex-col gap-1">
                       <input
@@ -370,20 +411,50 @@ export function AddTaskModal({
               ))}
             </div>
 
+            {/* Add step manually */}
+            <div className="flex gap-2 mb-4">
+              <input
+                className="nb-input flex-1"
+                placeholder="Dodaj krok ręcznie…"
+                value={newStepTitle}
+                onChange={(e) => setNewStepTitle(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAddStep(); } }}
+                style={{ fontSize: "0.85rem" }}
+              />
+              <button
+                onClick={handleAddStep}
+                disabled={!newStepTitle.trim()}
+                className="nb-btn nb-btn-ghost"
+                style={{ padding: "8px 12px" }}
+                title="Dodaj krok"
+              >
+                <Plus size={16} />
+              </button>
+            </div>
+
             <div className="flex gap-3">
               <button onClick={() => setStep("input")} className="nb-btn nb-btn-ghost">
                 Wróć
               </button>
               <button
-                onClick={handleSubmit}
+                onClick={() => handleSubmit(true)}
                 disabled={loading}
-                className="nb-btn nb-btn-primary flex-1 justify-center text-lg"
+                className="nb-btn nb-btn-ghost flex-1 justify-center"
+                title="Dodaj do kolejki — zaczniesz kiedy będziesz gotowy"
+              >
+                Na później
+              </button>
+              <button
+                onClick={() => handleSubmit(false)}
+                disabled={loading}
+                className="nb-btn nb-btn-primary justify-center text-lg"
+                style={{ flex: 2 }}
               >
                 {loading ? (
                   <Loader2 size={20} className="animate-spin" />
                 ) : (
                   <>
-                    <CheckCircle2 size={20} /> Dodaj zadanie
+                    <CheckCircle2 size={20} /> Dodaj
                   </>
                 )}
               </button>

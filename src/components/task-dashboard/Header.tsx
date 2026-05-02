@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Plus, Zap, Flame, Menu, Timer, CheckCircle2, LogOut, Trophy, TrendingUp, CalendarDays, Users, Send, Trash2, Star, Sparkles, MessageSquare } from "lucide-react";
+import { Plus, Zap, Flame, Menu, Timer, CheckCircle2, LogOut, Trophy, TrendingUp, CalendarDays, Users, Send, Bell, Trash2, Star, Sparkles, MessageSquare, LayoutList, Inbox, FolderOpen, NotebookPen, Medal, Target } from "lucide-react";
 import { QuestlyLogo } from "@/components/QuestlyLogo";
 import { signOut } from "next-auth/react";
 import type { Session } from "next-auth";
@@ -9,6 +9,7 @@ import type { UserStatsState } from "@/hooks/useUserStats";
 import { TimerDisplay } from "./TimerDisplay";
 import type { TimerState } from "@/hooks/useTimer";
 import { useLanguage } from "@/lib/i18n";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 
 interface HeaderProps {
   session: Session | null;
@@ -23,11 +24,13 @@ interface HeaderProps {
   onCheckin: () => void;
   onDailyPlan: () => void;
   onBodyDouble: () => void;
+  onBuddyNudge: () => void;
   onAIChat: () => void;
   onReview: () => void;
   onShortcuts: () => void;
   onFeedback: () => void;
   onShutdown: () => void;
+  onBrainMode: () => void;
   onFreeze: () => void;
   timerActions: {
     setPreset: (min: number) => void;
@@ -38,9 +41,16 @@ interface HeaderProps {
 }
 
 const NAV_ITEMS_BASE = [
+  { key: "navAllTasks" as const, href: "/all-tasks", icon: LayoutList },
+  { key: "navInbox" as const, href: "/inbox", icon: Inbox },
+  { key: "navNotes" as const, href: "/notes", icon: NotebookPen },
+  { key: "navProjects" as const, href: "/projects", icon: FolderOpen },
   { key: "navHistory" as const, href: "/history", icon: CheckCircle2 },
   { key: "navStats" as const, href: "/stats", icon: TrendingUp },
   { key: "navLeaderboard" as const, href: "/leaderboard", icon: Trophy },
+  { key: "navAchievements" as const, href: "/achievements", icon: Medal },
+  { key: "navGoals" as const, href: "/goals", icon: Target },
+  { key: "navAccountability" as const, href: "/accountability", icon: Users },
   { key: "navCalendar" as const, href: "/calendar", icon: CalendarDays },
   { key: "navHabits" as const, href: "/habits", icon: Flame },
   { key: "navWeeklyReport" as const, href: "/weekly-report", icon: Sparkles },
@@ -60,11 +70,13 @@ export function Header({
   onCheckin,
   onDailyPlan,
   onBodyDouble,
+  onBuddyNudge,
   onAIChat,
   onReview,
   onShortcuts,
   onFeedback,
   onShutdown,
+  onBrainMode,
   onFreeze,
   timerActions,
 }: HeaderProps) {
@@ -146,6 +158,9 @@ export function Header({
           />
           <HeaderButton icon={<CheckCircle2 size={18} />} label="Check-in" onClick={onCheckin} />
 
+          {/* Theme Switcher */}
+          <ThemeSwitcher />
+
           {/* Separator */}
           <div style={{ width: "1px", height: "24px", backgroundColor: "#00000022", margin: "0 4px" }} />
 
@@ -175,11 +190,13 @@ export function Header({
             navItems={navItems}
             onDailyPlan={onDailyPlan}
             onBodyDouble={onBodyDouble}
+            onBuddyNudge={onBuddyNudge}
             onAIChat={onAIChat}
             onReview={onReview}
             onShortcuts={onShortcuts}
             onFeedback={onFeedback}
             onShutdown={onShutdown}
+            onBrainMode={onBrainMode}
           />
         </div>
       </div>
@@ -231,21 +248,25 @@ function HeaderMenu({
   navItems,
   onDailyPlan,
   onBodyDouble,
+  onBuddyNudge,
   onAIChat,
   onReview,
   onShortcuts,
   onFeedback,
   onShutdown,
+  onBrainMode,
 }: {
   t: ReturnType<typeof useLanguage>["t"];
   navItems: { key: string; href: string; icon: React.ElementType; label: string }[];
   onDailyPlan: () => void;
   onBodyDouble: () => void;
+  onBuddyNudge: () => void;
   onAIChat: () => void;
   onReview: () => void;
   onShortcuts: () => void;
   onFeedback: () => void;
   onShutdown: () => void;
+  onBrainMode: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -358,7 +379,9 @@ function HeaderMenu({
         >
           <MenuItem role="menuitem" icon={<Zap size={16} aria-hidden="true" />} label={t.menuDailyPlan} onClick={() => handleItemClick(onDailyPlan)} />
           <MenuItem role="menuitem" icon={<Users size={16} aria-hidden="true" />} label={t.menuWorkTogether} onClick={() => handleItemClick(onBodyDouble)} />
+          <MenuItem role="menuitem" icon={<Bell size={16} aria-hidden="true" />} label="Buddy Nudge" onClick={() => handleItemClick(onBuddyNudge)} />
           <MenuItem role="menuitem" icon={<Send size={16} aria-hidden="true" />} label={t.menuAIChat} onClick={() => handleItemClick(onAIChat)} />
+          <MenuItem role="menuitem" icon={<span aria-hidden="true" style={{ fontSize: "14px" }}>🧠</span>} label="Brain Mode" onClick={() => handleItemClick(onBrainMode)} />
           <MenuItem role="menuitem" icon={<span aria-hidden="true" style={{ fontSize: "14px" }}>🌙</span>} label={t.menuShutdown} onClick={() => handleItemClick(onShutdown)} />
 
           <div role="separator" style={{ borderTop: "1px solid #eee", margin: "4px 0" }} />

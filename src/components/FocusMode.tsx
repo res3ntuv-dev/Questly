@@ -6,6 +6,8 @@ import confetti from "canvas-confetti";
 import { playDoneSound } from "@/lib/sounds";
 
 const TIMER_PRESETS = [10, 15, 25, 50];
+const POMODORO_WORK = 25;
+const POMODORO_BREAK = 5;
 
 const SOUNDS = [
   { id: "off",   label: "Cisza",        emoji: "🔇" },
@@ -41,6 +43,9 @@ export function FocusMode({
   const [secondsLeft, setSecondsLeft] = useState((stepEstimatedMinutes ?? 25) * 60);
   const [running, setRunning] = useState(false);
   const [timerDone, setTimerDone] = useState(false);
+  const [pomodoroMode, setPomodoroMode] = useState(false);
+  const [pomodoroPhase, setPomodoroPhase] = useState<"work" | "break">("work");
+  const [pomodoroCount, setPomodoroCount] = useState(0);
   const [stepSeconds, setStepSeconds] = useState(0);
   const [doneAnim, setDoneAnim] = useState(false);
   const [activeSound, setActiveSound] = useState<SoundId>("off");
@@ -62,12 +67,38 @@ export function FocusMode({
   const circumference = 2 * Math.PI * 80;
   const strokeDashoffset = circumference - (progress / 100) * circumference;
 
+  const switchPomodoroPhase = useCallback((currentPhase: "work" | "break", count: number) => {
+    if (currentPhase === "work") {
+      setPomodoroPhase("break");
+      setPomodoroCount((c) => c + 1);
+      setTimerMinutes(POMODORO_BREAK);
+      setSecondsLeft(POMODORO_BREAK * 60);
+      setTimerDone(false);
+      setRunning(true);
+    } else {
+      setPomodoroPhase("work");
+      setTimerMinutes(POMODORO_WORK);
+      setSecondsLeft(POMODORO_WORK * 60);
+      setTimerDone(false);
+      setRunning(true);
+    }
+  }, []);
+
   const handleTimerDone = useCallback(() => {
     setRunning(false);
     setTimerDone(true);
     playDoneSound();
     confetti({ particleCount: 80, spread: 60, origin: { y: 0.5 }, colors: ["#FFE500", "#B8FF57", "#00D4FF"] });
-  }, []);
+    if (pomodoroMode) {
+      // auto-switch after 1.5s
+      setTimeout(() => {
+        setPomodoroPhase((phase) => {
+          switchPomodoroPhase(phase, pomodoroCount);
+          return phase; // switchPomodoroPhase handles the update
+        });
+      }, 1500);
+    }
+  }, [pomodoroMode, pomodoroCount, switchPomodoroPhase]);
 
   useEffect(() => {
     if (running) {
@@ -123,8 +154,19 @@ export function FocusMode({
   }, []); // Stable - no re-registration on prop changes
 
   function selectPreset(min: number) {
+    setPomodoroMode(false);
     setTimerMinutes(min);
     setSecondsLeft(min * 60);
+    setRunning(false);
+    setTimerDone(false);
+  }
+
+  function startPomodoro() {
+    setPomodoroMode(true);
+    setPomodoroPhase("work");
+    setPomodoroCount(0);
+    setTimerMinutes(POMODORO_WORK);
+    setSecondsLeft(POMODORO_WORK * 60);
     setRunning(false);
     setTimerDone(false);
   }
@@ -324,8 +366,31 @@ export function FocusMode({
           </div>
         </div>
 
+        {/* Pomodoro mode indicator */}
+        {pomodoroMode && (
+          <div className="flex items-center gap-2 mb-3">
+            <span
+              className="font-black text-xs rounded-lg px-3 py-1"
+              style={{
+                backgroundColor: pomodoroPhase === "work" ? "#FF6B6B" : "#B8FF57",
+                color: "#000",
+                border: "2px solid #000",
+              }}
+            >
+              {pomodoroPhase === "work" ? "🍅 PRACA" : "☕ PRZERWA"} #{pomodoroCount + (pomodoroPhase === "work" ? 1 : pomodoroCount)}
+            </span>
+            <button
+              onClick={() => { setPomodoroMode(false); selectPreset(25); }}
+              className="font-black text-xs"
+              style={{ background: "none", border: "none", color: "#444", cursor: "pointer" }}
+            >
+              ✕ wyłącz
+            </button>
+          </div>
+        )}
+
         {/* Preset buttons */}
-        <div className="flex gap-2 mb-5">
+        <div className="flex gap-2 mb-5 flex-wrap justify-center">
           {TIMER_PRESETS.map((min) => (
             <button
               key={min}
@@ -333,9 +398,9 @@ export function FocusMode({
               className="font-black text-sm rounded-lg"
               style={{
                 padding: "6px 14px",
-                backgroundColor: timerMinutes === min ? "#FFE500" : "#1a1a1a",
-                color: timerMinutes === min ? "#000" : "#666",
-                border: timerMinutes === min ? "2px solid #FFE500" : "2px solid #333",
+                backgroundColor: !pomodoroMode && timerMinutes === min ? "#FFE500" : "#1a1a1a",
+                color: !pomodoroMode && timerMinutes === min ? "#000" : "#666",
+                border: !pomodoroMode && timerMinutes === min ? "2px solid #FFE500" : "2px solid #333",
                 cursor: "pointer",
                 transition: "all 0.15s",
               }}
@@ -343,6 +408,20 @@ export function FocusMode({
               {min}m
             </button>
           ))}
+          <button
+            onClick={startPomodoro}
+            className="font-black text-sm rounded-lg"
+            style={{
+              padding: "6px 14px",
+              backgroundColor: pomodoroMode ? "#FF6B6B" : "#1a1a1a",
+              color: pomodoroMode ? "#000" : "#666",
+              border: pomodoroMode ? "2px solid #FF6B6B" : "2px solid #333",
+              cursor: "pointer",
+              transition: "all 0.15s",
+            }}
+          >
+            🍅 Pomodoro
+          </button>
         </div>
 
         {/* Ambient sound picker */}

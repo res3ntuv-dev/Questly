@@ -13,8 +13,7 @@ const DEMO_META = [
 ];
 
 export function AnimatedHeroMock() {
-  const { t, lang } = useLanguage();
-  const getText = (key: string) => t(key) as string;
+  const { tString: getText, t, lang } = useLanguage();
   const stepTitles = t("demoMockup.steps") as string[];
 
   const DEMO_STEPS = DEMO_META.map((meta, i) => ({
@@ -52,9 +51,9 @@ export function AnimatedHeroMock() {
   const current = DEMO_STEPS[demoStep];
 
   return (
-    <div className="flex flex-col items-center gap-4 relative">
+    <div className="flex flex-col items-center gap-4">
       <div
-        className="nb-card p-6 w-full max-w-sm"
+        className="nb-card p-6 w-full max-w-sm relative"
         style={{
           backgroundColor: "#fff",
           transform: doneAnim ? "scale(1.03)" : "scale(1)",

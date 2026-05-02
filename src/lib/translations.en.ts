@@ -45,6 +45,9 @@ export const en = {
     startFree: "Start for free",
     changelog: "What's new",
     tasks: "Tasks",
+    allTasks: "List",
+    inbox: "Inbox",
+    habits: "Habits",
     profile: "Profile",
     history: "History",
     leaderboard: "Leaderboard",
@@ -174,6 +177,9 @@ export const en = {
       link: "Make a one-time donation",
     },
     comparisonTitle: "Compare plans",
+    colFree: "Free",
+    colBasic: "Basic",
+    colPremium: "Unlimited",
     comparisonRows: [
       { feature: "Active tasks", free: "5", basic: "25", premium: "∞" },
       { feature: "AI decomposition / day", free: "3", basic: "20", premium: "∞" },
@@ -319,6 +325,8 @@ export const en = {
     confirmPassword: "Confirm password",
     confirmPasswordPlaceholder: "Repeat password",
     errorPasswordMismatch: "Passwords do not match.",
+    passwordMatch: "✓ Passwords match",
+    passwordMismatch: "Passwords do not match",
     tosPrefix: "By signing up you accept the",
     tosLink: "Terms of Service",
     tosAnd: "and",
@@ -542,6 +550,11 @@ export const en = {
     },
     achievement: {
       title: "Achievement unlocked!",
+    },
+    achievements: {
+      nextUp: "Next achievements",
+      allComplete: "All achievements unlocked!",
+      showMore: "Show more",
     },
   },
 };

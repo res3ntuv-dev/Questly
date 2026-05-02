@@ -81,13 +81,13 @@ export async function GET(req: Request) {
       lastActiveDate: { lt: todayStart },
     },
     include: {
-      user: { select: { email: true, name: true } },
+      user: { select: { email: true, name: true, emailOptOut: true, emailReminders: true } },
     },
   });
 
   let sent = 0;
   for (const stats of usersAtRisk) {
-    if (!stats.user?.email) continue;
+    if (!stats.user?.email || stats.user.emailOptOut || !stats.user.emailReminders) continue;
     await sendReminderEmail(stats.user.email, stats.user.name, stats.streakDays);
     sent++;
   }

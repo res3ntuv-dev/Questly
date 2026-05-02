@@ -6,15 +6,26 @@ import { useRouter } from "next/navigation";
 import { Loader2, Plus, Flame, Trash2, X } from "lucide-react";
 
 type HabitLog = { id: string; date: string };
+type HabitType = "boolean" | "count" | "time";
+
 type Habit = {
   id: string;
   name: string;
   emoji: string;
   color: string;
+  habitType: HabitType;
+  targetValue: number | null;
+  stackAfterId: string | null;
   streakDays: number;
   bestStreak: number;
   lastLogDate: string | null;
   logs: HabitLog[];
+};
+
+const HABIT_TYPE_LABELS: Record<HabitType, string> = {
+  boolean: "Tak/Nie",
+  count: "Liczba",
+  time: "Czas (min)",
 };
 
 const EMOJI_OPTIONS = ["✅", "💪", "🏃", "📚", "💧", "🧘", "🥗", "😴", "🎯", "✍️", "🚫", "🌿"];
@@ -44,6 +55,9 @@ export default function HabitsPage() {
   const [newName, setNewName] = useState("");
   const [newEmoji, setNewEmoji] = useState("✅");
   const [newColor, setNewColor] = useState("#FFE500");
+  const [newHabitType, setNewHabitType] = useState<HabitType>("boolean");
+  const [newTargetValue, setNewTargetValue] = useState("");
+  const [newStackAfterId, setNewStackAfterId] = useState("");
   const [adding, setAdding] = useState(false);
   const [toggling, setToggling] = useState<string | null>(null);
   const [editingHabit, setEditingHabit] = useState<string | null>(null);
@@ -94,11 +108,21 @@ export default function HabitsPage() {
     await fetch("/api/habits", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: newName.trim(), emoji: newEmoji, color: newColor }),
+      body: JSON.stringify({
+        name: newName.trim(),
+        emoji: newEmoji,
+        color: newColor,
+        habitType: newHabitType,
+        targetValue: newTargetValue ? parseInt(newTargetValue) : null,
+        stackAfterId: newStackAfterId || null,
+      }),
     });
     setNewName("");
     setNewEmoji("✅");
     setNewColor("#FFE500");
+    setNewHabitType("boolean");
+    setNewTargetValue("");
+    setNewStackAfterId("");
     setShowAdd(false);
     setAdding(false);
     fetchHabits();
@@ -210,6 +234,54 @@ export default function HabitsPage() {
                   ))}
                 </div>
               </div>
+              <div>
+                <p className="text-xs font-bold mb-2" style={{ color: "#555" }}>Typ nawyku</p>
+                <div className="flex gap-2">
+                  {(["boolean", "count", "time"] as HabitType[]).map((t) => (
+                    <button
+                      key={t} type="button"
+                      onClick={() => setNewHabitType(t)}
+                      className="flex-1 nb-btn"
+                      style={{
+                        padding: "6px 8px",
+                        fontSize: "0.75rem",
+                        fontWeight: 900,
+                        backgroundColor: newHabitType === t ? "#000" : "#fff",
+                        color: newHabitType === t ? "#FFE500" : "#000",
+                        border: "2px solid #000",
+                      }}
+                    >
+                      {HABIT_TYPE_LABELS[t]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {newHabitType !== "boolean" && (
+                <input
+                  type="number"
+                  min={1}
+                  value={newTargetValue}
+                  onChange={(e) => setNewTargetValue(e.target.value)}
+                  placeholder={newHabitType === "count" ? "Cel: ile razy?" : "Cel: ile minut?"}
+                  className="nb-input"
+                />
+              )}
+              {habits.length > 0 && (
+                <div>
+                  <p className="text-xs font-bold mb-1" style={{ color: "#555" }}>Stack po (opcjonalnie)</p>
+                  <select
+                    value={newStackAfterId}
+                    onChange={(e) => setNewStackAfterId(e.target.value)}
+                    className="nb-input"
+                    style={{ fontSize: "0.85rem" }}
+                  >
+                    <option value="">— brak —</option>
+                    {habits.map((h) => (
+                      <option key={h.id} value={h.id}>{h.emoji} {h.name}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <button
                 type="submit"
                 disabled={!newName.trim() || adding}

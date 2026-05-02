@@ -38,7 +38,7 @@ async function sendWeeklyDigest(
       : "Dobra robota! Każdy ukończony krok to zwycięstwo nad ADHD 🎯";
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
+  const timeout = setTimeout(() => controller.abort(), 15000);
 
   try {
     await fetch("https://api.resend.com/emails", {
@@ -126,26 +126,10 @@ export async function GET(req: Request) {
   let skip = 0;
 
   while (true) {
-    // Fetch users in batches - filter for users with non-empty email and stats
+    // Fetch users in batches - filter for users with non-empty email and email preferences
     const batch = await db.user.findMany({
-      where: { email: { gt: "" } },
-      include: {
-        stats: true,
-        tasks: {
-          where: {
-            updatedAt: { gte: weekAgo },
-            status: "DONE",
-            parentTaskId: null,
-          },
-          select: {
-            id: true,
-            tags: true,
-            xpValue: true,
-            updatedAt: true,
-            _count: { select: { subtasks: { where: { status: "DONE" } } } },
-          },
-        },
-      },
+      where: { email: { gt: "" }, emailOptOut: false, weeklyDigest: true },
+      select: { id: true, email: true, name: true },
       take: BATCH_SIZE,
       skip,
     });
@@ -156,11 +140,20 @@ export async function GET(req: Request) {
     for (const user of batch) {
       if (!user.email) continue;
 
-      const tasks = user.tasks;
+      const [tasks, stats] = await Promise.all([
+        db.task.findMany({
+          where: { userId: user.id, updatedAt: { gte: weekAgo }, status: "DONE", parentTaskId: null },
+          select: {
+            id: true, tags: true, xpValue: true, updatedAt: true,
+            _count: { select: { subtasks: { where: { status: "DONE" } } } },
+          },
+        }),
+        db.userStats.findUnique({ where: { userId: user.id }, select: { streakDays: true, level: true } }),
+      ]);
+
       const tasksCompleted = tasks.length;
-      // Use _count to avoid loading all subtasks into memory
-      const stepsCompleted = tasks.reduce((sum: number, t: typeof tasks[number]) => sum + (t._count?.subtasks ?? 0), 0);
-      const xpGained = tasks.reduce((sum: number, t: typeof tasks[number]) => sum + (t.xpValue ?? 0), 0);
+      const stepsCompleted = tasks.reduce((sum, t) => sum + (t._count?.subtasks ?? 0), 0);
+      const xpGained = tasks.reduce((sum, t) => sum + (t.xpValue ?? 0), 0);
 
       const tagCounts: Record<string, number> = {};
       for (const t of tasks) {
@@ -178,19 +171,23 @@ export async function GET(req: Request) {
       }
       const bestDay = Object.keys(dayCounts).sort((a, b) => dayCounts[b] - dayCounts[a])[0] ?? null;
 
-      await sendWeeklyDigest(user.email, user.name, {
-        tasksCompleted,
-        stepsCompleted,
-        xpGained,
-        streakDays: user.stats?.streakDays ?? 0,
-        level: user.stats?.level ?? 1,
-        topTag,
-        bestDay,
-      });
-      sent++;
+      try {
+        await sendWeeklyDigest(user.email, user.name, {
+          tasksCompleted,
+          stepsCompleted,
+          xpGained,
+          streakDays: stats?.streakDays ?? 0,
+          level: stats?.level ?? 1,
+          topTag,
+          bestDay,
+        });
+        sent++;
+      } catch (e) {
+        console.error(`[weekly-digest] Failed for ${user.email}:`, e);
+      }
 
-      // Rate limiting: small delay between emails to avoid overwhelming the email service
-      await new Promise((r) => setTimeout(r, 100));
+      // Rate limiting: small delay between emails
+      await new Promise((r) => setTimeout(r, 50));
     }
 
     skip += BATCH_SIZE;

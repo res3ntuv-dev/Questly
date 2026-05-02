@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 
 // Edge-compatible in-memory rate limiter (no Redis/Node.js deps)
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
+const MAX_MAP_SIZE = 10000; // Prevent memory exhaustion
 
 function edgeRateLimit(
   key: string,
@@ -13,6 +14,15 @@ function edgeRateLimit(
   const record = rateLimitMap.get(key);
 
   if (!record || now > record.resetTime) {
+    // Prevent unbounded map growth
+    if (rateLimitMap.size >= MAX_MAP_SIZE && !record) {
+      // Emergency cleanup: remove 10% oldest entries
+      const entries = Array.from(rateLimitMap.entries());
+      entries.sort((a, b) => a[1].resetTime - b[1].resetTime);
+      for (let i = 0; i < entries.length * 0.1; i++) {
+        rateLimitMap.delete(entries[i][0]);
+      }
+    }
     rateLimitMap.set(key, { count: 1, resetTime: now + windowMs });
     return { ok: true, retryAfterMs: 0 };
   }
@@ -36,11 +46,26 @@ if (typeof globalThis !== "undefined") {
 }
 
 function getClientIP(req: NextRequest): string {
+  // Prefer CF-Connecting-IP (Cloudflare) as it's hardest to spoof
+  const cfIP = req.headers.get("cf-connecting-ip")?.trim();
+  if (cfIP && isValidIP(cfIP)) return cfIP;
+
   const xff = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (xff) return xff;
+  if (xff && isValidIP(xff)) return xff;
+
   const xri = req.headers.get("x-real-ip")?.trim();
-  if (xri) return xri;
-  return "unknown";
+  if (xri && isValidIP(xri)) return xri;
+
+  // Fallback to random ID per request (rate limit won't be effective but won't break)
+  return `req-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function isValidIP(ip: string): boolean {
+  // Basic IPv4 validation
+  const ipv4Regex = /^(\d{1,3}\.){3}\d{1,3}$/;
+  if (!ipv4Regex.test(ip)) return true; // Assume IPv6 or other is valid
+  const parts = ip.split(".").map(Number);
+  return parts.every(p => p >= 0 && p <= 255);
 }
 
 const RATE_LIMITS: Record<string, { limit: number; windowMs: number }> = {
@@ -130,6 +155,28 @@ export function middleware(req: NextRequest) {
           },
         }
       );
+    }
+
+    // CSRF protection for mutating operations
+    const method = req.method;
+    const isMutating = ["POST", "PATCH", "PUT", "DELETE"].includes(method);
+    const isAuthEndpoint = pathname.startsWith("/api/auth/") || pathname === "/api/login" || pathname === "/api/register" || pathname === "/api/kofi/webhook";
+
+    if (isMutating && !isAuthEndpoint) {
+      const origin = req.headers.get("origin");
+      const referer = req.headers.get("referer");
+      const allowedOrigin = process.env.NEXT_PUBLIC_APP_URL || "https://questly.app";
+
+      // Allow same-origin requests or requests with no origin (same-origin policy)
+      const isSameOrigin = !origin || origin === allowedOrigin || origin?.endsWith(new URL(allowedOrigin).hostname);
+      const isSameReferer = !referer || referer.startsWith(allowedOrigin);
+
+      if (!isSameOrigin && !isSameReferer) {
+        return new NextResponse(
+          JSON.stringify({ error: "CSRF verification failed" }),
+          { status: 403, headers: { "Content-Type": "application/json" } }
+        );
+      }
     }
   }
 

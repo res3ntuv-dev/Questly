@@ -21,7 +21,7 @@ export async function PATCH(
     return Response.json({ error: validation.error.message }, { status: validation.error.status });
   }
 
-  const { status } = validation.data!;
+  const { status, title, priority, dueDate, notes } = validation.data!;
 
   const task = await db.task.findFirst({
     where: { id, userId },
@@ -34,7 +34,13 @@ export async function PATCH(
 
   const updated = await db.task.update({
     where: { id },
-    data: { status },
+    data: {
+      ...(status !== undefined ? { status } : {}),
+      ...(title !== undefined ? { title } : {}),
+      ...(priority !== undefined ? { priority } : {}),
+      ...(dueDate !== undefined ? { dueDate: dueDate ? new Date(dueDate) : null } : {}),
+      ...(notes !== undefined ? { notes } : {}),
+    },
   });
 
   let completionResult = {

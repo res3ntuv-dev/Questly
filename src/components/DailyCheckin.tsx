@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, Loader2, ArrowRight, Sparkles, Zap } from "lucide-react";
+import { X, Loader2, ArrowRight, Sparkles, Zap, CheckSquare, Square } from "lucide-react";
 import { useModalA11y } from "@/hooks/useModalA11y";
 
 const MOODS = [
@@ -27,6 +27,27 @@ export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
   const [aiSummary, setAiSummary] = useState<{ summary: string; tip: string; xpToday: number; doneCount: number } | null>(null);
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [existingCheckin, setExistingCheckin] = useState<{ mood: number } | null>(null);
+  const [pendingTasks, setPendingTasks] = useState<{ id: string; title: string }[]>([]);
+  const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    fetch("/api/tasks?status=PENDING&limit=20")
+      .then((r) => r.json())
+      .then((d) => {
+        const tasks = Array.isArray(d) ? d : (d.tasks ?? []);
+        setPendingTasks(tasks.slice(0, 20).map((t: { id: string; title: string }) => ({ id: t.id, title: t.title })));
+      })
+      .catch(() => {});
+  }, []);
+
+  function toggleTask(id: string) {
+    setSelectedTaskIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   useEffect(() => {
     fetch("/api/user/checkin")
@@ -43,9 +64,10 @@ export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
 
   async function handleSubmit() {
     setLoading(true);
-    const plannedTasks = plan.trim()
-      ? plan.split("\n").map((l) => l.trim()).filter(Boolean)
-      : [];
+    const plannedTasks = [
+      ...Array.from(selectedTaskIds).map((id) => pendingTasks.find((t) => t.id === id)?.title ?? "").filter(Boolean),
+      ...plan.split("\n").map((l) => l.trim()).filter(Boolean),
+    ];
 
     try {
       await fetch("/api/user/checkin", {
@@ -176,13 +198,41 @@ export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
                 ? "Co chcesz zapamiętać z dzisiaj? (opcjonalne)"
                 : "Co planujesz zrobić dziś? (opcjonalne)"}
             </label>
+
+            {!IS_EVENING && pendingTasks.length > 0 && (
+              <div className="mb-4">
+                <p className="text-xs font-bold mb-2" style={{ color: "#555" }}>Wybierz z listy zadań:</p>
+                <div className="flex flex-col gap-1" style={{ maxHeight: "160px", overflowY: "auto" }}>
+                  {pendingTasks.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => toggleTask(t.id)}
+                      className="flex items-center gap-2 rounded-lg text-left"
+                      style={{
+                        padding: "7px 10px",
+                        border: selectedTaskIds.has(t.id) ? "2px solid #000" : "2px solid #e0e0e0",
+                        backgroundColor: selectedTaskIds.has(t.id) ? "#FFE500" : "#f9f8e8",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {selectedTaskIds.has(t.id)
+                        ? <CheckSquare size={15} style={{ flexShrink: 0 }} />
+                        : <Square size={15} style={{ flexShrink: 0, color: "#aaa" }} />}
+                      <span className="text-sm font-medium truncate">{t.title}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <textarea
               value={plan}
               onChange={(e) => setPlan(e.target.value)}
               placeholder={IS_EVENING
                 ? "np. Skończyłem raport, miałem dobry fokus..."
-                : "np. Napisać esej\nOdpowiedzieć na maile\nTrening"}
-              rows={4}
+                : "Dodaj własne notatki (opcjonalnie)"}
+              rows={IS_EVENING ? 4 : 2}
               className="nb-input mb-6"
               style={{ resize: "none", fontFamily: "inherit" }}
             />

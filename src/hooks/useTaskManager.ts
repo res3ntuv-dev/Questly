@@ -8,6 +8,7 @@ interface TaskManagerState {
   tasks: Task[];
   loading: boolean;
   limitError: string | null;
+  error: string | null;
 }
 
 interface DecomposeResult {
@@ -19,11 +20,13 @@ interface TaskManagerActions {
   fetchTasks: () => Promise<void>;
   decomposeTask: (title: string, mood: "great" | "ok" | "bad", dueDate?: string) => Promise<DecomposeResult | null>;
   createTask: (data: CreateTaskData) => Promise<boolean>;
-  completeStep: (taskId: string, stepId: string, stepSeconds: number) => Promise<CompleteStepResult | null>;
+  updateTask: (taskId: string, data: { title?: string; priority?: string; dueDate?: string | null }) => Promise<void>;
+  completeStep: (taskId: string, stepId: string, stepSeconds: number, note?: string) => Promise<CompleteStepResult | null>;
   skipStep: (stepId: string) => Promise<void>;
   reorderSteps: (taskId: string, orderedIds: string[]) => Promise<void>;
   substepStep: (stepId: string) => Promise<void>;
   clearLimitError: () => void;
+  clearError: () => void;
 }
 
 interface CreateTaskData {
@@ -34,6 +37,7 @@ interface CreateTaskData {
   tag?: string;
   recurringRule?: string;
   projectId?: string;
+  queue?: boolean;
 }
 
 interface CompleteStepResult {
@@ -57,16 +61,19 @@ export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [limitError, setLimitError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const clearLimitError = useCallback(() => setLimitError(null), []);
+  const clearError = useCallback(() => setError(null), []);
 
   const fetchTasks = useCallback(async () => {
     try {
       const data = await api.tasks.getAll();
-      setTasks(data as unknown as Task[]);
-    } catch (error) {
-      if (error instanceof APIError) {
-        console.error("Failed to fetch tasks:", error.message);
+      setTasks(data as Task[]);
+    } catch (err) {
+      if (err instanceof APIError) {
+        setError(err.message);
+        setTimeout(() => setError(null), 5000);
       }
     } finally {
       setLoading(false);
@@ -118,11 +125,12 @@ export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
   const completeStep = useCallback(async (
     taskId: string,
     stepId: string,
-    stepSeconds: number
+    stepSeconds: number,
+    note?: string
   ): Promise<CompleteStepResult | null> => {
     try {
       // Single API call - server handles completion logic and returns all data
-      const result = await api.tasks.update(stepId, { status: "DONE" });
+      const result = await api.tasks.update(stepId, { status: "DONE", ...(note ? { notes: note } : {}) });
 
       // Optimistic UI update - merge server response with local state
       setTasks((prev) => prev.map((t) => {
@@ -162,8 +170,9 @@ export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
     })));
     try {
       await api.tasks.update(stepId, { status: "SKIPPED" });
-    } catch (error) {
-      console.error("Failed to skip step:", error);
+    } catch (err) {
+      setError(err instanceof APIError ? err.message : "Błąd podczas pomijania kroku");
+      setTimeout(() => setError(null), 5000);
       await fetchTasks();
     }
   }, [fetchTasks]);
@@ -172,8 +181,9 @@ export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
     try {
       await api.tasks.reorder(orderedIds);
       await fetchTasks();
-    } catch (error) {
-      console.error("Failed to reorder steps:", error);
+    } catch (err) {
+      setError(err instanceof APIError ? err.message : "Błąd podczas zmiany kolejności");
+      setTimeout(() => setError(null), 5000);
     }
   }, [fetchTasks]);
 
@@ -181,8 +191,9 @@ export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
     try {
       await api.tasks.substep(stepId);
       await fetchTasks();
-    } catch (error) {
-      console.error("Failed to substep:", error);
+    } catch (err) {
+      setError(err instanceof APIError ? err.message : "Błąd podczas dzielenia kroku");
+      setTimeout(() => setError(null), 5000);
     }
   }, [fetchTasks]);
 
@@ -190,17 +201,38 @@ export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
     tasks,
     loading,
     limitError,
+    error,
   };
+
+  const updateTask = useCallback(async (
+    taskId: string,
+    data: { title?: string; priority?: string; dueDate?: string | null }
+  ): Promise<void> => {
+    try {
+      const res = await fetch(`/api/tasks/${taskId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) return;
+      const updated = await res.json();
+      setTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, ...updated } : t));
+    } catch {
+      // silently fail — user stays in edit mode
+    }
+  }, []);
 
   const actions: TaskManagerActions = {
     fetchTasks,
     decomposeTask,
     createTask,
+    updateTask,
     completeStep,
     skipStep,
     reorderSteps,
     substepStep,
     clearLimitError,
+    clearError,
   };
 
   return [state, actions];

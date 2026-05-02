@@ -55,13 +55,15 @@ export class PlanService {
       const sub = await tx.subscription.findUnique({ where: { userId } });
       if (!sub || sub.status !== "ACTIVE") return { plan: "FREE" as PlanType, expired: false };
 
-      // Handle Ko-fi supporter logic
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const subAny = sub as any; // Schema has these fields, TS types need regeneration
+      // Handle Ko-fi supporter logic - use type-safe approach with explicit fields
+      if (sub.plan === "SUPPORTER") {
+        // Prisma JSON field access - these are in the schema
+        const expiresAt = (sub as unknown as { expiresAt: Date | null }).expiresAt;
+        const kofiType = (sub as unknown as { kofiType: string | null }).kofiType;
+        const kofiTier = (sub as unknown as { kofiTier: string | null }).kofiTier;
 
-      if ((sub.plan as string) === "SUPPORTER") {
         // Check expiration for memberships
-        if (subAny.expiresAt && subAny.expiresAt < now) {
+        if (expiresAt && expiresAt < now) {
           await tx.subscription.update({
             where: { userId },
             data: { plan: "FREE", status: "INACTIVE" },
@@ -69,9 +71,9 @@ export class PlanService {
           return { plan: "FREE" as PlanType, expired: true };
         }
         // One-time donation
-        if (subAny.kofiType !== "membership") return { plan: "SUPPORTER_ONE_TIME" as PlanType, expired: false };
+        if (kofiType !== "membership") return { plan: "SUPPORTER_ONE_TIME" as PlanType, expired: false };
         // Membership tiers
-        if (subAny.kofiTier === "premium") return { plan: "SUPPORTER_PREMIUM" as PlanType, expired: false };
+        if (kofiTier === "premium") return { plan: "SUPPORTER_PREMIUM" as PlanType, expired: false };
         return { plan: "SUPPORTER_BASIC" as PlanType, expired: false };
       }
 
@@ -197,10 +199,9 @@ export class PlanService {
   /**
    * Increment AI usage counter
    */
-  async incrementAIUsage(userId: string): Promise<void> {
-    await db.aIUsageLog.create({
-      data: { userId },
-    });
+  async incrementAIUsage(userId: string, feature = "general"): Promise<void> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await db.aIUsageLog.create({ data: { userId, feature } as any });
 
     // Invalidate cache
     const today = new Date().toISOString().split("T")[0];
@@ -215,13 +216,17 @@ export class PlanService {
    * Returns { allowed: true, remaining: n } if successful, { allowed: false, limit: n } if over limit
    * This prevents race conditions between canUseAI check and actual usage
    */
-  async reserveAIUsage(userId: string): Promise<{ allowed: boolean; remaining?: number; limit?: number }> {
+  async reserveAIUsage(userId: string, feature = "general"): Promise<{ allowed: boolean; remaining?: number; limit?: number }> {
     const plan = await this.getUserPlan(userId);
     const limit = PLAN_LIMITS[plan].maxAIDecompositionsPerDay;
 
     if (limit === Infinity) {
       // Still log usage for analytics, but don't block
-      await db.aIUsageLog.create({ data: { userId } });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await db.aIUsageLog.create({ data: { userId, feature } as any });
+      // Invalidate cache so getAIUsageToday returns correct count
+      const today = new Date().toISOString().split("T")[0];
+      if (redis) await redis.del(`ai_usage:${userId}:${today}`);
       return { allowed: true, remaining: Infinity, limit: Infinity };
     }
 
@@ -240,7 +245,8 @@ export class PlanService {
       }
 
       // Immediately insert to reserve the slot
-      await tx.aIUsageLog.create({ data: { userId } });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await tx.aIUsageLog.create({ data: { userId, feature } as any });
 
       return { allowed: true, limit, remaining: limit - usedToday - 1, used: usedToday + 1 };
     }, { isolationLevel: "ReadCommitted" }); // ReadCommitted is sufficient here

@@ -10,8 +10,7 @@ import { QuestlyLogo } from "@/components/QuestlyLogo";
 
 export function LandingNav() {
   const { status } = useSession();
-  const { t } = useLanguage();
-  const getText = (key: string) => t(key) as string;
+  const { tString: getText } = useLanguage();
   const [mobileOpen, setMobileOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -103,7 +102,7 @@ export function LandingNav() {
           ref={menuRef}
           role="menu"
           aria-label="Menu nawigacyjne"
-          style={{ borderTop: "2px solid #000", backgroundColor: "#FFFEF0" }}
+          style={{ borderTop: "2px solid #000", backgroundColor: "#FFFEF0", animation: "slideDown 0.2s ease" }}
           className="sm:hidden"
         >
           <div className="max-w-6xl mx-auto px-6 py-4 flex flex-col gap-1">

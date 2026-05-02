@@ -1,15 +1,19 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getUserPlan, getTaskLimit } from "@/lib/plan";
+import { PlanService, PLAN_LIMITS } from "@/lib/services/PlanService";
 import { createTaskSchema, validateRequest } from "@/lib/validations";
+import { rateLimit } from "@/lib/rate-limit";
 import type { Priority } from "@/types/entities";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const { ok } = await rateLimit(`tasks_get:${session.user.id}`, 60, 60_000);
+  if (!ok) return Response.json({ error: "Too many requests" }, { status: 429 });
 
   const tasks = await db.task.findMany({
     where: { userId: session.user.id, parentTaskId: null, deletedAt: null },
@@ -33,29 +37,43 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: validation.error.message }, { status: validation.error.status });
   }
 
-  const { title, steps, projectId, dueDate, priority, tag, recurringRule } = validation.data!;
+  const { title, steps, projectId, dueDate, priority, tag, recurringRule, queue } = validation.data!;
 
-  const plan = await getUserPlan(userId);
-  const taskLimit = getTaskLimit(plan);
-
-  if (taskLimit !== Infinity) {
-    const activeCount = await db.task.count({
-      where: { userId, parentTaskId: null, status: { in: ["PENDING", "IN_PROGRESS"] }, deletedAt: null },
+  // If queue=true, save as QueuedTask (to be activated later)
+  if (queue) {
+    const queued = await db.queuedTask.create({
+      data: {
+        userId,
+        title,
+        priority: priority ?? "NORMAL",
+        steps: steps ? steps : undefined,
+        scheduledFor: dueDate ? dueDate.split("T")[0] : null,
+      },
     });
-    if (activeCount >= taskLimit) {
-      return Response.json(
-        { error: "free_limit", message: `Osiągnąłeś limit ${taskLimit} aktywnych zadań. Ukończ jedno${plan === "FREE" ? " lub wesprzyj Questly na Ko-fi" : ""}.` },
-        { status: 403 }
-      );
-    }
+    return Response.json(queued, { status: 201 });
   }
+
+  const planService = new PlanService();
+  const plan = await planService.getUserPlan(userId);
+  const taskLimit = PLAN_LIMITS[plan].maxActiveTasks;
 
   const priorityMap: Record<string, Priority> = {
     LOW: "LOW", NORMAL: "NORMAL", HIGH: "HIGH", URGENT: "URGENT",
   };
   const resolvedPriority = priorityMap[priority?.toUpperCase() ?? ""] ?? "NORMAL";
 
-  const task = await db.task.create({
+  let task;
+  try {
+    task = await db.$transaction(async (tx) => {
+    if (taskLimit !== Infinity) {
+      const activeCount = await tx.task.count({
+        where: { userId, parentTaskId: null, status: { in: ["PENDING", "IN_PROGRESS"] }, deletedAt: null },
+      });
+      if (activeCount >= taskLimit) {
+        throw Object.assign(new Error("TASK_LIMIT"), { plan, taskLimit });
+      }
+    }
+    return tx.task.create({
     data: {
       userId,
       title,
@@ -77,6 +95,17 @@ export async function POST(req: NextRequest) {
     },
     include: { subtasks: { orderBy: { order: "asc" } } },
   });
+    }, { isolationLevel: "Serializable" });
+  } catch (err: unknown) {
+    if (err instanceof Error && err.message === "TASK_LIMIT") {
+      const e = err as Error & { plan: string; taskLimit: number };
+      return Response.json(
+        { error: "free_limit", message: `Osiągnąłeś limit ${e.taskLimit} aktywnych zadań. Ukończ jedno${e.plan === "FREE" ? " lub wesprzyj Questly na Ko-fi" : ""}.` },
+        { status: 403 }
+      );
+    }
+    throw err;
+  }
 
   return Response.json(task, { status: 201 });
 }

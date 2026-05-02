@@ -28,6 +28,7 @@ export async function GET(req: Request) {
       parentTaskId: null,
       status: { in: ["PENDING", "IN_PROGRESS"] },
       dueDate: { lte: tomorrowEnd },
+      deletedAt: null,
     },
     include: {
       user: {

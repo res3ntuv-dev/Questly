@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import Link from "next/link";
 import { useLanguage } from "@/lib/language-context";
 
 export function InteractiveDemo() {
-  const { t } = useLanguage();
-  const getText = (key: string) => t(key) as string;
+  const { tString: getText, t } = useLanguage();
 
   const [demoInput, setDemoInput] = useState("");
   const [demoLoading, setDemoLoading] = useState(false);
@@ -102,9 +102,9 @@ export function InteractiveDemo() {
               </div>
               <div className="text-center p-4 rounded-xl" style={{ backgroundColor: "#B8FF57", border: "2px solid #000" }}>
                 <p className="font-black mb-2">{getText("interactiveDemo.ctaTitle")}</p>
-                <a href="/register" className="nb-btn nb-btn-dark inline-flex" style={{ padding: "10px 24px" }}>
+                <Link href="/register" className="nb-btn nb-btn-dark inline-flex" style={{ padding: "10px 24px" }}>
                   {getText("interactiveDemo.ctaButton")}
-                </a>
+                </Link>
               </div>
             </div>
           )}
