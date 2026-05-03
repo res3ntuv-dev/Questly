@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Zap, CheckCircle2, Trophy, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Trophy, Sparkles } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 
 interface Props {
