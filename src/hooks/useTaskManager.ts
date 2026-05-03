@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
-import { api, APIError, type TasksResponse } from "@/lib/api/client";
+import { api, APIError } from "@/lib/api/client";
 import type { Task, Priority } from "@/types/entities";
 
 interface TaskManagerState {
