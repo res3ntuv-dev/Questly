@@ -78,7 +78,7 @@ export default function AppPage() {
   const [timeCompare, setTimeCompare] = useState<{ actual: number; estimated: number | null } | null>(null);
 
   // Derived state
-  const activeTask = taskState.tasks.find((t: Task) => t.status !== "DONE" && t.status !== "SKIPPED");
+  const activeTask = taskState.tasks?.find((t: Task) => t.status !== "DONE" && t.status !== "SKIPPED");
   const currentStep = activeTask?.subtasks.find((s: Step) => s.status === "PENDING");
   const completedSteps = activeTask?.subtasks.filter((s: Step) => s.status === "DONE").length ?? 0;
   const totalSteps = activeTask?.subtasks.length ?? 0;
@@ -305,7 +305,7 @@ export default function AppPage() {
         <GuiltFreeBanner daysSince={statsState.daysSinceLastActive} />
 
         <SmartSuggestions
-          tasksCount={taskState.tasks.filter((t: Task) => t.status !== "DONE" && t.status !== "SKIPPED").length}
+          tasksCount={taskState.tasks?.filter((t: Task) => t.status !== "DONE" && t.status !== "SKIPPED").length ?? 0}
           streakDays={statsState.streakDays}
           stepsToday={statsState.stepsCompletedToday}
           onAddTask={() => setShowAddTask(true)}

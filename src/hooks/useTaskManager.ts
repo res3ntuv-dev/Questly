@@ -60,12 +60,20 @@ export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
   const fetchTasks = useCallback(async () => {
     try {
       const data = await api.tasks.getAll();
-      setTasks(data as Task[]);
+      // Validate that data is an array before setting state
+      if (Array.isArray(data)) {
+        setTasks(data as Task[]);
+      } else {
+        setTasks([]);
+        console.error("API returned non-array data for tasks:", data);
+      }
     } catch (err) {
       if (err instanceof APIError) {
         setError(err.message);
         setTimeout(() => setError(null), 5000);
       }
+      // Reset tasks to empty array on error
+      setTasks([]);
     } finally {
       setLoading(false);
     }
