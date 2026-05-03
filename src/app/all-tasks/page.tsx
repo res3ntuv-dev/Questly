@@ -251,7 +251,8 @@ export default function AllTasksPage() {
     setLoading(true);
     try {
       const data = await api.tasks.getAll();
-      setTasks(data);
+      // API returns { tasks: [...], hasMore, nextCursor }
+      setTasks(data?.tasks ?? []);
     } catch (err) {
       if (err instanceof APIError) {
         console.error("Failed to fetch tasks:", err.message);
