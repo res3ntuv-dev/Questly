@@ -28,24 +28,36 @@ function lookup(dict: TranslationDict, key: string): string | string[] | Record<
   return value as string | string[] | Record<string, string>;
 }
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Language>("pl");
+export function LanguageProvider({ children, initialLanguage }: { children: ReactNode; initialLanguage?: Language }) {
+  const [lang, setLangState] = useState<Language>(initialLanguage ?? "pl");
   const [mounted, setMounted] = useState(false);
   const enRef = useRef<TranslationDict | null>(null);
 
   useEffect(() => {
     setMounted(true);
     const saved = localStorage.getItem("questly-lang") as Language;
-    if (saved === "en") {
+    // Only override server-provided initialLanguage if localStorage has different value
+    if (saved === "en" && initialLanguage !== "en") {
       import("./translations.en").then((m) => {
         enRef.current = m.en as unknown as TranslationDict;
         setLangState("en");
       });
       document.documentElement.lang = "en";
+    } else if (saved === "pl" && initialLanguage !== "pl") {
+      setLangState("pl");
+      document.documentElement.lang = "pl";
+    } else if (initialLanguage) {
+      // Use server-provided initial language
+      document.documentElement.lang = initialLanguage;
+      if (initialLanguage === "en" && !enRef.current) {
+        import("./translations.en").then((m) => {
+          enRef.current = m.en as unknown as TranslationDict;
+        });
+      }
     } else {
       document.documentElement.lang = "pl";
     }
-  }, []);
+  }, [initialLanguage]);
 
   const setLang = (newLang: Language) => {
     localStorage.setItem("questly-lang", newLang);
@@ -73,9 +85,20 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return key; // Fallback for objects
   };
 
+  // During SSR and initial hydration, use correct translations to match server render
+  // This prevents hydration mismatches between server and client initial render
   if (!mounted) {
+    const initialLang = initialLanguage ?? "pl";
+    const fallbackDict = initialLang === "en" ? (enRef.current ?? pl) : pl;
+    const fallbackT = (key: string) => lookup(fallbackDict, key);
+    const fallbackTString = (key: string): string => {
+      const result = fallbackT(key);
+      if (typeof result === "string") return result;
+      if (Array.isArray(result)) return result.join(", ");
+      return key;
+    };
     return (
-      <LanguageContext.Provider value={{ lang: "pl", setLang: () => {}, t: () => "", tString: () => "" }}>
+      <LanguageContext.Provider value={{ lang: initialLang, setLang: () => {}, t: fallbackT, tString: fallbackTString }}>
         {children}
       </LanguageContext.Provider>
     );

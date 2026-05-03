@@ -73,7 +73,7 @@ export default async function RootLayout({
       </head>
       <body className="min-h-screen flex flex-col">
         <ErrorBoundary>
-          <Providers>
+          <Providers initialLanguage={lang}>
             {children}
             <CookieConsent />
             <MobileNav />
