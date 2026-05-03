@@ -8,8 +8,6 @@ import { aiChatSchema, validateRequest, sanitizeForAI } from "@/lib/validations"
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
-type Message = { role: "user" | "assistant"; content: string };
-
 export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session?.user?.id) {
