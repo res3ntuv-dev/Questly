@@ -162,11 +162,12 @@ model Task {
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
 
-  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  project  Project? @relation(fields: [projectId], references: [id])
-  goal     Goal?    @relation("GoalTasks", fields: [goalId], references: [id], onDelete: SetNull)
-  parent   Task?    @relation("SubTasks", fields: [parentTaskId], references: [id])
-  subtasks Task[]   @relation("SubTasks")
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   Project?   @relation(fields: [projectId], references: [id])
+  goal      Goal?      @relation("GoalTasks", fields: [goalId], references: [id], onDelete: SetNull)
+  parent    Task?      @relation("SubTasks", fields: [parentTaskId], references: [id])
+  subtasks  Task[]     @relation("SubTasks")
+  timeBlocks TimeBlock[]
 
   @@index([userId, deletedAt])
   @@index([userId, status])
