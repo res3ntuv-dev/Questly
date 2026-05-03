@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, CheckCircle2, Moon, RotateCcw, Loader2, Send } from "lucide-react";
+import { X, CheckCircle2, Moon, RotateCcw, Loader2 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import confetti from "canvas-confetti";
 
