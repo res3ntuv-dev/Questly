@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { applyTheme } from "@/components/ThemeProvider";
 
 const FONT_SIZES = [
   { id: "small", name: "Mały", scale: "0.9" },
