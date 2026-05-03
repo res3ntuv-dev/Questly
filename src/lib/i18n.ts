@@ -1,3 +1,5 @@
+import { useState, useEffect, useCallback, useMemo } from "react";
+
 export type Language = "pl" | "en";
 
 export interface Translations {
@@ -484,12 +486,26 @@ export function getTranslations(lang: Language): Translations {
 }
 
 export function useLanguage(): { lang: Language; setLang: (l: Language) => void; t: Translations } {
-  const [lang, setLangState] = useState<Language>("pl");
+  // Read initial language from document.documentElement.lang set by server in layout.tsx
+  // This ensures hydration consistency with server render
+  const getServerLang = (): Language => {
+    if (typeof document !== "undefined") {
+      const htmlLang = document.documentElement.lang as Language;
+      if (htmlLang === "en" || htmlLang === "pl") return htmlLang;
+    }
+    return "pl";
+  };
+
+  const [lang, setLangState] = useState<Language>(getServerLang);
 
   useEffect(() => {
-    const saved = (localStorage.getItem("questly-lang") as Language) || "pl";
-    setLangState(saved);
-    document.documentElement.lang = saved;
+    // After hydration, check localStorage for user preference
+    const saved = localStorage.getItem("questly-lang") as Language;
+    const currentLang = document.documentElement.lang as Language;
+    if (saved && saved !== currentLang) {
+      setLangState(saved);
+      document.documentElement.lang = saved;
+    }
   }, []);
 
   const setLang = useCallback((l: Language) => {
@@ -505,5 +521,5 @@ export function useLanguage(): { lang: Language; setLang: (l: Language) => void;
   return { lang, setLang, t };
 }
 
-// Import useState, useEffect, useMemo
-import { useState, useEffect, useCallback, useMemo } from "react";
+// Re-export from language-context for components that need the context-based hook
+export { useLanguage as useLanguageContext, LanguageProvider } from "./language-context";
