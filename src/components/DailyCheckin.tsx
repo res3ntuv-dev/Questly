@@ -31,13 +31,18 @@ export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
   const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    fetch("/api/tasks?status=PENDING&limit=20")
-      .then((r) => r.json())
-      .then((d) => {
-        const tasks = Array.isArray(d) ? d : (d.tasks ?? []);
-        setPendingTasks(tasks.slice(0, 20).map((t: { id: string; title: string }) => ({ id: t.id, title: t.title })));
-      })
-      .catch(() => {});
+    Promise.all([
+      fetch("/api/tasks?status=PENDING&limit=20").then((r) => r.json()).catch(() => []),
+      fetch("/api/user/checkin").then((r) => r.json()).catch(() => ({})),
+    ]).then(([tasksData, checkinData]) => {
+      const tasks = Array.isArray(tasksData) ? tasksData : (tasksData.tasks ?? []);
+      setPendingTasks(tasks.slice(0, 20).map((t: { id: string; title: string }) => ({ id: t.id, title: t.title })));
+      if (checkinData.done && checkinData.checkin) {
+        setExistingCheckin({ mood: checkinData.checkin.mood });
+        setMood(checkinData.checkin.mood ?? 3);
+        setStep("already");
+      }
+    });
   }, []);
 
   function toggleTask(id: string) {
@@ -48,19 +53,6 @@ export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
       return next;
     });
   }
-
-  useEffect(() => {
-    fetch("/api/user/checkin")
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.done && data.checkin) {
-          setExistingCheckin({ mood: data.checkin.mood });
-          setMood(data.checkin.mood ?? 3);
-          setStep("already");
-        }
-      })
-      .catch(() => {});
-  }, []);
 
   async function handleSubmit() {
     setLoading(true);

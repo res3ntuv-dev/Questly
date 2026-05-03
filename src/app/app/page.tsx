@@ -120,7 +120,7 @@ export default function AppPage() {
           .then((d) => { if (!d.done && !checkinDismissedRef.current) setTimeout(() => setShowCheckin(true), 800); });
       }
     }
-  }, [status, router, taskActions, statsActions]);
+  }, [status, router]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Handlers - memoized to prevent child component re-renders
   const handleStepDone = useCallback(async (taskId: string, stepId: string, estimatedMinutes?: number | null, actualSeconds?: number, note?: string) => {

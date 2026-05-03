@@ -85,10 +85,17 @@ const PROTECTED_ROUTES = [
   "/leaderboard/",
   "/weekly-report/",
   "/onboarding/",
+  "/goals/",
+  "/accountability/",
+  "/notes/",
+  "/projects/",
+  "/inbox/",
 ];
 
 function isProtectedRoute(pathname: string): boolean {
-  return PROTECTED_ROUTES.some(route => pathname.startsWith(route));
+  return PROTECTED_ROUTES.some(route =>
+    pathname.startsWith(route) || pathname === route.replace(/\/$/, "")
+  );
 }
 
 function getRateLimitConfig(pathname: string): { limit: number; windowMs: number } {

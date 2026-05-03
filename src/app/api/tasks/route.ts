@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { ok } = await rateLimit(`tasks_get:${session.user.id}`, 60, 60_000);
+  const { ok } = await rateLimit(`tasks_get:${session.user.id}`, 120, 60_000);
   if (!ok) return Response.json({ error: "Too many requests" }, { status: 429 });
 
   const tasks = await db.task.findMany({

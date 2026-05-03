@@ -13,10 +13,6 @@ function toDateKey(d: Date) {
   return d.toISOString().split("T")[0];
 }
 
-function dateFromKey(key: string) {
-  const d = new Date(key + "T00:00:00Z");
-  return d;
-}
 
 export default function NotesPage() {
   const { status } = useSession();
@@ -33,6 +29,7 @@ export default function NotesPage() {
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSavedRef = useRef("");
   const editorRef = useRef<HTMLDivElement>(null);
+  const dateRef = useRef(date);
 
   useEffect(() => {
     if (status === "unauthenticated") router.push("/login");
@@ -52,7 +49,10 @@ export default function NotesPage() {
     setSaved(true);
   }, []);
 
-  useEffect(() => { loadNote(date); }, [date, loadNote]);
+  useEffect(() => {
+    dateRef.current = date;
+    loadNote(date);
+  }, [date, loadNote]);
 
   const getEditorContent = useCallback(() => editorRef.current?.innerHTML ?? "", []);
 
@@ -76,8 +76,8 @@ export default function NotesPage() {
     setContent(html);
     setSaved(false);
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-    saveTimeoutRef.current = setTimeout(() => saveNote(html, date), 1500);
-  }, [getEditorContent, saveNote, date]);
+    saveTimeoutRef.current = setTimeout(() => saveNote(html, dateRef.current), 1500);
+  }, [getEditorContent, saveNote]);
 
   function execCmd(cmd: string, value?: string) {
     editorRef.current?.focus();
@@ -94,7 +94,8 @@ export default function NotesPage() {
   const handleNextDay = () => {
     const d = new Date(date);
     d.setUTCDate(d.getUTCDate() + 1);
-    if (d <= new Date()) setDate(d);
+    const todayKey = toDateKey(new Date());
+    if (toDateKey(d) <= todayKey) setDate(d);
   };
 
   const isToday = toDateKey(date) === toDateKey(new Date());

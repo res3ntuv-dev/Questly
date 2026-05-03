@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { api, APIError } from "@/lib/api/client";
 import type { Task } from "@/types/entities";
 
@@ -111,6 +111,7 @@ export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
         tag: taskData.tag,
         recurringRule: taskData.recurringRule,
         projectId: taskData.projectId,
+        queue: taskData.queue,
       });
       await fetchTasks();
       return true;
@@ -197,12 +198,12 @@ export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
     }
   }, [fetchTasks]);
 
-  const state: TaskManagerState = {
+  const state: TaskManagerState = useMemo(() => ({
     tasks,
     loading,
     limitError,
     error,
-  };
+  }), [tasks, loading, limitError, error]);
 
   const updateTask = useCallback(async (
     taskId: string,
@@ -222,7 +223,7 @@ export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
     }
   }, []);
 
-  const actions: TaskManagerActions = {
+  const actions: TaskManagerActions = useMemo(() => ({
     fetchTasks,
     decomposeTask,
     createTask,
@@ -233,7 +234,7 @@ export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
     substepStep,
     clearLimitError,
     clearError,
-  };
+  }), [fetchTasks, decomposeTask, createTask, updateTask, completeStep, skipStep, reorderSteps, substepStep, clearLimitError, clearError]);
 
   return [state, actions];
 }

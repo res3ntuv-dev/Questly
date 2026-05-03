@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useMemo } from "react";
 import { api, APIError } from "@/lib/api/client";
 import { getLevel, getXPForNextLevel, getXPInCurrentLevel } from "@/lib/levels";
 import type { Achievement } from "@/lib/achievements";
@@ -108,7 +108,7 @@ export function useUserStats(): [UserStatsState, UserStatsActions] {
   }, []);
 
   const activateFreeze = useCallback(async (): Promise<boolean> => {
-    if (totalXP < 50 || freezeActive) return false;
+    if (freezeActive) return false;
 
     try {
       const data = await api.user.activateStreakFreeze();
@@ -122,7 +122,7 @@ export function useUserStats(): [UserStatsState, UserStatsActions] {
       console.error("Failed to activate freeze:", error);
       return false;
     }
-  }, [totalXP, freezeActive, fetchStats]);
+  }, [freezeActive, fetchStats]);
 
   const checkAchievements = useCallback(async (): Promise<AchievementCheckResult> => {
     try {
@@ -140,7 +140,7 @@ export function useUserStats(): [UserStatsState, UserStatsActions] {
     setStepsCompletedToday((n) => n + 1);
   }, []);
 
-  const state: UserStatsState = {
+  const state: UserStatsState = useMemo(() => ({
     totalXP,
     level,
     streakDays,
@@ -150,15 +150,15 @@ export function useUserStats(): [UserStatsState, UserStatsActions] {
     xpProgress,
     freezeActive,
     stepsCompletedToday,
-  };
+  }), [totalXP, level, streakDays, daysSinceLastActive, xpForNext, xpInCurrentLevel, xpProgress, freezeActive, stepsCompletedToday]);
 
-  const actions: UserStatsActions = {
+  const actions: UserStatsActions = useMemo(() => ({
     fetchStats,
     fetchFreezeStatus,
     activateFreeze,
     checkAchievements,
     incrementStepsToday,
-  };
+  }), [fetchStats, fetchFreezeStatus, activateFreeze, checkAchievements, incrementStepsToday]);
 
   return [state, actions];
 }

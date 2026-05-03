@@ -109,7 +109,7 @@ export function SmartSuggestions({
   useEffect(() => {
     const local = getLocalSuggestions({ tasksCount, streakDays, stepsToday, onAddTask, onDailyPlan, onFocusMode, onCheckin });
     setSuggestions(local);
-  }, [tasksCount, streakDays, stepsToday, onAddTask, onDailyPlan, onFocusMode, onCheckin]);
+  }, [tasksCount, streakDays, stepsToday]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const visible = suggestions.filter((s) => !dismissed.has(s.id));
 

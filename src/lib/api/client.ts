@@ -351,6 +351,7 @@ interface CreateTaskRequest {
   tag?: string;
   recurringRule?: string;
   projectId?: string;
+  queue?: boolean;
 }
 
 interface UpdateTaskRequest {
