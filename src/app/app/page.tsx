@@ -20,7 +20,6 @@ import { DailyChallenge } from "@/components/DailyChallenge";
 import { EnergyTracker } from "@/components/EnergyTracker";
 import { DistractionTracker } from "@/components/DistractionTracker";
 import { TaskQueue } from "@/components/TaskQueue";
-import { PomodoroTimer } from "@/components/PomodoroTimer";
 import { Header, LevelBar, ActiveTaskCard, AddTaskModal } from "@/components/task-dashboard";
 
 // Subkomponenty
