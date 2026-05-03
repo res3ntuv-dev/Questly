@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
-import { api, APIError } from "@/lib/api/client";
+import { api, APIError, type TasksResponse } from "@/lib/api/client";
 import type { Task, Priority } from "@/types/entities";
 
 interface TaskManagerState {
@@ -60,12 +60,13 @@ export function useTaskManager(): [TaskManagerState, TaskManagerActions] {
   const fetchTasks = useCallback(async () => {
     try {
       const data = await api.tasks.getAll();
-      // Validate that data is an array before setting state
-      if (Array.isArray(data)) {
-        setTasks(data as Task[]);
+      // API returns { tasks: [...], hasMore, nextCursor }, extract tasks array
+      const tasksArray = data?.tasks;
+      if (Array.isArray(tasksArray)) {
+        setTasks(tasksArray as Task[]);
       } else {
         setTasks([]);
-        console.error("API returned non-array data for tasks:", data);
+        console.error("API returned invalid data structure for tasks:", data);
       }
     } catch (err) {
       if (err instanceof APIError) {

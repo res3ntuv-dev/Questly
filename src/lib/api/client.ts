@@ -107,9 +107,15 @@ async function apiRequest<T>(
 /**
  * Tasks API
  */
+export interface TasksResponse {
+  tasks: Task[];
+  hasMore: boolean;
+  nextCursor: string | null;
+}
+
 export const tasksApi = {
   /** Get all user tasks with subtasks */
-  getAll: () => apiRequest<Task[]>('/tasks'),
+  getAll: () => apiRequest<TasksResponse>('/tasks'),
 
   /** Create new task */
   create: (data: CreateTaskRequest) => 
