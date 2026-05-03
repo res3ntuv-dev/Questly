@@ -27,7 +27,7 @@ const FALLBACK_REVIEWS_EN: Review[] = [
 ];
 
 export function TestimonialsSection() {
-  const { tString: getText, t, lang } = useLanguage();
+  const { tString: getText, lang } = useLanguage();
 
   const FALLBACK_REVIEWS = useMemo(
     () => (lang === "pl" ? FALLBACK_REVIEWS_PL : FALLBACK_REVIEWS_EN),

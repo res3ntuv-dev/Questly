@@ -13,7 +13,7 @@ const DEMO_META = [
 ];
 
 export function AnimatedHeroMock() {
-  const { tString: getText, t, lang } = useLanguage();
+  const { tString: getText, t } = useLanguage();
   const stepTitles = t("demoMockup.steps") as string[];
 
   const DEMO_STEPS = DEMO_META.map((meta, i) => ({
