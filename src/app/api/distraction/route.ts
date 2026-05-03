@@ -1,8 +1,7 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { createDistractionSchema, validateRequest } from "@/lib/validations";
-import { withAuthAndRateLimit, getEndpointTypeFromPath } from "@/lib/api-middleware";
+import { withAuthAndRateLimit } from "@/lib/api-middleware";
 import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
