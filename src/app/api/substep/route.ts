@@ -76,12 +76,6 @@ Odpowiedz TYLKO w formacie JSON: [{"title": "...", "estimatedMinutes": 5}, ...]`
     return Response.json({ error: "Nie udało się rozbić kroku" }, { status: 500 });
   }
 
-  // Pobierz aktualne subtaski żeby ustawić order
-  const siblings = await db.task.findMany({
-    where: { parentTaskId: step.parentTaskId, status: "PENDING" },
-    orderBy: { order: "asc" },
-  });
-
   const stepOrder = step.order ?? 0;
   const shift = substeps.length;
 
