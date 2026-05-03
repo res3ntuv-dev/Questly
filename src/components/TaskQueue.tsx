@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Clock, ChevronRight, Loader2, X, Calendar } from "lucide-react";
+import { Clock, ChevronRight, Loader2, X } from "lucide-react";
 
 interface QueuedTask {
   id: string;

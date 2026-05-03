@@ -9,6 +9,7 @@ import { useTimer } from "@/hooks/useTimer";
 import { useTaskManager } from "@/hooks/useTaskManager";
 import { useUserStats } from "@/hooks/useUserStats";
 import { useUserPlan } from "@/hooks/useUserPlan";
+import type { Priority } from "@/types/entities";
 
 // Eager-loaded core components (always needed)
 import { GuiltFreeBanner } from "@/components/GuiltFreeBanner";
@@ -174,7 +175,7 @@ export default function AppPage() {
     title: string;
     mood: "great" | "ok" | "bad";
     dueDate?: string;
-    priority?: string;
+    priority?: Priority;
     projectId?: string;
     steps?: { title: string; estimatedMinutes: number }[];
     tag?: string;

@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useMemo } from "react";
 import { api, APIError } from "@/lib/api/client";
-import type { Task } from "@/types/entities";
+import type { Task, Priority } from "@/types/entities";
 
 interface TaskManagerState {
   tasks: Task[];
@@ -32,7 +32,7 @@ interface TaskManagerActions {
 interface CreateTaskData {
   title: string;
   steps?: { title: string; estimatedMinutes?: number }[];
-  priority?: string;
+  priority?: Priority;
   dueDate?: string;
   tag?: string;
   recurringRule?: string;
@@ -46,15 +46,6 @@ interface CompleteStepResult {
   levelUp?: boolean;
   newLevel?: number;
   isTaskComplete: boolean;
-}
-
-// Extended response from PATCH /api/tasks/[id] - includes completion metadata
-interface TaskUpdateResponse extends Task {
-  xpGained?: number;
-  bonuses?: string[];
-  levelUp?: boolean;
-  newLevel?: number;
-  isTaskComplete?: boolean;
 }
 
 export function useTaskManager(): [TaskManagerState, TaskManagerActions] {

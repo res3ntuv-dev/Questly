@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, MicOff, Loader2 } from "lucide-react";
+import { Mic, Loader2 } from "lucide-react";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useEffect } from "react";
 import { logger } from "@/lib/logger";

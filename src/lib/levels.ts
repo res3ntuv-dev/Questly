@@ -15,13 +15,11 @@ export function getLevel(totalXP: number): number {
   // Formula: XP needed for level n = 100 * (n-1)^1.5
   if (totalXP < 0) return 1;
   let level = 1;
-  let xpNeeded = 0;
   while (true) {
     const nextLevelXP = Math.floor(100 * Math.pow(level, 1.5));
     if (totalXP < nextLevelXP) {
       return level;
     }
-    xpNeeded = nextLevelXP;
     level++;
     if (level > 100) return 100; // Max level cap
   }

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { X, Loader2, Sparkles, CheckCircle2, Plus, Trash2 } from "lucide-react";
-import type { Project } from "@/types/entities";
+import type { Project, Priority } from "@/types/entities";
 import { TASK_TEMPLATES } from "@/lib/task-templates";
 import { KofiBanner } from "@/components/KofiBanner";
 import { useModalA11y } from "@/hooks/useModalA11y";
@@ -13,7 +13,7 @@ const MOODS = [
   { value: "bad", emoji: "😔", label: "Słabo" },
 ];
 
-const PRIORITIES = [
+const PRIORITIES: { value: Priority; label: string; color: string }[] = [
   { value: "LOW", label: "Niski", color: "#e0e0e0" },
   { value: "NORMAL", label: "Normalny", color: "#FFE500" },
   { value: "HIGH", label: "Wysoki", color: "#FFB347" },
@@ -27,7 +27,7 @@ interface AddTaskModalProps {
     title: string;
     mood: "great" | "ok" | "bad";
     dueDate?: string;
-    priority?: string;
+    priority?: Priority;
     projectId?: string;
     steps?: { title: string; estimatedMinutes: number }[];
     tag?: string;
@@ -55,7 +55,7 @@ export function AddTaskModal({
   const [title, setTitle] = useState("");
   const [mood, setMood] = useState<"great" | "ok" | "bad">("ok");
   const [dueDate, setDueDate] = useState("");
-  const [priority, setPriority] = useState<string | null>(null);
+  const [priority, setPriority] = useState<Priority | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [decomposing, setDecomposing] = useState(false);

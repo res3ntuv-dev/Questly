@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Sparkles, X, ArrowRight, Loader2 } from "lucide-react";
+import { Sparkles, X, ArrowRight } from "lucide-react";
 
 type Suggestion = {
   id: string;
@@ -104,7 +104,6 @@ export function SmartSuggestions({
 }: SmartSuggestionsProps) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const local = getLocalSuggestions({ tasksCount, streakDays, stepsToday, onAddTask, onDailyPlan, onFocusMode, onCheckin });
@@ -129,7 +128,6 @@ export function SmartSuggestions({
         <span className="font-black text-xs uppercase tracking-widest" style={{ color: "#888" }}>
           Sugestie
         </span>
-        {loading && <Loader2 size={12} className="animate-spin" style={{ color: "#bbb" }} />}
       </div>
       <div className="flex flex-col gap-2">
         {visible.map((s) => (
