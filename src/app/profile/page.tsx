@@ -11,7 +11,7 @@ import { ACHIEVEMENTS, RARITY_COLORS, type Achievement } from "@/lib/achievement
 import { applyTheme } from "@/components/ThemeProvider";
 import Link from "next/link";
 import { PushNotifications } from "@/components/PushNotifications";
-import { getLevel, getLevelTitle, getXPForNextLevel, getXPProgress, getXPInCurrentLevel } from "@/lib/levels";
+import { getLevel, getLevelTitle, getXPForNextLevel, getXPInCurrentLevel } from "@/lib/levels";
 import { ShareStreak } from "@/components/ShareStreak";
 import { AvatarUpload } from "@/components/AvatarUpload";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -59,7 +59,7 @@ const THEMES = [
 ];
 
 export default function ProfilePage() {
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const router = useRouter();
   const [data, setData] = useState<ProfileData | null>(null);
   const [aiContext, setAiContext] = useState("");
