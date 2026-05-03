@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, CheckCircle2, Trash2, Search, LayoutList, Columns3, GripVertical } from "lucide-react";
+import { ArrowLeft, Loader2, Trash2, Search, LayoutList, Columns3, GripVertical } from "lucide-react";
 import { api, APIError } from "@/lib/api/client";
 import type { Task } from "@/types/entities";
 import { DndContext, useDraggable, useDroppable, type DragEndEvent, TouchSensor, MouseSensor, useSensor, useSensors } from "@dnd-kit/core";
@@ -219,7 +219,6 @@ export default function AllTasksPage() {
   const [filterStatus, setFilterStatus] = useState("active");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
-  const [saving, setSaving] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
 
   // DnD sensors
@@ -288,7 +287,6 @@ export default function AllTasksPage() {
 
   async function saveEdit(id: string) {
     if (!editTitle.trim()) return;
-    setSaving(true);
     try {
       await api.tasks.update(id, { title: editTitle.trim() });
       setTasks((prev) => prev.map((t) => t.id === id ? { ...t, title: editTitle.trim() } : t));
@@ -296,7 +294,6 @@ export default function AllTasksPage() {
       console.error("Failed to save edit:", err);
     }
     setEditingId(null);
-    setSaving(false);
   }
 
   const filtered = tasks.filter((t) => {
