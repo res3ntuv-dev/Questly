@@ -4,7 +4,10 @@ import { db } from "@/lib/db";
 import { PlanService, PLAN_LIMITS } from "@/lib/services/PlanService";
 import { createTaskSchema, validateRequest } from "@/lib/validations";
 import { rateLimit } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 import type { Priority } from "@/types/entities";
+
+const PAGE_SIZE = 50;
 
 export async function GET(req: NextRequest) {
   const session = await auth();
@@ -15,13 +18,31 @@ export async function GET(req: NextRequest) {
   const { ok } = await rateLimit(`tasks_get:${session.user.id}`, 120, 60_000);
   if (!ok) return Response.json({ error: "Too many requests" }, { status: 429 });
 
-  const tasks = await db.task.findMany({
-    where: { userId: session.user.id, parentTaskId: null, deletedAt: null },
-    include: { subtasks: { orderBy: { order: "asc" } } },
-    orderBy: { createdAt: "desc" },
-  });
+  const { searchParams } = new URL(req.url);
+  const cursor = searchParams.get("cursor") ?? undefined;
+  const limit = Math.min(Math.max(parseInt(searchParams.get("limit") ?? String(PAGE_SIZE), 10), 1), 200);
 
-  return Response.json(tasks);
+  try {
+    const tasks = await db.task.findMany({
+      where: { userId: session.user.id, parentTaskId: null, deletedAt: null },
+      include: { subtasks: { orderBy: { order: "asc" } } },
+      orderBy: { createdAt: "desc" },
+      take: limit + 1,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+
+    const hasMore = tasks.length > limit;
+    const page = tasks.slice(0, limit);
+
+    return Response.json({
+      tasks: page,
+      hasMore,
+      nextCursor: hasMore ? page[page.length - 1].id : null,
+    });
+  } catch (err) {
+    logger.apiError("/api/tasks GET", err, session.user.id);
+    return Response.json({ error: "Błąd serwera" }, { status: 500 });
+  }
 }
 
 export async function POST(req: NextRequest) {

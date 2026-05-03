@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import Redis from "ioredis";
+import { logger } from "@/lib/logger";
 
 // Database container
 class DatabaseContainer {
@@ -59,7 +60,7 @@ class RedisContainer {
       });
 
       this.instance.on("connect", () => {
-        console.log("Redis connected");
+        logger.info("Redis connected");
       });
     }
     
@@ -92,6 +93,20 @@ export class DIContainer {
   }
 }
 
-// Singleton exports for backward compatibility
-export const db = DIContainer.getDatabase();
-export const redis = DIContainer.getRedis();
+// Singleton exports — use globalThis to survive hot-reload without creating
+// multiple PrismaClient / Redis instances, and to avoid executing Node.js-only
+// constructors at import time (which crashes Edge Runtime).
+declare global {
+  // eslint-disable-next-line no-var
+  var __questlyDb: PrismaClient | undefined;
+  // eslint-disable-next-line no-var
+  var __questlyRedis: Redis | null | undefined;
+}
+
+export const db: PrismaClient =
+  globalThis.__questlyDb ?? (globalThis.__questlyDb = DIContainer.getDatabase());
+
+export const redis: Redis | null =
+  globalThis.__questlyRedis !== undefined
+    ? globalThis.__questlyRedis
+    : (globalThis.__questlyRedis = DIContainer.getRedis());

@@ -19,7 +19,6 @@ interface HeaderProps {
   currentStepExists: boolean;
   onAddTask: () => void;
   onFocusMode: () => void;
-  onUltraFocus: () => void;
   onToggleTimer: () => void;
   onCheckin: () => void;
   onDailyPlan: () => void;
@@ -65,7 +64,6 @@ export function Header({
   currentStepExists,
   onAddTask,
   onFocusMode,
-  onUltraFocus,
   onToggleTimer,
   onCheckin,
   onDailyPlan,
@@ -142,12 +140,6 @@ export function Header({
             icon={<Zap size={18} />}
             label="Focus Mode"
             onClick={onFocusMode}
-            disabled={!currentStepExists}
-          />
-          <HeaderButton
-            icon={<span style={{ fontSize: "16px" }}>🎯</span>}
-            label="Ultra Focus"
-            onClick={onUltraFocus}
             disabled={!currentStepExists}
           />
           <HeaderButton

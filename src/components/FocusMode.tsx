@@ -59,6 +59,8 @@ export function FocusMode({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const brownNoiseRef = useRef<AudioBufferSourceNode | null>(null);
+  const gainNodeRef = useRef<GainNode | null>(null);
+  const pomodoroPhaseRef = useRef<"work" | "break">("work");
 
   const totalSeconds = timerMinutes * 60;
   const progress = ((totalSeconds - secondsLeft) / totalSeconds) * 100;
@@ -67,7 +69,7 @@ export function FocusMode({
   const circumference = 2 * Math.PI * 80;
   const strokeDashoffset = circumference - (progress / 100) * circumference;
 
-  const switchPomodoroPhase = useCallback((currentPhase: "work" | "break", count: number) => {
+  const switchPomodoroPhase = useCallback((currentPhase: "work" | "break") => {
     if (currentPhase === "work") {
       setPomodoroPhase("break");
       setPomodoroCount((c) => c + 1);
@@ -84,21 +86,21 @@ export function FocusMode({
     }
   }, []);
 
+  // Keep ref in sync with state for stable callbacks
+  useEffect(() => { pomodoroPhaseRef.current = pomodoroPhase; }, [pomodoroPhase]);
+
   const handleTimerDone = useCallback(() => {
     setRunning(false);
     setTimerDone(true);
     playDoneSound();
     confetti({ particleCount: 80, spread: 60, origin: { y: 0.5 }, colors: ["#FFE500", "#B8FF57", "#00D4FF"] });
     if (pomodoroMode) {
-      // auto-switch after 1.5s
+      // auto-switch after 1.5s — read phase from ref to avoid stale closure
       setTimeout(() => {
-        setPomodoroPhase((phase) => {
-          switchPomodoroPhase(phase, pomodoroCount);
-          return phase; // switchPomodoroPhase handles the update
-        });
+        switchPomodoroPhase(pomodoroPhaseRef.current);
       }, 1500);
     }
-  }, [pomodoroMode, pomodoroCount, switchPomodoroPhase]);
+  }, [pomodoroMode, switchPomodoroPhase]);
 
   useEffect(() => {
     if (running) {
@@ -216,6 +218,7 @@ export function FocusMode({
       gain.gain.value = vol;
       source.connect(gain);
       gain.connect(ctx.destination);
+      gainNodeRef.current = gain;
       source.start();
       brownNoiseRef.current = source;
       return;
@@ -240,12 +243,7 @@ export function FocusMode({
   function handleVolumeChange(v: number) {
     setVolume(v);
     if (audioRef.current) audioRef.current.volume = v;
-    if (audioCtxRef.current && brownNoiseRef.current) {
-      const gain = audioCtxRef.current.createGain();
-      gain.gain.value = v;
-      brownNoiseRef.current.connect(gain);
-      gain.connect(audioCtxRef.current.destination);
-    }
+    if (gainNodeRef.current) gainNodeRef.current.gain.value = v;
   }
 
   function handleDone() {

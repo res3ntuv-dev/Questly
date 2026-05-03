@@ -29,14 +29,18 @@ export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
   const [existingCheckin, setExistingCheckin] = useState<{ mood: number } | null>(null);
   const [pendingTasks, setPendingTasks] = useState<{ id: string; title: string }[]>([]);
   const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(new Set());
+  const [habits, setHabits] = useState<{ id: string; name: string; emoji: string; streakDays: number }[]>([]);
+  const [selectedHabitIds, setSelectedHabitIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     Promise.all([
       fetch("/api/tasks?status=PENDING&limit=20").then((r) => r.json()).catch(() => []),
       fetch("/api/user/checkin").then((r) => r.json()).catch(() => ({})),
-    ]).then(([tasksData, checkinData]) => {
+      fetch("/api/habits").then((r) => r.json()).catch(() => []),
+    ]).then(([tasksData, checkinData, habitsData]) => {
       const tasks = Array.isArray(tasksData) ? tasksData : (tasksData.tasks ?? []);
       setPendingTasks(tasks.slice(0, 20).map((t: { id: string; title: string }) => ({ id: t.id, title: t.title })));
+      setHabits(Array.isArray(habitsData) ? habitsData.slice(0, 10) : []);
       if (checkinData.done && checkinData.checkin) {
         setExistingCheckin({ mood: checkinData.checkin.mood });
         setMood(checkinData.checkin.mood ?? 3);
@@ -44,6 +48,15 @@ export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
       }
     });
   }, []);
+
+  function toggleHabit(id: string) {
+    setSelectedHabitIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   function toggleTask(id: string) {
     setSelectedTaskIds((prev) => {
@@ -67,6 +80,15 @@ export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mood, notes: plan, plannedTasks }),
       });
+
+      // Log selected habits (connection: Habits + Daily Check-in)
+      if (selectedHabitIds.size > 0) {
+        await Promise.all(
+          Array.from(selectedHabitIds).map((habitId) =>
+            fetch(`/api/habits/${habitId}/log`, { method: "POST" }).catch(() => null)
+          )
+        );
+      }
     } catch {
       // silent — checkin is best-effort, proceed to next step
     } finally {
@@ -190,6 +212,37 @@ export function DailyCheckin({ onClose, onComplete }: DailyCheckinProps) {
                 ? "Co chcesz zapamiętać z dzisiaj? (opcjonalne)"
                 : "Co planujesz zrobić dziś? (opcjonalne)"}
             </label>
+
+            {!IS_EVENING && habits.length > 0 && (
+              <div className="mb-4">
+                <p className="text-xs font-bold mb-2" style={{ color: "#555" }}>Nawyki na dziś:</p>
+                <div className="flex flex-col gap-1" style={{ maxHeight: "120px", overflowY: "auto" }}>
+                  {habits.map((h) => (
+                    <button
+                      key={h.id}
+                      type="button"
+                      onClick={() => toggleHabit(h.id)}
+                      className="flex items-center gap-2 rounded-lg text-left"
+                      style={{
+                        padding: "7px 10px",
+                        border: selectedHabitIds.has(h.id) ? "2px solid #000" : "2px solid #e0e0e0",
+                        backgroundColor: selectedHabitIds.has(h.id) ? "#B8FF57" : "#f9f8e8",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {selectedHabitIds.has(h.id)
+                        ? <CheckSquare size={15} style={{ flexShrink: 0 }} />
+                        : <Square size={15} style={{ flexShrink: 0, color: "#aaa" }} />}
+                      <span className="text-base" style={{ flexShrink: 0 }}>{h.emoji}</span>
+                      <span className="text-sm font-medium truncate flex-1">{h.name}</span>
+                      {h.streakDays > 0 && (
+                        <span className="text-xs font-bold" style={{ color: "#FF6B6B" }}>🔥{h.streakDays}</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {!IS_EVENING && pendingTasks.length > 0 && (
               <div className="mb-4">

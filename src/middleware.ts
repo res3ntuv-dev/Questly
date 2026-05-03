@@ -35,15 +35,13 @@ function edgeRateLimit(
   return { ok: true, retryAfterMs: 0 };
 }
 
-// Periodically clean up stale entries
-if (typeof globalThis !== "undefined") {
-  setInterval(() => {
-    const now = Date.now();
-    for (const [k, v] of rateLimitMap.entries()) {
-      if (now > v.resetTime) rateLimitMap.delete(k);
-    }
-  }, 60_000);
-}
+// Periodically clean up stale entries (runs once per Edge isolate lifetime)
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of rateLimitMap.entries()) {
+    if (now > v.resetTime) rateLimitMap.delete(k);
+  }
+}, 60_000);
 
 function getClientIP(req: NextRequest): string {
   // Prefer CF-Connecting-IP (Cloudflare) as it's hardest to spoof
@@ -158,6 +156,7 @@ export function middleware(req: NextRequest) {
             "Content-Type": "application/json",
             "Retry-After": retryAfter.toString(),
             "X-RateLimit-Limit": config.limit.toString(),
+            "X-RateLimit-Remaining": "0",
             "X-RateLimit-Window": (config.windowMs / 1000).toString(),
           },
         }
@@ -174,8 +173,11 @@ export function middleware(req: NextRequest) {
       const referer = req.headers.get("referer");
       const allowedOrigin = process.env.NEXT_PUBLIC_APP_URL || "https://questly.app";
 
-      // Allow same-origin requests or requests with no origin (same-origin policy)
-      const isSameOrigin = !origin || origin === allowedOrigin || origin?.endsWith(new URL(allowedOrigin).hostname);
+      // Allow same-origin requests or requests with no origin (same-origin policy).
+      // Use strict hostname equality to prevent subdomain bypass (evil.questly.app).
+      const allowedHostname = new URL(allowedOrigin).hostname;
+      const originHostname = origin ? (() => { try { return new URL(origin).hostname; } catch { return ""; } })() : "";
+      const isSameOrigin = !origin || originHostname === allowedHostname;
       const isSameReferer = !referer || referer.startsWith(allowedOrigin);
 
       if (!isSameOrigin && !isSameReferer) {
@@ -189,9 +191,30 @@ export function middleware(req: NextRequest) {
 
   // Add security headers
   const response = NextResponse.next();
-  // Edge-compatible request ID (crypto.randomUUID not available in Edge Runtime)
+
+  // Edge-compatible request ID
   const requestId = `${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 11)}`;
   response.headers.set("X-Request-ID", requestId);
+
+  // Generate per-request nonce for nonce-based CSP (eliminates 'unsafe-inline')
+  const nonce = Buffer.from(
+    `${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 15)}`
+  ).toString("base64");
+
+  const csp = [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https://cdn.pixabay.com https://lh3.googleusercontent.com",
+    "media-src 'self' https://cdn.pixabay.com",
+    "connect-src 'self' https://api.groq.com https://api.resend.com https://*.sentry.io",
+    "worker-src 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+
+  response.headers.set("Content-Security-Policy", csp);
+  response.headers.set("x-nonce", nonce);
 
   return response;
 }

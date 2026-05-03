@@ -23,6 +23,7 @@ export interface Task {
   tags: string[];
   subtasks: Step[];
   notes?: string | null;
+  recurringRule?: string | null;
   projectId?: string | null;
   createdAt?: string;
   updatedAt?: string;

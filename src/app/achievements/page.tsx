@@ -5,12 +5,13 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import type { AchievementRarity } from "@/lib/achievements";
+import { ACCENT_COLORS } from "@/lib/constants";
 
 const RARITY_COLORS: Record<AchievementRarity, string> = {
   common: "#e0e0e0",
-  rare: "#00D4FF",
-  epic: "#b57bee",
-  legendary: "#FFE500",
+  rare: ACCENT_COLORS.cyan,
+  epic: ACCENT_COLORS.purple,
+  legendary: ACCENT_COLORS.yellow,
 };
 
 const RARITY_LABELS: Record<AchievementRarity, string> = {

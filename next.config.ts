@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 
+// Static security headers (non-CSP). CSP is generated per-request in
+// middleware.ts with a nonce to eliminate 'unsafe-inline'.
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -10,20 +12,6 @@ const securityHeaders = [
   {
     key: "Strict-Transport-Security",
     value: "max-age=63072000; includeSubDomains; preload",
-  },
-  {
-    key: "Content-Security-Policy",
-    value: [
-      "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "font-src 'self' https://fonts.gstatic.com",
-      "img-src 'self' data: blob: https://cdn.pixabay.com",
-      "media-src 'self' https://cdn.pixabay.com",
-      "connect-src 'self' https://api.groq.com https://api.resend.com https://*.sentry.io",
-      "worker-src 'self'",
-      "frame-ancestors 'none'",
-    ].join("; "),
   },
 ];
 
@@ -36,6 +24,7 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 60,
     remotePatterns: [
       { protocol: "https", hostname: "cdn.pixabay.com" },
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
     ],
   },
   compiler: {

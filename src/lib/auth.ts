@@ -40,6 +40,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: {
     signIn: "/login",
     error: "/login",
+    // RateLimited error is caught here and displayed via ?error=RateLimited
   },
   providers: [
     Google({
@@ -61,7 +62,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             (req as Request & { headers: Headers }).headers?.get?.("x-real-ip") ??
             "unknown";
           const { ok } = await rateLimit(`login:${ip}`, 10, 15 * 60 * 1000);
-          if (!ok) return null;
+          if (!ok) throw new Error("RateLimited");
 
           const email = (credentials.email as string).toLowerCase().trim();
           const user = await db.user.findUnique({

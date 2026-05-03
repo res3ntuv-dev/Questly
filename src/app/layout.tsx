@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Space_Grotesk } from "next/font/google";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Providers } from "@/components/providers";
 import { MobileNav } from "@/components/MobileNav";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -62,14 +62,14 @@ export default async function RootLayout({
 }>) {
   const cookieStore = await cookies();
   const lang = cookieStore.get("questly-lang")?.value === "en" ? "en" : "pl";
+  const headerStore = await headers();
+  const nonce = headerStore.get("x-nonce") ?? "";
   return (
     <html lang={lang} className={spaceGrotesk.variable}>
       <head>
-        {/* Preconnect to external resources for faster loading */}
+        {/* Preconnect to font resources for faster loading */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://cdn.pixabay.com" />
-        <link rel="dns-prefetch" href="https://cdn.pixabay.com" />
       </head>
       <body className="min-h-screen flex flex-col">
         <ErrorBoundary>
@@ -80,6 +80,7 @@ export default async function RootLayout({
           </Providers>
         </ErrorBoundary>
         <script
+          nonce={nonce}
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({

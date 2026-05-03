@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { X, Sparkles, Loader2, Send, Trash2 } from "lucide-react";
+import { z } from "zod";
 
 type Message = { role: "user" | "assistant"; content: string };
 
@@ -19,6 +20,13 @@ interface AIChatProps {
 const STORAGE_KEY = "questly_ai_chat_history";
 const MAX_STORED = 40;
 
+const messageSchema = z.array(
+  z.object({
+    role: z.enum(["user", "assistant"]),
+    content: z.string(),
+  })
+);
+
 export function AIChat({ onClose }: AIChatProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -29,7 +37,10 @@ export function AIChat({ onClose }: AIChatProps) {
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) setMessages(JSON.parse(stored));
+      if (stored) {
+        const parsed = messageSchema.safeParse(JSON.parse(stored));
+        if (parsed.success) setMessages(parsed.data);
+      }
     } catch {}
     setTimeout(() => inputRef.current?.focus(), 100);
   }, []);
@@ -108,7 +119,12 @@ export function AIChat({ onClose }: AIChatProps) {
         </div>
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+        <div
+          role="log"
+          aria-live="polite"
+          aria-label="Historia rozmowy z asystentem AI"
+          className="flex-1 overflow-y-auto p-4 flex flex-col gap-3"
+        >
           {messages.length === 0 && (
             <div className="flex flex-col items-center justify-center h-full gap-4">
               <div className="text-5xl">🤖</div>

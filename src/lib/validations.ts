@@ -199,13 +199,9 @@ export function sanitizeForAI(input: string): string {
     /<system>/gi,
     /\[system\]/gi,
     /\{system\}/gi,
-    /base64|base_64|b64/gi,
-    /decode|decrypt/gi,
     /fromCharCode|atob|btoa/gi,
     /\n\n(system|assistant|user):/gi,
     /---\s*\n\s*system:/gi,
-    /├/g,
-    /└/g,
     /[\u200B-\u200D\uFEFF]/g,
     /[\u202A-\u202E]/g,
   ];

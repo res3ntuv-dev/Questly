@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { Brain, Zap, Trophy, Timer, AlertCircle, CheckCircle2, Sparkles } from "lucide-react";
 import { QuestlyLogo } from "@/components/QuestlyLogo";
@@ -88,7 +89,9 @@ export default async function Home() {
       </div>
 
       {/* SOCIAL PROOF BAR — client island (fetches activeToday) */}
-      <SocialProofBar />
+      <Suspense fallback={<div className="h-16" />}>
+        <SocialProofBar />
+      </Suspense>
 
       {/* HOW IT WORKS — static SSR */}
       <div className="reveal">
@@ -144,7 +147,9 @@ export default async function Home() {
 
       {/* TESTIMONIALS — client island (fetches reviews) */}
       <div className="reveal">
-      <TestimonialsSection />
+      <Suspense fallback={<div className="h-48 animate-pulse bg-muted rounded-lg mx-6" />}>
+        <TestimonialsSection />
+      </Suspense>
       <div className="text-center mt-4 mb-8">
         <Link href="/submit-review" className="text-sm font-bold text-[#555]">
           {t.footer.leaveReview} →
@@ -218,8 +223,8 @@ export default async function Home() {
               <p className="text-5xl font-black mb-1">{t.pricing.free.price}</p>
               <p className="font-medium mb-6 text-[#555]">{t.pricing.free.period}</p>
               <ul className="space-y-3 mb-8">
-                {pricingFreeFeatures.map((item) => (
-                  <li key={item} className="flex items-center gap-2 font-medium text-sm">
+                {pricingFreeFeatures.map((item, i) => (
+                  <li key={i} className="flex items-center gap-2 font-medium text-sm">
                     <CheckCircle2 size={16} strokeWidth={2.5} className="text-[#B8FF57] flex-shrink-0" />
                     {item}
                   </li>
@@ -236,8 +241,8 @@ export default async function Home() {
               <p className="text-5xl font-black mb-1">{t.pricing.basic.price}</p>
               <p className="font-medium mb-4 text-[#333]">{t.pricing.basic.period}</p>
               <ul className="space-y-3 mb-6">
-                {pricingBasicFeatures.map((item) => (
-                  <li key={item} className="flex items-center gap-2 font-bold text-sm">
+                {pricingBasicFeatures.map((item, i) => (
+                  <li key={i} className="flex items-center gap-2 font-bold text-sm">
                     <CheckCircle2 size={16} strokeWidth={2.5} style={{ flexShrink: 0 }} />
                     {item}
                   </li>
@@ -259,8 +264,8 @@ export default async function Home() {
               <p className="text-5xl font-black mb-1">{t.pricing.premium.price}</p>
               <p className="font-medium mb-4 text-[#333]">{t.pricing.premium.period}</p>
               <ul className="space-y-3 mb-6">
-                {pricingPremiumFeatures.map((item) => (
-                  <li key={item} className="flex items-center gap-2 font-bold text-sm">
+                {pricingPremiumFeatures.map((item, i) => (
+                  <li key={i} className="flex items-center gap-2 font-bold text-sm">
                     <CheckCircle2 size={16} strokeWidth={2.5} style={{ flexShrink: 0 }} />
                     {item}
                   </li>
@@ -296,12 +301,13 @@ export default async function Home() {
             <h3 className="text-xl font-black text-center mb-6">{t.pricing.comparisonTitle}</h3>
             <div className="nb-card overflow-hidden bg-white">
               <table className="w-full text-sm">
+                <caption className="sr-only">Porównanie planów cenowych Questly</caption>
                 <thead>
                   <tr className="border-b-[3px] border-black">
-                    <th className="text-left font-black p-3 w-[40%]"></th>
-                    <th className="font-black p-3 text-center">{t.pricing.colFree}</th>
-                    <th className="font-black p-3 text-center bg-[#00D4FF]">{t.pricing.colBasic}</th>
-                    <th className="font-black p-3 text-center bg-[#FFE500]">{t.pricing.colPremium}</th>
+                    <th scope="col" className="text-left font-black p-3 w-[40%]">Funkcja</th>
+                    <th scope="col" className="font-black p-3 text-center">{t.pricing.colFree}</th>
+                    <th scope="col" className="font-black p-3 text-center bg-[#00D4FF]">{t.pricing.colBasic}</th>
+                    <th scope="col" className="font-black p-3 text-center bg-[#FFE500]">{t.pricing.colPremium}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -323,13 +329,19 @@ export default async function Home() {
       </div>
 
       {/* INTERACTIVE DEMO — client island (fetches /api/demo/decompose) */}
-      <InteractiveDemo />
+      <Suspense fallback={<div className="h-64 animate-pulse bg-muted rounded-lg mx-6 my-8" />}>
+        <InteractiveDemo />
+      </Suspense>
 
       {/* FAQ — client island (useState for accordion) */}
-      <FaqAccordion />
+      <Suspense fallback={<div className="h-48" />}>
+        <FaqAccordion />
+      </Suspense>
 
       {/* CTA FINAL — client island (fetches userCount) */}
-      <CtaFinalSection />
+      <Suspense fallback={<div className="h-32" />}>
+        <CtaFinalSection />
+      </Suspense>
 
       {/* FOOTER — static SSR */}
       <footer className="py-12 border-t-[3px] border-black bg-[#FFFEF0]">

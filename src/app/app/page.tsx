@@ -20,6 +20,7 @@ import { DailyChallenge } from "@/components/DailyChallenge";
 import { EnergyTracker } from "@/components/EnergyTracker";
 import { DistractionTracker } from "@/components/DistractionTracker";
 import { TaskQueue } from "@/components/TaskQueue";
+import { PomodoroTimer } from "@/components/PomodoroTimer";
 import { Header, LevelBar, ActiveTaskCard, AddTaskModal } from "@/components/task-dashboard";
 
 // Subkomponenty
@@ -271,7 +272,6 @@ export default function AppPage() {
         currentStepExists={!!currentStep}
         onAddTask={() => setShowAddTask(true)}
         onFocusMode={() => setShowFocusMode(true)}
-        onUltraFocus={() => setShowUltraFocus(true)}
         onToggleTimer={handleTimerToggle}
         onCheckin={() => setShowCheckin(true)}
         onDailyPlan={() => setShowDailyPlan(true)}

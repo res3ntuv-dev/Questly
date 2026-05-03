@@ -3,33 +3,12 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, CheckCircle2, Trash2, Search, LayoutList, Columns3 } from "lucide-react";
-
-type Step = { id: string; title: string; status: string; estimatedMinutes: number | null };
-type Task = {
-  id: string;
-  title: string;
-  status: string;
-  priority: string;
-  dueDate: string | null;
-  tags: string[];
-  notes: string | null;
-  recurringRule: string | null;
-  subtasks: Step[];
-};
-
-const PRIORITY_COLORS: Record<string, string> = {
-  URGENT: "#FF6B6B",
-  HIGH: "#FFB347",
-  NORMAL: "#FFE500",
-  LOW: "#e0e0e0",
-};
-const PRIORITY_LABELS: Record<string, string> = {
-  URGENT: "Pilne",
-  HIGH: "Wysoki",
-  NORMAL: "Normalny",
-  LOW: "Niski",
-};
+import { ArrowLeft, Loader2, CheckCircle2, Trash2, Search, LayoutList, Columns3, GripVertical } from "lucide-react";
+import { api, APIError } from "@/lib/api/client";
+import type { Task } from "@/types/entities";
+import { DndContext, useDraggable, useDroppable, type DragEndEvent, TouchSensor, MouseSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { CSS } from "@dnd-kit/utilities";
+import { PRIORITY_COLORS, PRIORITY_LABELS } from "@/lib/constants";
 const STATUS_LABELS: Record<string, string> = {
   PENDING: "Do zrobienia",
   IN_PROGRESS: "W toku",
@@ -124,6 +103,112 @@ const KANBAN_COLUMNS = [
   { status: "SKIPPED",     label: "Pominięte",     color: "#FFB347" },
 ];
 
+// Draggable Task Card for Kanban
+function DraggableTaskCard({ task, onStatusChange, onDelete }: { task: Task; onStatusChange: (id: string, status: string) => void; onDelete: (id: string) => void }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: task.id,
+    data: { task },
+  });
+
+  const style = {
+    transform: CSS.Translate.toString(transform),
+    opacity: isDragging ? 0.5 : 1,
+    cursor: "grab",
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      className="nb-card p-3"
+      style={{
+        ...style,
+        backgroundColor: "#fff",
+        borderLeft: `4px solid ${PRIORITY_COLORS[task.priority]}`,
+      }}
+    >
+      <div className="flex items-start gap-2">
+        <GripVertical size={14} style={{ color: "#ccc", marginTop: "2px", flexShrink: 0 }} />
+        <div className="flex-1 min-w-0">
+          <p className="font-black text-sm mb-1 line-clamp-2">{task.title}</p>
+          <div className="flex items-center justify-between gap-1 flex-wrap">
+            <span className="nb-badge" style={{ backgroundColor: PRIORITY_COLORS[task.priority], fontSize: "0.6rem" }}>
+              {PRIORITY_LABELS[task.priority]}
+            </span>
+            {task.dueDate && (
+              <span className="text-xs font-bold" style={{ color: "#888" }}>
+                📅 {new Date(task.dueDate).toLocaleDateString("pl-PL", { day: "numeric", month: "short" })}
+              </span>
+            )}
+          </div>
+        </div>
+        <button
+          onClick={(e) => { e.stopPropagation(); onDelete(task.id); }}
+          style={{ background: "none", border: "none", cursor: "pointer", color: "#FF6B6B", padding: "2px" }}
+        >
+          <Trash2 size={12} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Droppable Column for Kanban
+function DroppableColumn({ col, tasks, onStatusChange, onDelete }: { col: typeof KANBAN_COLUMNS[0]; tasks: Task[]; onStatusChange: (id: string, status: string) => void; onDelete: (id: string) => void }) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: col.status,
+    data: { status: col.status },
+  });
+
+  return (
+    <div
+      className="flex-shrink-0 flex flex-col rounded-2xl"
+      style={{
+        width: "280px",
+        backgroundColor: isOver ? "#e8e6d8" : "#f5f4e8",
+        border: "2px solid #000",
+        boxShadow: "3px 3px 0 #000",
+        transition: "background-color 0.2s",
+      }}
+    >
+      {/* Column header */}
+      <div
+        className="flex items-center justify-between px-4 py-3 rounded-t-xl"
+        style={{ backgroundColor: col.color, borderBottom: "2px solid #000" }}
+      >
+        <span className="font-black text-sm">{col.label}</span>
+        <span
+          className="font-black text-xs rounded-full w-6 h-6 flex items-center justify-center"
+          style={{ backgroundColor: "#000", color: col.color }}
+        >
+          {tasks.length}
+        </span>
+      </div>
+      {/* Cards */}
+      <div
+        ref={setNodeRef}
+        className="flex flex-col gap-2 p-3"
+        style={{ minHeight: "200px" }}
+      >
+        {tasks.map((task) => (
+          <DraggableTaskCard
+            key={task.id}
+            task={task}
+            onStatusChange={onStatusChange}
+            onDelete={onDelete}
+          />
+        ))}
+        {tasks.length === 0 && (
+          <p className="text-xs font-medium text-center py-8" style={{ color: "#bbb" }}>
+            {isOver ? "Upuść tutaj" : "Brak zadań"}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function AllTasksPage() {
   const { status } = useSession();
   const router = useRouter();
@@ -137,6 +222,27 @@ export default function AllTasksPage() {
   const [saving, setSaving] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
 
+  // DnD sensors
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 100, tolerance: 5 } })
+  );
+
+  // Handle drag end for Kanban
+  const handleDragEnd = useCallback((event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over) return;
+
+    const taskId = active.id as string;
+    const newStatus = over.id as string;
+
+    // Only update if status changed
+    const task = tasks.find((t) => t.id === taskId);
+    if (task && task.status !== newStatus) {
+      handleStatusChange(taskId, newStatus);
+    }
+  }, [tasks, handleStatusChange]);
+
   useEffect(() => {
     if (status === "unauthenticated") router.push("/login");
   }, [status, router]);
@@ -144,25 +250,35 @@ export default function AllTasksPage() {
   const fetchTasks = useCallback(async () => {
     if (status !== "authenticated") return;
     setLoading(true);
-    const res = await fetch("/api/tasks");
-    if (res.ok) setTasks(await res.json());
+    try {
+      const data = await api.tasks.getAll();
+      setTasks(data);
+    } catch (err) {
+      if (err instanceof APIError) {
+        console.error("Failed to fetch tasks:", err.message);
+      }
+    }
     setLoading(false);
   }, [status]);
 
   useEffect(() => { fetchTasks(); }, [fetchTasks]);
 
   async function handleDelete(id: string) {
-    await fetch(`/api/tasks/${id}`, { method: "DELETE" });
-    setTasks((prev) => prev.filter((t) => t.id !== id));
+    try {
+      await api.tasks.delete(id);
+      setTasks((prev) => prev.filter((t) => t.id !== id));
+    } catch (err) {
+      console.error("Failed to delete task:", err);
+    }
   }
 
   async function handleStatusChange(id: string, newStatus: string) {
-    const res = await fetch(`/api/tasks/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: newStatus }),
-    });
-    if (res.ok) await fetchTasks();
+    try {
+      await api.tasks.update(id, { status: newStatus });
+      await fetchTasks();
+    } catch (err) {
+      console.error("Failed to update status:", err);
+    }
   }
 
   function startEdit(task: Task) {
@@ -173,13 +289,11 @@ export default function AllTasksPage() {
   async function saveEdit(id: string) {
     if (!editTitle.trim()) return;
     setSaving(true);
-    const res = await fetch(`/api/tasks/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: editTitle.trim() }),
-    });
-    if (res.ok) {
+    try {
+      await api.tasks.update(id, { title: editTitle.trim() });
       setTasks((prev) => prev.map((t) => t.id === id ? { ...t, title: editTitle.trim() } : t));
+    } catch (err) {
+      console.error("Failed to save edit:", err);
     }
     setEditingId(null);
     setSaving(false);
@@ -320,87 +434,23 @@ export default function AllTasksPage() {
             </div>
           )
         ) : (
-          /* Kanban view */
-          <div className="flex gap-4 overflow-x-auto pb-4" style={{ alignItems: "flex-start" }}>
-            {KANBAN_COLUMNS.map((col) => {
-              const colTasks = kanbanFiltered.filter((t) => t.status === col.status);
-              return (
-                <div
-                  key={col.status}
-                  className="flex-shrink-0 flex flex-col rounded-2xl"
-                  style={{ width: "280px", backgroundColor: "#f5f4e8", border: "2px solid #000", boxShadow: "3px 3px 0 #000" }}
-                >
-                  {/* Column header */}
-                  <div
-                    className="flex items-center justify-between px-4 py-3 rounded-t-xl"
-                    style={{ backgroundColor: col.color, borderBottom: "2px solid #000" }}
-                  >
-                    <span className="font-black text-sm">{col.label}</span>
-                    <span
-                      className="font-black text-xs rounded-full w-6 h-6 flex items-center justify-center"
-                      style={{ backgroundColor: "#000", color: col.color }}
-                    >
-                      {colTasks.length}
-                    </span>
-                  </div>
-                  {/* Cards */}
-                  <div className="flex flex-col gap-2 p-3" style={{ minHeight: "120px" }}>
-                    {colTasks.map((task) => (
-                      <div
-                        key={task.id}
-                        className="nb-card p-3"
-                        style={{
-                          backgroundColor: "#fff",
-                          borderLeft: `4px solid ${PRIORITY_COLORS[task.priority]}`,
-                          cursor: "pointer",
-                        }}
-                      >
-                        <p className="font-black text-sm mb-1 line-clamp-2">{task.title}</p>
-                        <div className="flex items-center justify-between gap-1 flex-wrap">
-                          <span className="nb-badge" style={{ backgroundColor: PRIORITY_COLORS[task.priority], fontSize: "0.6rem" }}>
-                            {PRIORITY_LABELS[task.priority]}
-                          </span>
-                          {task.dueDate && (
-                            <span className="text-xs font-bold" style={{ color: "#888" }}>
-                              📅 {new Date(task.dueDate).toLocaleDateString("pl-PL", { day: "numeric", month: "short" })}
-                            </span>
-                          )}
-                        </div>
-                        {/* Move buttons */}
-                        <div className="flex gap-1 mt-2">
-                          {KANBAN_COLUMNS.filter((c) => c.status !== col.status).map((c) => (
-                            <button
-                              key={c.status}
-                              onClick={() => handleStatusChange(task.id, c.status)}
-                              className="font-black rounded"
-                              style={{
-                                padding: "2px 6px", fontSize: "0.6rem",
-                                backgroundColor: c.color,
-                                border: "1.5px solid #000",
-                                cursor: "pointer",
-                              }}
-                              title={`Przenieś do: ${c.label}`}
-                            >
-                              → {c.label.split(" ")[0]}
-                            </button>
-                          ))}
-                          <button
-                            onClick={() => handleDelete(task.id)}
-                            style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", color: "#FF6B6B", padding: "2px 4px" }}
-                          >
-                            <Trash2 size={12} />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                    {colTasks.length === 0 && (
-                      <p className="text-xs font-medium text-center py-4" style={{ color: "#bbb" }}>Brak zadań</p>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          /* Kanban view with DnD */
+          <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+            <div className="flex gap-4 overflow-x-auto pb-4" style={{ alignItems: "flex-start" }}>
+              {KANBAN_COLUMNS.map((col) => {
+                const colTasks = kanbanFiltered.filter((t) => t.status === col.status);
+                return (
+                  <DroppableColumn
+                    key={col.status}
+                    col={col}
+                    tasks={colTasks}
+                    onStatusChange={handleStatusChange}
+                    onDelete={handleDelete}
+                  />
+                );
+              })}
+            </div>
+          </DndContext>
         )}
       </main>
     </div>

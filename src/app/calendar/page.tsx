@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Loader2, Plus, ArrowRight } from "lucide-react";
+import { PRIORITY_COLORS } from "@/lib/constants";
 
 type Task = {
   id: string;
@@ -12,13 +13,6 @@ type Task = {
   priority: string;
   dueDate: string | null;
   tags: string[];
-};
-
-const PRIORITY_COLORS: Record<string, string> = {
-  URGENT: "#FF6B6B",
-  HIGH: "#FFB347",
-  NORMAL: "#00D4FF",
-  LOW: "#e0e0e0",
 };
 
 const DAY_NAMES = ["Pon", "Wt", "Śr", "Czw", "Pt", "Sob", "Nd"];
@@ -47,6 +41,14 @@ export default function CalendarPage() {
   const [quickTitle, setQuickTitle] = useState("");
   const [quickPriority, setQuickPriority] = useState("NORMAL");
   const [addingTask, setAddingTask] = useState(false);
+  // Time Blocks state
+  const [timeBlocks, setTimeBlocks] = useState<{ id: string; title: string; startTime: string; endTime: string; color: string }[]>([]);
+  const [showTimeBlockForm, setShowTimeBlockForm] = useState(false);
+  const [tbTitle, setTbTitle] = useState("");
+  const [tbStart, setTbStart] = useState("09:00");
+  const [tbEnd, setTbEnd] = useState("10:00");
+  const [tbColor, setTbColor] = useState("#FFE500");
+  const [addingTimeBlock, setAddingTimeBlock] = useState(false);
 
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getFullYear());
@@ -68,6 +70,56 @@ export default function CalendarPage() {
   useEffect(() => {
     if (status === "authenticated") fetchTasks();
   }, [status, fetchTasks]);
+
+  // Fetch time blocks when selected day changes
+  const fetchTimeBlocks = useCallback(async (date: Date) => {
+    const dateStr = date.toISOString().split("T")[0];
+    const res = await fetch(`/api/time-blocks?date=${dateStr}`);
+    if (res.ok) {
+      const data = await res.json();
+      setTimeBlocks(data);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selected) {
+      fetchTimeBlocks(selected);
+    }
+  }, [selected, fetchTimeBlocks]);
+
+  async function addTimeBlock() {
+    if (!tbTitle.trim() || !selected) return;
+    setAddingTimeBlock(true);
+    const dateStr = selected.toISOString().split("T")[0];
+    const startDateTime = new Date(`${dateStr}T${tbStart}`);
+    const endDateTime = new Date(`${dateStr}T${tbEnd}`);
+
+    const res = await fetch("/api/time-blocks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: tbTitle.trim(),
+        startTime: startDateTime.toISOString(),
+        endTime: endDateTime.toISOString(),
+        date: dateStr,
+        color: tbColor,
+      }),
+    });
+
+    if (res.ok) {
+      setTbTitle("");
+      setShowTimeBlockForm(false);
+      fetchTimeBlocks(selected);
+    }
+    setAddingTimeBlock(false);
+  }
+
+  async function deleteTimeBlock(id: string) {
+    const res = await fetch(`/api/time-blocks/${id}`, { method: "DELETE" });
+    if (res.ok && selected) {
+      fetchTimeBlocks(selected);
+    }
+  }
 
   const days = getCalendarDays(viewYear, viewMonth);
 
@@ -208,6 +260,108 @@ export default function CalendarPage() {
             <h3 className="font-black text-lg mb-3">
               {selected.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" })}
             </h3>
+
+            {/* Time Blocks Section */}
+            <div className="mb-6">
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="font-bold text-sm" style={{ color: "#555" }}>⏰ Bloki czasowe</h4>
+                <button
+                  onClick={() => setShowTimeBlockForm((v) => !v)}
+                  className="nb-btn nb-btn-ghost"
+                  style={{ padding: "4px 8px", fontSize: "0.75rem" }}
+                >
+                  {showTimeBlockForm ? "Anuluj" : "+ Dodaj blok"}
+                </button>
+              </div>
+
+              {showTimeBlockForm && (
+                <div className="nb-card p-3 mb-3" style={{ backgroundColor: "#f9f8e8" }}>
+                  <input
+                    value={tbTitle}
+                    onChange={(e) => setTbTitle(e.target.value)}
+                    placeholder="Nazwa bloku (np. Focus, Spotkanie)"
+                    className="nb-input w-full mb-2"
+                    style={{ fontSize: "0.875rem" }}
+                  />
+                  <div className="flex gap-2 mb-2">
+                    <div className="flex-1">
+                      <label className="text-xs font-bold" style={{ color: "#888" }}>Od</label>
+                      <input
+                        type="time"
+                        value={tbStart}
+                        onChange={(e) => setTbStart(e.target.value)}
+                        className="nb-input w-full"
+                        style={{ fontSize: "0.875rem" }}
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-xs font-bold" style={{ color: "#888" }}>Do</label>
+                      <input
+                        type="time"
+                        value={tbEnd}
+                        onChange={(e) => setTbEnd(e.target.value)}
+                        className="nb-input w-full"
+                        style={{ fontSize: "0.875rem" }}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex gap-2 mb-2">
+                    {["#FFE500", "#B8FF57", "#00D4FF", "#FF6B6B", "#FFB347"].map((c) => (
+                      <button
+                        key={c}
+                        onClick={() => setTbColor(c)}
+                        style={{
+                          width: "24px", height: "24px", borderRadius: "50%",
+                          backgroundColor: c,
+                          border: tbColor === c ? "2px solid #000" : "2px solid transparent",
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    onClick={addTimeBlock}
+                    disabled={addingTimeBlock || !tbTitle.trim()}
+                    className="nb-btn nb-btn-primary w-full"
+                    style={{ padding: "8px", fontSize: "0.875rem" }}
+                  >
+                    {addingTimeBlock ? "Dodawanie..." : "Dodaj blok"}
+                  </button>
+                </div>
+              )}
+
+              {timeBlocks.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  {timeBlocks.map((block) => {
+                    const start = new Date(block.startTime).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+                    const end = new Date(block.endTime).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+                    return (
+                      <div
+                        key={block.id}
+                        className="flex items-center gap-3 p-3 rounded-xl"
+                        style={{ backgroundColor: block.color, border: "2px solid #000" }}
+                      >
+                        <div className="font-bold text-xs" style={{ color: "#000", minWidth: "70px" }}>
+                          {start} - {end}
+                        </div>
+                        <div className="flex-1 font-black text-sm truncate" style={{ color: "#000" }}>
+                          {block.title}
+                        </div>
+                        <button
+                          onClick={() => deleteTimeBlock(block.id)}
+                          className="text-xs font-bold"
+                          style={{ color: "#000", opacity: 0.6 }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-xs" style={{ color: "#bbb" }}>Brak zaplanowanych bloków</p>
+              )}
+            </div>
+
             {selectedTasks.length === 0 ? (
               <div className="nb-card p-6 text-center" style={{ backgroundColor: "#fff" }}>
                 <p className="font-medium mb-3" style={{ color: "#555" }}>Brak zadań z terminem na ten dzień.</p>

@@ -76,6 +76,7 @@ model User {
   inboxItems               InboxItem[]
   dailyNotes               DailyNote[]
   goals                    Goal[]
+  timeBlocks               TimeBlock[]
   accountabilityRequests   AccountabilityPair[] @relation("AccountabilityRequests")
   accountabilityPartners   AccountabilityPair[] @relation("AccountabilityPartners")
 }
@@ -263,11 +264,12 @@ model Review {
 }
 
 model PasswordResetToken {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   email     String
-  token     String   @unique @default(cuid())
+  token     String    @unique @default(cuid())
   expiresAt DateTime
-  createdAt DateTime @default(now())
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 
   @@index([email])
   @@index([token])
@@ -391,7 +393,7 @@ model QueuedTask {
   id            String   @id @default(cuid())
   userId        String
   title         String
-  priority      String   @default("NORMAL")
+  priority      Priority @default(NORMAL)
   steps         Json?    // stored steps for later
   scheduledFor  String?  // YYYY-MM-DD date
   createdAt     DateTime @default(now())
@@ -475,4 +477,22 @@ model Goal {
   tasks Task[]  @relation("GoalTasks")
 
   @@index([userId, status])
+}
+
+model TimeBlock {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  startTime   DateTime
+  endTime     DateTime
+  date        String   // YYYY-MM-DD for easy filtering
+  color       String   @default("#FFE500")
+  taskId      String?  // optional link to task
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date])
 }

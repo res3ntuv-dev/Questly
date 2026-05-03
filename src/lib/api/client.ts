@@ -248,23 +248,8 @@ export const trackingApi = {
     apiRequest<void>('/distraction', { method: 'POST', body: { type, note, duration } }),
 };
 
-// Types (simplified for API client)
-interface Task {
-  id: string;
-  title: string;
-  status: string;
-  priority: string;
-  dueDate: string | null;
-  tags: string[];
-  subtasks: Array<{
-    id: string;
-    title: string;
-    estimatedMinutes: number | null;
-    status: string;
-    order: number;
-    notes: string | null;
-  }>;
-}
+// Types imported from entities
+import type { Task, Priority } from "@/types/entities";
 
 interface QueuedTask {
   id: string;
@@ -346,7 +331,7 @@ interface Habit {
 interface CreateTaskRequest {
   title: string;
   steps?: Array<{ title: string; estimatedMinutes?: number }>;
-  priority?: string;
+  priority?: Priority;
   dueDate?: string;
   tag?: string;
   recurringRule?: string;
@@ -357,8 +342,8 @@ interface CreateTaskRequest {
 interface UpdateTaskRequest {
   title?: string;
   status?: string;
-  priority?: string;
-  dueDate?: string;
+  priority?: Priority;
+  dueDate?: string | null;
   notes?: string;
 }
 
