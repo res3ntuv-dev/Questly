@@ -46,10 +46,11 @@ export function MobileNav() {
 
   return (
     <>
-    <div className="md:hidden h-20" aria-hidden="true" />
+    <div className="md:hidden h-20" aria-hidden="true" suppressHydrationWarning />
     <nav
       className="md:hidden fixed bottom-0 left-0 right-0 z-50"
       aria-label="Nawigacja mobilna"
+      suppressHydrationWarning
       style={{
         borderTop: "3px solid #000",
         backgroundColor: "var(--background, #FFFEF0)",

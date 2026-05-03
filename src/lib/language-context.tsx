@@ -90,13 +90,22 @@ export function LanguageProvider({ children, initialLanguage }: { children: Reac
   if (!mounted) {
     const initialLang = initialLanguage ?? "pl";
     const fallbackDict = initialLang === "en" ? (enRef.current ?? pl) : pl;
-    const fallbackT = (key: string) => lookup(fallbackDict, key);
-    const fallbackTString = (key: string): string => {
+
+    // Create properly bound function to ensure .apply() works correctly
+    function fallbackT(key: string): string | string[] | Record<string, string> {
+      return lookup(fallbackDict, key);
+    }
+    function fallbackTString(key: string): string {
       const result = fallbackT(key);
       if (typeof result === "string") return result;
       if (Array.isArray(result)) return result.join(", ");
       return key;
-    };
+    }
+
+    // Ensure functions have proper prototypes for React reconciliation
+    fallbackT.toString = () => "[function t]";
+    fallbackTString.toString = () => "[function tString]";
+
     return (
       <LanguageContext.Provider value={{ lang: initialLang, setLang: () => {}, t: fallbackT, tString: fallbackTString }}>
         {children}

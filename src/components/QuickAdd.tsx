@@ -50,13 +50,18 @@ export function QuickAdd() {
     }
   }
 
-  if (!session?.user || !open) return null;
+  // Prevent hydration mismatch by not rendering until client-side mounted
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+
+  if (!mounted || !session?.user || !open) return null;
 
   return (
     <div
       className="fixed inset-0 z-[300] flex items-start justify-center pt-[20vh] px-4"
       style={{ backgroundColor: "rgba(0,0,0,0.6)" }}
       onClick={() => setOpen(false)}
+      suppressHydrationWarning
     >
       <div
         className="nb-card w-full max-w-lg p-5"

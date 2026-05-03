@@ -19,6 +19,7 @@ export function CookieConsent() {
     <div
       className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-sm z-50"
       style={{ animation: "fadeSlideIn 0.3s ease" }}
+      suppressHydrationWarning
     >
       <div
         className="nb-card p-4 flex items-center gap-3"
