@@ -13,6 +13,8 @@ Aplikacja webowa do zadań dla osób z ADHD. Dzieli duże zadanie na małe kroki
 - obsługuje konta użytkowników: e-mail z hasłem oraz Google
 - działa po polsku i angielsku, także na telefonie
 
+<img src="docs/telefon.png" alt="Questly na telefonie" width="300">
+
 ## Technologie
 
 Next.js 16, React 19, TypeScript, Tailwind CSS, PostgreSQL z Prisma, NextAuth, Groq (AI), Playwright i Vitest.
@@ -22,19 +24,11 @@ Next.js 16, React 19, TypeScript, Tailwind CSS, PostgreSQL z Prisma, NextAuth, G
 Potrzebujesz Node.js 22 i bazy PostgreSQL.
 
 1. Zainstaluj zależności: `npm install`
-2. Utwórz plik `.env`:
-
-   ```env
-   DATABASE_URL=postgresql://uzytkownik:haslo@localhost:5432/questly
-   AUTH_SECRET=dowolny-dlugi-losowy-tekst
-   NEXTAUTH_URL=http://localhost:3000
-   GROQ_API_KEY=
-   ```
-
+2. Skopiuj `.env.example` do `.env` i uzupełnij wartości: `cp .env.example .env`
 3. Przygotuj bazę: `npx prisma migrate deploy`
 4. Uruchom: `npm run dev` i otwórz http://localhost:3000
 
-Logowanie przez Google, e-maile i powiadomienia wymagają osobnych kluczy.
+Logowanie przez Google, e-maile i powiadomienia wymagają osobnych kluczy, opisanych w `.env.example`.
 
 ## O projekcie
 
